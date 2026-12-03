@@ -838,7 +838,7 @@ impl Explorer {
     /// The path bar's room outside its breadcrumbs: the bar's line and padding, the leading and
     /// trailing › and the blank area for clicking to edit.
     fn path_chrome() -> Pixels {
-        px(2.) + theme::s_4() * 2. + theme::s_20() * 2. + path_blank_min()
+        px(2.) + theme::s_6() * 2. + theme::s_20() * 2. + path_blank_min()
     }
 
     /// Segments to draw (index, name and path; None is the collapsed "…"), total count, and the

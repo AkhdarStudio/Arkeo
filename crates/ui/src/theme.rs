@@ -711,7 +711,7 @@ pub(crate) const GRAY: Palette = Palette {
     a_line_strong: 0.14,
     a_wash: 0.05,
     a_wash_strong: 0.09,
-    a_signal_wash: 0.14,
+    a_signal_wash: 0.12,
     a_fill_disabled: 0.11,
     ..DARK
 };
