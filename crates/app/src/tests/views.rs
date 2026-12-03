@@ -11,7 +11,7 @@ use crate::media::MediaKey;
 use crate::settings::SettingsStore;
 
 fn sep(parts: &[&str]) -> String {
-    parts.join(&arke_core::tree::SEP.to_string())
+    parts.join(&arkeo_core::tree::SEP.to_string())
 }
 
 fn icons_of(view: &Entity<Explorer>, cx: &mut VisualTestContext) -> (ViewMode, IconSize) {
@@ -192,7 +192,7 @@ fn thumbnails_follow_the_icon_size(cx: &mut TestAppContext) {
     };
     let scale = cx.update(|window, _| window.scale_factor());
     let expect =
-        |logical: f32| i32::try_from(arke_core::thumbs::source_size(logical, scale)).unwrap();
+        |logical: f32| i32::try_from(arkeo_core::thumbs::source_size(logical, scale)).unwrap();
     assert_eq!(width_at(&view, cx, "ctrl-shift-4"), expect(48.));
     assert_eq!(width_at(&view, cx, "ctrl-shift-1"), expect(192.));
     assert!(expect(192.) > expect(48.));

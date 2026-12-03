@@ -9,10 +9,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use arke_core::filetype::{FileKind, file_kind, maybe_transport_stream};
-use arke_core::format::format_size;
-use arke_core::path::NameError;
-use arke_core::{Entry, NavKind};
+use arkeo_core::filetype::{FileKind, file_kind, maybe_transport_stream};
+use arkeo_core::format::format_size;
+use arkeo_core::path::NameError;
+use arkeo_core::{Entry, NavKind};
 use gpui::{
     AnyElement, App, ClickEvent, Context, Div, Entity, MouseButton, MouseDownEvent, Pixels,
     RenderImage, SharedString, Window, div, prelude::*, px, svg, uniform_list,
@@ -81,10 +81,10 @@ impl Explorer {
         let name = entry
             .shown
             .as_deref()
-            .unwrap_or_else(|| arke_core::tree::leaf(&entry.name));
+            .unwrap_or_else(|| arkeo_core::tree::leaf(&entry.name));
         crate::a11y::item_label(
             name,
-            &[&arke_core::format::type_label(entry), &size, &modified],
+            &[&arkeo_core::format::type_label(entry), &size, &modified],
         )
     }
 
@@ -288,7 +288,7 @@ impl Explorer {
         ix: usize,
         entry: &Entry,
         rename_input: Option<(Entity<TextInput>, Option<NameError>)>,
-        (in_cloud, sync): (bool, Option<arke_core::entry::CloudSync>),
+        (in_cloud, sync): (bool, Option<arkeo_core::entry::CloudSync>),
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let press: NamePress =
@@ -847,7 +847,7 @@ impl Explorer {
             .into_any_element()
     }
 
-    /// A blank disc: nothing to list, and Arke doesn't burn (#470). File Explorer does.
+    /// A blank disc: nothing to list, and Arkeo doesn't burn (#470). File Explorer does.
     fn blank_disc_page(cx: &mut Context<Self>) -> AnyElement {
         Self::empty_state_with(
             kind_icon(FileKind::Folder, theme::icon_empty()),
@@ -876,7 +876,7 @@ impl Explorer {
             || failed.path.display().to_string(),
             |n| n.to_string_lossy().into_owned(),
         );
-        let has_parent = arke_core::path::parent(&failed.path).is_some();
+        let has_parent = arkeo_core::path::parent(&failed.path).is_some();
         let login = matches!(self.error_action, Some(ErrorAction::Login(_)));
         div()
             .flex_1()
@@ -1007,7 +1007,7 @@ impl Explorer {
     fn search_row(
         &self,
         ix: usize,
-        hit: &Arc<arke_core::SearchHit>,
+        hit: &Arc<arkeo_core::SearchHit>,
         cursor: Option<usize>,
         base: Option<&Path>,
         shell: &Arc<dyn crate::shell::Shell>,

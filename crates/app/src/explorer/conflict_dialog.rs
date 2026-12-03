@@ -13,8 +13,8 @@ use std::collections::VecDeque;
 use std::ops::Range;
 use std::rc::Rc;
 
-use arke_core::filetype::{FileKind, kind_for_extension};
-use arke_core::format::{format_count, format_size};
+use arkeo_core::filetype::{FileKind, kind_for_extension};
+use arkeo_core::format::{format_count, format_size};
 use gpui::{
     App, ClickEvent, Context, FocusHandle, KeyBinding, ScrollStrategy, SharedString,
     UniformListScrollHandle, Window, actions, anchored, deferred, div, point, prelude::*, px,

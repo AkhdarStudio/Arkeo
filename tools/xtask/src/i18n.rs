@@ -409,7 +409,7 @@ a.two:
 ";
 
     fn temp_root(name: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("arke-xtask-i18n-{name}"));
+        let root = std::env::temp_dir().join(format!("arkeo-xtask-i18n-{name}"));
         let dir = root.join("crates/x/locales");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("x.yml"), FILE).unwrap();
@@ -495,7 +495,7 @@ a.two:
     /// A comment between a key's language lines doesn't make a replacement hit the wrong line.
     #[test]
     fn replaces_the_right_line_when_a_comment_sits_between_languages() {
-        let root = std::env::temp_dir().join("arke-xtask-i18n-gap");
+        let root = std::env::temp_dir().join("arkeo-xtask-i18n-gap");
         let dir = root.join("crates/x/locales");
         std::fs::create_dir_all(&dir).unwrap();
         let file = "_version: 2

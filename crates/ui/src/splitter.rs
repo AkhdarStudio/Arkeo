@@ -20,7 +20,7 @@
 //! The window-wide drag listeners exist only while a drag is under way, painted by the dragged
 //! handle. At rest a divider has its own mouse and hover listeners and nothing else.
 //!
-//! `RUST_LOG=arke::splitter=debug` logs each press, each end (and which path ended it) and each
+//! `RUST_LOG=arkeo::splitter=debug` logs each press, each end (and which path ended it) and each
 //! frame drawn while a drag is under way.
 
 use std::rc::Rc;
@@ -34,7 +34,7 @@ use gpui::{
 use crate::theme;
 
 /// Log target of the dividers' debug lines.
-const LOG: &str = "arke::splitter";
+const LOG: &str = "arkeo::splitter";
 
 /// The end of a drag, passed to [`Splitter::on_end`].
 #[derive(Clone, Copy, Debug)]

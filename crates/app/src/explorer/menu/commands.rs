@@ -57,7 +57,7 @@ impl Explorer {
                 {
                     match drop.virtual_files {
                         Some(files) => self.drop_virtual_files(files, dest, cx),
-                        // Held files are Arke's own copies: moved in either way.
+                        // Held files are Arkeo's own copies: moved in either way.
                         None => self.transfer_paths(
                             drop.sources,
                             dest,
@@ -305,7 +305,7 @@ impl Explorer {
 
     fn open_targets(&mut self, targets: &[(PathBuf, bool)], cx: &mut Context<Self>) {
         if let [(path, true)] = targets {
-            self.navigate(path.clone(), arke_core::NavKind::New, cx);
+            self.navigate(path.clone(), arkeo_core::NavKind::New, cx);
             return;
         }
         // Multiple selection: open all files at once (#747). Only one folder could be entered,
@@ -348,7 +348,7 @@ impl Explorer {
         let Some(here) = self.current_path() else {
             return;
         };
-        let remote = arke_core::remote::is_remote(here);
+        let remote = arkeo_core::remote::is_remote(here);
         let lines: Vec<String> = targets
             .iter()
             .filter_map(|(path, _)| path.strip_prefix(here).ok())
@@ -491,7 +491,7 @@ impl Explorer {
         });
     }
 
-    /// Arke's own Properties window for `targets` (full path, whether it is a folder).
+    /// Arkeo's own Properties window for `targets` (full path, whether it is a folder).
     pub(crate) fn open_properties(&self, targets: Vec<(PathBuf, bool)>, cx: &mut Context<Self>) {
         let services = self.services.clone();
         // Opened once the menu or key press that asked for it is done with this window.

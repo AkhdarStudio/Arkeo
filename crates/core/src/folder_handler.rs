@@ -1,25 +1,25 @@
-//! "Open folders in Arke" at the shell level: registers Arke as the folder handler for the current
+//! "Open folders in Arkeo" at the shell level: registers Arkeo as the folder handler for the current
 //! Windows account, and undoes it exactly.
 //!
 //! The per-user way the Files app uses (`HKCU` only, nothing outside `Software\Classes`):
-//! - `Folder\shell\open\command` and `Folder\shell\explore\command` run `"<arke.exe>" "%1"`, with
-//!   `DelegateExecute` set to Arke's COM class once it was checked to work ([`VerbMode::Com`]), or
+//! - `Folder\shell\open\command` and `Folder\shell\explore\command` run `"<arkeo.exe>" "%1"`, with
+//!   `DelegateExecute` set to Arkeo's COM class once it was checked to work ([`VerbMode::Com`]), or
 //!   empty so the shell runs the command line instead of its stock handler ([`VerbMode::Command`]).
 //!   Every way the shell opens a folder, including `SHOpenFolderAndSelectItems` ("Show in folder" of
 //!   browsers and editors), goes through these verbs, so no File Explorer window is created.
 //!   The COM class can be registered on its own first ([`register_com_class`]), so the verbs go
 //!   straight to COM mode without ever holding an empty `DelegateExecute` on the way (#540).
 //! - Win+E: `CLSID\{52205fd8-...}\shell\opennewwindow\command` with an empty `DelegateExecute`
-//!   runs `"<arke.exe>" --home`. Only on request ([`apply_scoped`]): File Explorer started from the
+//!   runs `"<arkeo.exe>" --home`. Only on request ([`apply_scoped`]): File Explorer started from the
 //!   taskbar or Start runs the same verb, so this also replaces File Explorer started on purpose.
 //!
-//! `Folder` also covers Control Panel and other virtual folders, so `arke.exe` hands everything it
+//! `Folder` also covers Control Panel and other virtual folders, so `arkeo.exe` hands everything it
 //! cannot show to `explorer.exe` (see `takeover::route_argument`).
 //!
 //! Everything goes through the [`Registry`] trait (the app implements it with the Win32 registry
 //! API; tests use [`MemoryRegistry`]) and the [`BackupStore`] trait (the previous values are saved
-//! to `%APPDATA%\Arke\folder-handler-backup.json` before the first write). Turning it off puts
-//! every value back exactly as it was and deletes only the keys Arke created. All operations are
+//! to `%APPDATA%\Arkeo\folder-handler-backup.json` before the first write). Turning it off puts
+//! every value back exactly as it was and deletes only the keys Arkeo created. All operations are
 //! idempotent and safe to repeat after a partial run.
 
 use std::collections::BTreeMap;
@@ -28,27 +28,27 @@ use std::path::{Path, PathBuf};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
-/// Where every key Arke touches lives, relative to `HKEY_CURRENT_USER`.
+/// Where every key Arkeo touches lives, relative to `HKEY_CURRENT_USER`.
 pub const CLASSES: &str = r"Software\Classes";
-/// File name of the backup, inside Arke's settings folder.
+/// File name of the backup, inside Arkeo's settings folder.
 pub const BACKUP_FILE: &str = "folder-handler-backup.json";
 /// `REG_SZ`.
 pub const REG_SZ: u32 = 1;
 
 /// The Win+E handler's class id.
 const WIN_E_CLSID: &str = "{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";
-/// Arke's own folder-open COM class: the folder verbs' `DelegateExecute` when it works (#340).
-/// The shell then calls the running Arke over COM, or COM starts `arke.exe -Embedding`, instead of
-/// the caller starting `arke.exe "%1"` itself, which some programs can't (they block every
+/// Arkeo's own folder-open COM class: the folder verbs' `DelegateExecute` when it works (#340).
+/// The shell then calls the running Arkeo over COM, or COM starts `arkeo.exe -Embedding`, instead of
+/// the caller starting `arkeo.exe "%1"` itself, which some programs can't (they block every
 /// program they would start).
-pub const ARKE_CLSID: &str = "{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
+pub const ARKEO_CLSID: &str = "{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
 /// Verbs of the `Folder` class that open a folder.
 const FOLDER_VERBS: [&str; 2] = ["open", "explore"];
 
-/// How the folder verbs reach Arke: what their `DelegateExecute` says.
+/// How the folder verbs reach Arkeo: what their `DelegateExecute` says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VerbMode {
-    /// Arke's class id ([`ARKE_CLSID`]): the shell calls Arke over COM. Only once it was checked
+    /// Arkeo's class id ([`ARKEO_CLSID`]): the shell calls Arkeo over COM. Only once it was checked
     /// to work.
     Com,
     /// Empty: the shell runs the command line instead of its stock handler.
@@ -173,21 +173,21 @@ pub trait BackupStore: Send + Sync {
     fn remove(&self) -> Result<(), Error>;
 }
 
-/// How to recognise a value Arke wrote (as opposed to one somebody else set).
+/// How to recognise a value Arkeo wrote (as opposed to one somebody else set).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Pattern {
     /// Exactly this text.
     Literal(String),
-    /// `"<some arke.exe>"` followed by this suffix.
+    /// `"<some arkeo.exe>"` followed by this suffix.
     Command(String),
-    /// A folder verb's `DelegateExecute` as Arke writes it: empty (the shell runs the command) or
-    /// Arke's class id (the shell calls Arke over COM). Both are Arke's, so switching between them
+    /// A folder verb's `DelegateExecute` as Arkeo writes it: empty (the shell runs the command) or
+    /// Arkeo's class id (the shell calls Arkeo over COM). Both are Arkeo's, so switching between them
     /// never takes the other for the value that was there before.
     Delegate,
 }
 
 impl Pattern {
-    /// Whether `value` is something Arke wrote.
+    /// Whether `value` is something Arkeo wrote.
     #[must_use]
     pub fn matches(&self, value: &RegValue) -> bool {
         let Some(text) = value.as_sz() else {
@@ -197,17 +197,17 @@ impl Pattern {
             Self::Literal(expected) => text == *expected,
             Self::Command(suffix) => command_exe(&text, suffix)
                 .and_then(|exe| exe.file_name().map(|n| n.to_string_lossy().into_owned()))
-                .is_some_and(|name| is_arke_exe(&name)),
-            Self::Delegate => text.is_empty() || text.eq_ignore_ascii_case(ARKE_CLSID),
+                .is_some_and(|name| is_arkeo_exe(&name)),
+            Self::Delegate => text.is_empty() || text.eq_ignore_ascii_case(ARKEO_CLSID),
         }
     }
 }
 
-/// Whether an exe is Arke by its file name: `arke.exe`, or a release download as it comes
-/// (`arke-0.1.1.exe`, `arke-0.1.1-arm64.exe`, which is also what winget installs). Only matching
-/// `arke.exe` made turning the setting off leave a release exe's values behind as "another
-/// program's", and made each update save the previous Arke's command as the value to put back.
-fn is_arke_exe(name: &str) -> bool {
+/// Whether an exe is Arkeo by its file name: `arkeo.exe`, or a release download as it comes
+/// (`arkeo-0.1.1.exe`, `arkeo-0.1.1-arm64.exe`, which is also what winget installs). Only matching
+/// `arkeo.exe` made turning the setting off leave a release exe's values behind as "another
+/// program's", and made each update save the previous Arkeo's command as the value to put back.
+fn is_arkeo_exe(name: &str) -> bool {
     let path = Path::new(name);
     let exe = path
         .extension()
@@ -215,7 +215,7 @@ fn is_arke_exe(name: &str) -> bool {
     let stem = path
         .file_stem()
         .map_or_default(|s| s.to_string_lossy().to_ascii_lowercase());
-    exe && (stem == "arke" || (stem.starts_with("arke-") && stem != "arke-indexd"))
+    exe && (stem == "arkeo" || (stem.starts_with("arkeo-") && stem != "arkeo-indexd"))
 }
 
 /// The exe path inside `"<exe>"<suffix>`.
@@ -225,7 +225,7 @@ fn command_exe(text: &str, suffix: &str) -> Option<PathBuf> {
     (tail == suffix).then(|| PathBuf::from(exe))
 }
 
-/// The exe a registered command points at, if `text` is a command Arke wrote.
+/// The exe a registered command points at, if `text` is a command Arkeo wrote.
 #[must_use]
 pub fn registered_exe(text: &str) -> Option<PathBuf> {
     [r#" "%1""#, " --home"]
@@ -233,7 +233,7 @@ pub fn registered_exe(text: &str) -> Option<PathBuf> {
         .find_map(|suffix| command_exe(text, suffix))
 }
 
-/// One value Arke manages.
+/// One value Arkeo manages.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Spec {
     key: String,
@@ -246,11 +246,11 @@ fn classes_key(rest: &str) -> String {
     format!(r"{CLASSES}\{rest}")
 }
 
-/// Every value Arke writes for the exe at `exe`; the Win+E class only with `win_e`. `mode` says
-/// how the folder verbs reach Arke; the COM class's registration is written either way, so
+/// Every value Arkeo writes for the exe at `exe`; the Win+E class only with `win_e`. `mode` says
+/// how the folder verbs reach Arkeo; the COM class's registration is written either way, so
 /// whether COM works can be checked before the verbs rely on it. The values are written in this
 /// order: in COM mode each verb's `DelegateExecute` comes before its command, so no moment has
-/// Arke's command under the verb without Arke's class id next to it (#540).
+/// Arkeo's command under the verb without Arkeo's class id next to it (#540).
 fn specs(exe: &Path, win_e: bool, mode: VerbMode) -> Vec<Spec> {
     let mut out = Vec::new();
     for verb in FOLDER_VERBS {
@@ -261,13 +261,13 @@ fn specs(exe: &Path, win_e: bool, mode: VerbMode) -> Vec<Spec> {
             data: format!(r#""{}" "%1""#, exe.display()),
             pattern: Pattern::Command(r#" "%1""#.into()),
         };
-        // Empty: the shell runs the default value instead of the stock handler. Arke's class id:
-        // the shell calls Arke over COM; the command stays for callers that ignore it.
+        // Empty: the shell runs the default value instead of the stock handler. Arkeo's class id:
+        // the shell calls Arkeo over COM; the command stays for callers that ignore it.
         let delegate = Spec {
             key,
             value: "DelegateExecute",
             data: match mode {
-                VerbMode::Com => ARKE_CLSID.to_owned(),
+                VerbMode::Com => ARKEO_CLSID.to_owned(),
                 VerbMode::Command => String::new(),
             },
             pattern: Pattern::Delegate,
@@ -284,7 +284,7 @@ fn specs(exe: &Path, win_e: bool, mode: VerbMode) -> Vec<Spec> {
     out
 }
 
-/// The registration of Arke's COM class. COM appends `-Embedding` when it starts this.
+/// The registration of Arkeo's COM class. COM appends `-Embedding` when it starts this.
 fn com_class_spec(exe: &Path) -> Spec {
     Spec {
         key: com_class_key(),
@@ -294,14 +294,14 @@ fn com_class_spec(exe: &Path) -> Spec {
     }
 }
 
-/// The key of Arke's COM class registration.
+/// The key of Arkeo's COM class registration.
 fn com_class_key() -> String {
-    classes_key(&format!(r"CLSID\{ARKE_CLSID}\LocalServer32"))
+    classes_key(&format!(r"CLSID\{ARKEO_CLSID}\LocalServer32"))
 }
 
 /// Sorts backup entries into the order they are put back in, whatever order the backup lists
 /// them in (each build writes it in its own order): every verb's command before its
-/// `DelegateExecute`, so no moment has Arke's command without the `DelegateExecute` that goes
+/// `DelegateExecute`, so no moment has Arkeo's command without the `DelegateExecute` that goes
 /// with it, and the COM class last, after every verb that may name it (#540). The sort is stable,
 /// so entries of the same kind keep their order.
 fn in_put_back_order(entries: &mut [BackupEntry]) {
@@ -363,14 +363,14 @@ fn check_allowed(key: &str) -> Result<(), Error> {
     }
 }
 
-/// What was there before Arke wrote a value.
+/// What was there before Arkeo wrote a value.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackupEntry {
     /// Key, relative to `HKEY_CURRENT_USER`.
     pub key: String,
     /// Value name (`""` is the default value).
     pub value: String,
-    /// How to recognise what Arke wrote.
+    /// How to recognise what Arkeo wrote.
     pub ours: Pattern,
     /// The value that was there; `None` when there was none.
     pub prior: Option<RegValue>,
@@ -381,9 +381,9 @@ pub struct BackupEntry {
 pub struct Backup {
     /// Format version.
     pub version: u32,
-    /// Values Arke manages and what they were.
+    /// Values Arkeo manages and what they were.
     pub entries: Vec<BackupEntry>,
-    /// Keys that did not exist before and were created by Arke.
+    /// Keys that did not exist before and were created by Arkeo.
     pub created_keys: Vec<String>,
 }
 
@@ -392,9 +392,9 @@ pub struct Backup {
 pub struct Applied {
     /// Values written.
     pub written: usize,
-    /// Of those, commands that pointed to another (moved or deleted) Arke exe.
+    /// Of those, commands that pointed to another (moved or deleted) Arkeo exe.
     pub repaired: usize,
-    /// Win+E values put back because Win+E no longer opens Arke.
+    /// Win+E values put back because Win+E no longer opens Arkeo.
     pub dropped: usize,
 }
 
@@ -403,13 +403,13 @@ pub struct Applied {
 pub struct Restored {
     /// Values put back or removed.
     pub values: usize,
-    /// Values left alone because somebody else changed them after Arke.
+    /// Values left alone because somebody else changed them after Arkeo.
     pub left_alone: usize,
-    /// There was a backup (otherwise Arke's own values were removed without one).
+    /// There was a backup (otherwise Arkeo's own values were removed without one).
     pub had_backup: bool,
 }
 
-/// Registers Arke (at `exe`) as the folder handler. Safe to call again: only what differs is
+/// Registers Arkeo (at `exe`) as the folder handler. Safe to call again: only what differs is
 /// written, which also repairs a moved exe.
 ///
 /// # Errors
@@ -420,7 +420,7 @@ pub fn apply(reg: &dyn Registry, store: &dyn BackupStore, exe: &Path) -> Result<
 }
 
 /// [`apply`], with Win+E (and File Explorer started from the taskbar or Start, which runs the same
-/// verb) opening Arke only when `win_e` is set. Without it, Win+E values Arke wrote earlier are put
+/// verb) opening Arkeo only when `win_e` is set. Without it, Win+E values Arkeo wrote earlier are put
 /// back as they were, so File Explorer started on purpose is File Explorer again.
 ///
 /// # Errors
@@ -434,8 +434,8 @@ pub fn apply_scoped(
     apply_mode(reg, store, exe, win_e, VerbMode::Command)
 }
 
-/// [`apply_scoped`], with the folder verbs reaching Arke as `mode` says ([`VerbMode::Com`] only
-/// once it was checked to work, see [`ARKE_CLSID`]). The class's registration is written either
+/// [`apply_scoped`], with the folder verbs reaching Arkeo as `mode` says ([`VerbMode::Com`] only
+/// once it was checked to work, see [`ARKEO_CLSID`]). The class's registration is written either
 /// way. Each value is written straight to what `mode` wants, so going to COM mode after
 /// [`register_com_class`] never passes through an empty `DelegateExecute`.
 ///
@@ -455,8 +455,8 @@ pub fn apply_mode(
     Ok(applied)
 }
 
-/// Registers only Arke's COM class (for the exe at `exe`), with its backup entry, and leaves the
-/// folder verbs alone: what has to be in place before checking whether COM reaches Arke. Turning
+/// Registers only Arkeo's COM class (for the exe at `exe`), with its backup entry, and leaves the
+/// folder verbs alone: what has to be in place before checking whether COM reaches Arkeo. Turning
 /// the setting off removes it with the rest.
 ///
 /// # Errors
@@ -486,7 +486,7 @@ fn apply_specs(
     let mut dirty = false;
     for spec in specs {
         let current = reg.read(&spec.key, spec.value)?;
-        // What to put back later: whatever is there that Arke didn't write.
+        // What to put back later: whatever is there that Arkeo didn't write.
         let foreign = current.filter(|v| !spec.pattern.matches(v));
         let known = backup
             .entries
@@ -528,7 +528,7 @@ fn apply_specs(
         if current.as_ref() == Some(&desired) {
             continue;
         }
-        // Another Arke's command (the exe moved): repaired rather than taken over.
+        // Another Arkeo's command (the exe moved): repaired rather than taken over.
         if matches!(spec.pattern, Pattern::Command(_))
             && current.as_ref().is_some_and(|v| spec.pattern.matches(v))
         {
@@ -540,7 +540,7 @@ fn apply_specs(
     Ok(applied)
 }
 
-/// Puts back the Win+E values Arke wrote and forgets them in the backup; the folder verbs stay.
+/// Puts back the Win+E values Arkeo wrote and forgets them in the backup; the folder verbs stay.
 fn drop_win_e(reg: &dyn Registry, store: &dyn BackupStore) -> Result<usize, Error> {
     let Some(mut backup) = store.load()? else {
         return Ok(0);
@@ -581,18 +581,18 @@ enum PutBack {
     Changed,
     /// Already as it was.
     Same,
-    /// Somebody else changed it after Arke: left alone.
+    /// Somebody else changed it after Arkeo: left alone.
     LeftAlone,
 }
 
-/// Puts one value back as it was before Arke, unless somebody else changed it since.
+/// Puts one value back as it was before Arkeo, unless somebody else changed it since.
 fn put_back(reg: &dyn Registry, entry: &BackupEntry) -> Result<PutBack, Error> {
     let current = reg.read(&entry.key, &entry.value)?;
     if !current.as_ref().is_none_or(|v| entry.ours.matches(v)) {
         return Ok(PutBack::LeftAlone);
     }
-    // A backup from an older build may hold another Arke's command as the value before Arke:
-    // that is Arke's too, so it goes away instead of coming back.
+    // A backup from an older build may hold another Arkeo's command as the value before Arkeo:
+    // that is Arkeo's too, so it goes away instead of coming back.
     let prior = entry.prior.as_ref().filter(|p| !entry.ours.matches(p));
     match (prior, current) {
         (Some(prior), current) if current.as_ref() != Some(prior) => {
@@ -608,7 +608,7 @@ fn put_back(reg: &dyn Registry, entry: &BackupEntry) -> Result<PutBack, Error> {
 }
 
 /// Puts everything back as it was before [`apply`] and removes the backup. Values somebody else
-/// changed after Arke are left alone. Without a backup, only Arke's own values are removed.
+/// changed after Arkeo are left alone. Without a backup, only Arkeo's own values are removed.
 ///
 /// # Errors
 /// A registry or backup call failed; the backup is kept so it can be retried.
@@ -620,7 +620,7 @@ pub fn restore(reg: &dyn Registry, store: &dyn BackupStore) -> Result<Restored, 
         (b.entries, b.created_keys)
     } else {
         // No record of the originals: assume there were none.
-        let entries: Vec<BackupEntry> = specs(Path::new("arke.exe"), true, VerbMode::Command)
+        let entries: Vec<BackupEntry> = specs(Path::new("arkeo.exe"), true, VerbMode::Command)
             .into_iter()
             .map(|s| BackupEntry {
                 key: s.key,
@@ -648,10 +648,10 @@ pub fn restore(reg: &dyn Registry, store: &dyn BackupStore) -> Result<Restored, 
     Ok(done)
 }
 
-/// The keys of a value Arke manages that may go once empty: from the value's key up to, but not
+/// The keys of a value Arkeo manages that may go once empty: from the value's key up to, but not
 /// including, `Folder` or the class id's parent `CLSID`. Needed because an empty key under
 /// `HKCU\Software\Classes` hides the one Windows ships (an empty Win+E `command` key leaves
-/// Win+E doing nothing), and a backup from an older build may not list the keys Arke created.
+/// Win+E doing nothing), and a backup from an older build may not list the keys Arkeo created.
 fn managed_chain(key: &str) -> Vec<String> {
     chain(key)
         .into_iter()
@@ -671,7 +671,7 @@ fn delete_empty(reg: &dyn Registry, mut keys: Vec<String>) -> Result<(), Error> 
     Ok(())
 }
 
-/// Whether any folder verb or Win+E is registered to start `exe`. Removing one copy of Arke hands
+/// Whether any folder verb or Win+E is registered to start `exe`. Removing one copy of Arkeo hands
 /// folders back only when they are this copy's: another copy keeps what it registered.
 pub fn handled_by(reg: &dyn Registry, exe: &Path) -> bool {
     FOLDER_VERBS
@@ -685,19 +685,19 @@ pub fn handled_by(reg: &dyn Registry, exe: &Path) -> bool {
         .any(|path| same_exe(&path, exe))
 }
 
-/// Whether the folder verbs call Arke over COM now (`DelegateExecute` is Arke's class id).
+/// Whether the folder verbs call Arkeo over COM now (`DelegateExecute` is Arkeo's class id).
 pub fn uses_com(reg: &dyn Registry) -> bool {
     let key = classes_key(&format!(r"Folder\shell\{}\command", FOLDER_VERBS[0]));
     reg.read(&key, "DelegateExecute")
         .ok()
         .flatten()
         .and_then(|v| v.as_sz())
-        .is_some_and(|id| id.eq_ignore_ascii_case(ARKE_CLSID))
+        .is_some_and(|id| id.eq_ignore_ascii_case(ARKEO_CLSID))
 }
 
 /// The same exe: the same path without case, or the same file through a link. Scoop registers
-/// `apps\arke\current\arke.exe` (a junction) but runs a manifest's uninstall script from the
-/// version folder (`apps\arke\0.8.0\arke.exe`), so "Remove Arke" didn't see the registration as
+/// `apps\arkeo\current\arkeo.exe` (a junction) but runs a manifest's uninstall script from the
+/// version folder (`apps\arkeo\0.8.0\arkeo.exe`), so "Remove Arkeo" didn't see the registration as
 /// its own and left folders pointing at the deleted exe.
 fn same_exe(a: &Path, b: &Path) -> bool {
     let text = |p: &Path| p.as_os_str().to_string_lossy().to_lowercase();
@@ -708,8 +708,8 @@ fn same_exe(a: &Path, b: &Path) -> bool {
         )
 }
 
-/// Who handles each command Arke can register, one line each, for problem reports: Win+E and the
-/// folder verbs, whether the command is this exe's, another Arke's or another program's, and whether
+/// Who handles each command Arkeo can register, one line each, for problem reports: Win+E and the
+/// folder verbs, whether the command is this exe's, another Arkeo's or another program's, and whether
 /// `DelegateExecute` is empty (otherwise the shell's own handler wins over the command). Only reads.
 /// Gives exe file names, never paths.
 pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
@@ -735,7 +735,7 @@ pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
                 command.as_deref().and_then(registered_exe),
             ) {
                 (None, _) => "not set (File Explorer)".to_string(),
-                (_, Some(path)) if path == exe => "this Arke".to_string(),
+                (_, Some(path)) if path == exe => "this Arkeo".to_string(),
                 (_, Some(path)) => format!(
                     "another exe ({})",
                     path.file_name()
@@ -746,8 +746,8 @@ pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
             let delegate = match read(&key, "DelegateExecute").as_deref() {
                 None => "no DelegateExecute",
                 Some("") => "DelegateExecute empty",
-                Some(id) if id.eq_ignore_ascii_case(ARKE_CLSID) => {
-                    "DelegateExecute Arke's COM class"
+                Some(id) if id.eq_ignore_ascii_case(ARKEO_CLSID) => {
+                    "DelegateExecute Arkeo's COM class"
                 }
                 Some(_) => "DelegateExecute set (the shell's own handler runs)",
             };
@@ -755,13 +755,13 @@ pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
         })
         .chain(std::iter::once({
             let server = read(
-                &classes_key(&format!(r"CLSID\{ARKE_CLSID}\LocalServer32")),
+                &classes_key(&format!(r"CLSID\{ARKEO_CLSID}\LocalServer32")),
                 "",
             );
             let who = match server.as_deref().and_then(|text| command_exe(text, "")) {
                 None if server.is_none() => "not registered".to_string(),
                 None => "another program".to_string(),
-                Some(path) if path == exe => "this Arke".to_string(),
+                Some(path) if path == exe => "this Arkeo".to_string(),
                 Some(path) => format!(
                     "another exe ({})",
                     path.file_name()
@@ -955,7 +955,7 @@ impl BackupStore for FileBackup {
 mod tests {
     use super::*;
 
-    const EXE: &str = r"C:\Apps\Arke\arke.exe";
+    const EXE: &str = r"C:\Apps\Arkeo\arkeo.exe";
     const OPEN_CMD: &str = r"Software\Classes\Folder\shell\open\command";
     const EXPLORE_CMD: &str = r"Software\Classes\Folder\shell\explore\command";
     const WIN_E_CMD: &str = r"Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command";
@@ -985,7 +985,7 @@ mod tests {
         reg.put(
             EXPLORE_CMD,
             "",
-            r#""C:\Users\me\Downloads\arke-0.2.0.exe" "%1""#,
+            r#""C:\Users\me\Downloads\arkeo-0.2.0.exe" "%1""#,
         );
         reg.put(EXPLORE_CMD, "DelegateExecute", STOCK_DELEGATE);
         reg.put(WIN_E_CMD, "", r#""C:\Files\Files.App.Launcher.exe""#);
@@ -994,10 +994,10 @@ mod tests {
         assert_eq!(
             describe(&reg, exe()),
             [
-                "- folder open: this Arke, DelegateExecute empty",
-                "- folder explore: another exe (arke-0.2.0.exe), DelegateExecute set (the shell's own handler runs)",
+                "- folder open: this Arkeo, DelegateExecute empty",
+                "- folder explore: another exe (arkeo-0.2.0.exe), DelegateExecute set (the shell's own handler runs)",
                 "- Win+E: another program, DelegateExecute empty",
-                "- COM class: this Arke",
+                "- COM class: this Arkeo",
             ]
         );
     }
@@ -1006,8 +1006,8 @@ mod tests {
     fn knows_whose_folder_handler_it_is() {
         let reg = MemoryRegistry::default();
         assert!(!handled_by(&reg, exe()));
-        // Another copy of Arke registered itself.
-        reg.put(OPEN_CMD, "", r#""C:\Users\me\Tools\arke.exe" "%1""#);
+        // Another copy of Arkeo registered itself.
+        reg.put(OPEN_CMD, "", r#""C:\Users\me\Tools\arkeo.exe" "%1""#);
         assert!(!handled_by(&reg, exe()));
         // Win+E alone is enough, and case doesn't matter.
         reg.put(WIN_E_CMD, "", &format!("\"{}\" --home", EXE.to_uppercase()));
@@ -1015,14 +1015,14 @@ mod tests {
     }
 
     /// Scoop registers through its `current` junction and runs the uninstall from the version
-    /// folder: the same exe, so "Remove Arke" hands folders back to File Explorer.
+    /// folder: the same exe, so "Remove Arkeo" hands folders back to File Explorer.
     #[test]
     fn a_registration_through_a_junction_is_this_exe() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let base = tmp_dir.path().to_path_buf();
         let version = base.join("0.8.0");
         std::fs::create_dir_all(&version).unwrap();
-        std::fs::write(version.join("arke.exe"), b"x").unwrap();
+        std::fs::write(version.join("arkeo.exe"), b"x").unwrap();
         let current = base.join("current");
         let linked = std::process::Command::new("cmd")
             .args(["/c", "mklink", "/J"])
@@ -1035,10 +1035,10 @@ mod tests {
         reg.put(
             OPEN_CMD,
             "",
-            &cmd(&current.join("arke.exe").display().to_string()),
+            &cmd(&current.join("arkeo.exe").display().to_string()),
         );
-        let mine = handled_by(&reg, &version.join("arke.exe"));
-        let other = handled_by(&reg, &base.join("other").join("arke.exe"));
+        let mine = handled_by(&reg, &version.join("arkeo.exe"));
+        let other = handled_by(&reg, &base.join("other").join("arkeo.exe"));
         let _ = std::fs::remove_dir(&current);
         assert!(mine);
         assert!(!other);
@@ -1067,7 +1067,7 @@ mod tests {
         }
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\arke.exe" --home"#)
+            Some(r#""C:\Apps\Arkeo\arkeo.exe" --home"#)
         );
         assert_eq!(reg.text(WIN_E_CMD, "DelegateExecute").as_deref(), Some(""));
         for (key, _, _) in reg.snapshot() {
@@ -1087,7 +1087,7 @@ mod tests {
     fn win_e_is_left_to_file_explorer_unless_asked_for() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        // Someone had their own Win+E command before Arke.
+        // Someone had their own Win+E command before Arkeo.
         reg.put(WIN_E_CMD, "", r#""D:\Other\fm.exe""#);
         let applied = apply_scoped(&reg, &backup, exe(), false).unwrap();
         assert_eq!(
@@ -1104,7 +1104,7 @@ mod tests {
         apply_scoped(&reg, &backup, exe(), true).unwrap();
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\arke.exe" --home"#)
+            Some(r#""C:\Apps\Arkeo\arkeo.exe" --home"#)
         );
         let off = apply_scoped(&reg, &backup, exe(), false).unwrap();
         assert_eq!(off.written, 0);
@@ -1116,7 +1116,7 @@ mod tests {
         assert_eq!(reg.text(WIN_E_CMD, "DelegateExecute"), None);
         assert_eq!(reg.text(OPEN_CMD, "").unwrap(), cmd(EXE));
 
-        // Turning "Open folders in Arke" off afterwards still puts everything back.
+        // Turning "Open folders in Arkeo" off afterwards still puts everything back.
         restore(&reg, &backup).unwrap();
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
@@ -1126,7 +1126,7 @@ mod tests {
     }
 
     #[test]
-    fn win_e_keys_arke_created_are_removed_when_it_is_turned_off() {
+    fn win_e_keys_arkeo_created_are_removed_when_it_is_turned_off() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         apply(&reg, &backup, exe()).unwrap();
@@ -1143,23 +1143,23 @@ mod tests {
     }
 
     #[test]
-    fn release_file_names_count_as_arke() {
+    fn release_file_names_count_as_arkeo() {
         for name in [
-            "arke.exe",
-            "Arke.exe",
-            "arke-0.1.1.exe",
-            "arke-0.1.1-arm64.exe",
-            "arke-0.2.0-nightly.20261112.exe",
+            "arkeo.exe",
+            "Arkeo.exe",
+            "arkeo-0.1.1.exe",
+            "arkeo-0.1.1-arm64.exe",
+            "arkeo-0.2.0-nightly.20261112.exe",
         ] {
-            assert!(is_arke_exe(name), "{name}");
+            assert!(is_arkeo_exe(name), "{name}");
         }
         for name in [
             "fm.exe",
-            "arke-indexd.exe",
+            "arkeo-indexd.exe",
             "arkeology.exe",
-            "arke-0.1.1.txt",
+            "arkeo-0.1.1.txt",
         ] {
-            assert!(!is_arke_exe(name), "{name}");
+            assert!(!is_arkeo_exe(name), "{name}");
         }
     }
 
@@ -1167,7 +1167,7 @@ mod tests {
     fn a_release_exe_is_undone_completely() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        let release = Path::new(r"C:\Users\me\Downloads\arke-0.1.1.exe");
+        let release = Path::new(r"C:\Users\me\Downloads\arkeo-0.1.1.exe");
         apply(&reg, &backup, release).unwrap();
         let done = restore(&reg, &backup).unwrap();
         assert_eq!(done.left_alone, 0, "nothing mistaken for another program's");
@@ -1175,11 +1175,11 @@ mod tests {
     }
 
     #[test]
-    fn an_older_arke_saved_as_the_previous_value_is_not_put_back() {
+    fn an_older_arkeo_saved_as_the_previous_value_is_not_put_back() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        // What an older build left: its own command recorded as the value before Arke.
-        let old = r#""D:\dist\arke-0.2.0-nightly.20261112.exe" "%1""#;
+        // What an older build left: its own command recorded as the value before Arkeo.
+        let old = r#""D:\dist\arkeo-0.2.0-nightly.20261112.exe" "%1""#;
         backup
             .save(&Backup {
                 version: 1,
@@ -1192,12 +1192,12 @@ mod tests {
                 created_keys: Vec::new(),
             })
             .unwrap();
-        reg.put(OPEN_CMD, "", &cmd(r"C:\Apps\arke-0.1.1.exe"));
+        reg.put(OPEN_CMD, "", &cmd(r"C:\Apps\arkeo-0.1.1.exe"));
         restore(&reg, &backup).unwrap();
         assert_eq!(
             reg.text(OPEN_CMD, ""),
             None,
-            "neither Arke's command is left"
+            "neither Arkeo's command is left"
         );
     }
 
@@ -1205,10 +1205,10 @@ mod tests {
     fn keys_left_empty_are_removed_even_without_a_record_of_creating_them() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        // An older build created the keys; the backup it left only knows another Arke's values.
-        let old_home = r#""D:\dist\arke-test.exe" --home"#;
+        // An older build created the keys; the backup it left only knows another Arkeo's values.
+        let old_home = r#""D:\dist\arkeo-test.exe" --home"#;
         reg.put(WIN_E_CMD, "", old_home);
-        reg.put(OPEN_CMD, "", &cmd(r"D:\dist\arke-test.exe"));
+        reg.put(OPEN_CMD, "", &cmd(r"D:\dist\arkeo-test.exe"));
         reg.put(OPEN_CMD, "DelegateExecute", STOCK_DELEGATE);
         reg.put(
             r"Software\Classes\Folder\shell\open",
@@ -1229,7 +1229,7 @@ mod tests {
         assert_eq!(
             reg.text(OPEN_CMD, "DelegateExecute").as_deref(),
             Some(STOCK_DELEGATE),
-            "the value from before Arke is back"
+            "the value from before Arkeo is back"
         );
         assert_eq!(
             reg.text(r"Software\Classes\Folder\shell\open", "MultiSelectModel")
@@ -1308,7 +1308,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         apply(&reg, &backup, exe()).unwrap();
-        let moved = Path::new(r"E:\Portable\arke.exe");
+        let moved = Path::new(r"E:\Portable\arkeo.exe");
         let applied = apply(&reg, &backup, moved).unwrap();
         assert_eq!(
             applied,
@@ -1320,13 +1320,13 @@ mod tests {
         );
         assert_eq!(
             reg.text(EXPLORE_CMD, "").unwrap(),
-            cmd(r"E:\Portable\arke.exe")
+            cmd(r"E:\Portable\arkeo.exe")
         );
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""E:\Portable\arke.exe" --home"#)
+            Some(r#""E:\Portable\arkeo.exe" --home"#)
         );
-        // The repair did not turn Arke's old command into the "original".
+        // The repair did not turn Arkeo's old command into the "original".
         restore(&reg, &backup).unwrap();
         assert!(reg.snapshot().is_empty(), "{:?}", reg.snapshot());
     }
@@ -1349,11 +1349,11 @@ mod tests {
         assert_eq!(reg.snapshot(), before);
     }
 
-    /// COM mode points the folder verbs at Arke's class; switching modes either way never takes
-    /// Arke's own empty value or class id for what was there before, and turning off removes the
+    /// COM mode points the folder verbs at Arkeo's class; switching modes either way never takes
+    /// Arkeo's own empty value or class id for what was there before, and turning off removes the
     /// class with the rest (#340).
     #[test]
-    fn com_mode_delegates_to_arkes_class_and_restores_cleanly() {
+    fn com_mode_delegates_to_arkeos_class_and_restores_cleanly() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         reg.put(OPEN_CMD, "DelegateExecute", STOCK_DELEGATE);
@@ -1368,7 +1368,7 @@ mod tests {
         for key in [OPEN_CMD, EXPLORE_CMD] {
             assert_eq!(
                 reg.text(key, "DelegateExecute").as_deref(),
-                Some(ARKE_CLSID)
+                Some(ARKEO_CLSID)
             );
             assert_eq!(reg.text(key, "").unwrap(), cmd(EXE));
         }
@@ -1387,7 +1387,7 @@ mod tests {
     }
 
     /// The COM class goes in on its own, backed up, without touching the folder verbs; COM mode
-    /// then writes the verbs straight to Arke's class id, and turning off restores it all (#540).
+    /// then writes the verbs straight to Arkeo's class id, and turning off restores it all (#540).
     #[test]
     fn the_com_class_is_registered_before_the_folder_verbs() {
         let reg = MemoryRegistry::default();
@@ -1420,7 +1420,7 @@ mod tests {
         for key in [OPEN_CMD, EXPLORE_CMD] {
             assert_eq!(
                 reg.text(key, "DelegateExecute").as_deref(),
-                Some(ARKE_CLSID)
+                Some(ARKEO_CLSID)
             );
         }
         restore(&reg, &backup).unwrap();
@@ -1479,13 +1479,13 @@ mod tests {
         let lines = describe(&reg, exe());
         assert_eq!(
             lines[0],
-            "- folder open: this Arke, DelegateExecute Arke's COM class"
+            "- folder open: this Arkeo, DelegateExecute Arkeo's COM class"
         );
-        assert_eq!(lines[3], "- COM class: this Arke");
-        reg.put(COM_SERVER, "", r#""D:\Old\arke.exe""#);
+        assert_eq!(lines[3], "- COM class: this Arkeo");
+        reg.put(COM_SERVER, "", r#""D:\Old\arkeo.exe""#);
         assert_eq!(
             describe(&reg, exe())[3],
-            "- COM class: another exe (arke.exe)"
+            "- COM class: another exe (arkeo.exe)"
         );
     }
 
@@ -1532,7 +1532,7 @@ mod tests {
     }
 
     #[test]
-    fn restore_without_a_backup_removes_only_arkes_own_values() {
+    fn restore_without_a_backup_removes_only_arkeos_own_values() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         apply(&reg, &backup, exe()).unwrap();
@@ -1554,15 +1554,15 @@ mod tests {
     }
 
     #[test]
-    fn patterns_recognise_only_arke_commands() {
+    fn patterns_recognise_only_arkeo_commands() {
         let cmd_pattern = Pattern::Command(r#" "%1""#.into());
-        assert!(cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x y\Arke.EXE"))));
+        assert!(cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x y\Arkeo.EXE"))));
         assert!(!cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x\other.exe"))));
-        assert!(!cmd_pattern.matches(&RegValue::sz(r#""C:\x\arke.exe" --home"#)));
-        assert!(!cmd_pattern.matches(&RegValue::sz(r"C:\x\arke.exe %1")));
+        assert!(!cmd_pattern.matches(&RegValue::sz(r#""C:\x\arkeo.exe" --home"#)));
+        assert!(!cmd_pattern.matches(&RegValue::sz(r"C:\x\arkeo.exe %1")));
         assert_eq!(
-            registered_exe(r#""C:\a\arke.exe" --home"#),
-            Some(PathBuf::from(r"C:\a\arke.exe"))
+            registered_exe(r#""C:\a\arkeo.exe" --home"#),
+            Some(PathBuf::from(r"C:\a\arkeo.exe"))
         );
     }
 

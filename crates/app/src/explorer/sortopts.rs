@@ -11,7 +11,7 @@
 
 use std::borrow::Cow;
 
-use arke_core::{SortColumn, SortSpec};
+use arkeo_core::{SortColumn, SortSpec};
 use gpui::{
     AnyElement, ClickEvent, Context, ElementId, MouseButton, MouseDownEvent, Window, anchored,
     deferred, div, point, prelude::*, px, svg,

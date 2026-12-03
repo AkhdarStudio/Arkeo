@@ -382,15 +382,15 @@ mod tests {
         let mut hits = vec![
             hit(r"C:\a\README.md", 200),
             hit(r"C:\b\README.md", 200),
-            hit(r"C:\Users\me\code\arke\README.md", 200),
+            hit(r"C:\Users\me\code\arkeo\README.md", 200),
             hit(r"C:\c\README.md", 200),
         ];
         rerank(
             &mut hits,
             &q("readme"),
-            &signals(&[(r"C:\Users\me\code\arke\README.md", 3)]),
+            &signals(&[(r"C:\Users\me\code\arkeo\README.md", 3)]),
         );
-        assert_eq!(hits[0].path, Path::new(r"C:\Users\me\code\arke\README.md"));
+        assert_eq!(hits[0].path, Path::new(r"C:\Users\me\code\arkeo\README.md"));
         // The rest: shorter paths first, otherwise as they were.
         assert_eq!(
             paths(&hits[1..]),

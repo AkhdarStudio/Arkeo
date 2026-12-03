@@ -170,11 +170,11 @@ fn folder_handling_waits_for_next(cx: &mut TestAppContext) {
     click(cx, "welcome-takeover-2");
     click(cx, "welcome-autostart");
     assert_eq!(chosen(cx), before, "nothing until Next");
-    assert!(!before.open_folders_in_arke && !before.win_e_opens_arke);
+    assert!(!before.open_folders_in_arkeo && !before.win_e_opens_arkeo);
 
     click(cx, "welcome-next");
     let s = settings(cx);
-    assert!(s.open_folders_in_arke && s.win_e_opens_arke && s.keep_running);
+    assert!(s.open_folders_in_arkeo && s.win_e_opens_arkeo && s.keep_running);
     assert!(s.autostart);
     assert!(
         s.start_menu && s.start_menu_offered,
@@ -183,8 +183,8 @@ fn folder_handling_waits_for_next(cx: &mut TestAppContext) {
     assert_eq!(step(cx), Some(3));
 }
 
-/// Keep File Explorer: nothing is registered, and keeping Arke in the background can be turned
-/// off; it can't while Arke opens folders.
+/// Keep File Explorer: nothing is registered, and keeping Arkeo in the background can be turned
+/// off; it can't while Arkeo opens folders.
 #[gpui::test]
 fn keep_running_can_only_go_off_without_taking_over(cx: &mut TestAppContext) {
     let (_ws, cx) = start(cx);
@@ -198,7 +198,7 @@ fn keep_running_can_only_go_off_without_taking_over(cx: &mut TestAppContext) {
     click(cx, "welcome-start-menu");
     click(cx, "welcome-next");
     let s = settings(cx);
-    assert!(!s.open_folders_in_arke && !s.win_e_opens_arke && !s.keep_running);
+    assert!(!s.open_folders_in_arkeo && !s.win_e_opens_arkeo && !s.keep_running);
     assert!(!s.start_menu && s.start_menu_offered);
 }
 

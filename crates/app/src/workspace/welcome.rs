@@ -3,7 +3,7 @@
 //! 1. Where are you coming from: File Explorer, Total/Double Commander, Directory Opus/XYplorer
 //!    or Finder, each a preset of existing settings (`onboarding.rs`).
 //! 2. The look: theme, background material and list density, which change as they are picked.
-//! 3. Open folders in Arke: nothing, folders from other apps, or Win+E as well. This is where the
+//! 3. Open folders in Arkeo: nothing, folders from other apps, or Win+E as well. This is where the
 //!    registry is written (`HKEY_CURRENT_USER\Software\Classes`, through the same setting as
 //!    Settings › Startup), with the Start menu shortcut and starting with Windows that the
 //!    first-run card used to offer.
@@ -856,7 +856,7 @@ fn connect_checks(connect: Connect) -> AnyElement {
                 t!("settings.keep_running"),
                 connect.background(),
                 move |cx| {
-                    // Opening folders in Arke needs it running: the box stays ticked.
+                    // Opening folders in Arkeo needs it running: the box stays ticked.
                     if !needed {
                         change_connect(cx, |c| c.keep_running = !c.keep_running);
                     }
@@ -1443,7 +1443,7 @@ fn material_preview(material: Material, (width, height): (f32, f32)) -> gpui::Di
         )
 }
 
-/// File Explorer alone; a folder opening in Arke; Win+E opening Arke.
+/// File Explorer alone; a folder opening in Arkeo; Win+E opening Arkeo.
 fn takeover_preview(takeover: Takeover, (width, height): (f32, f32)) -> gpui::Div {
     let c = colors();
     let glyph = |icon: Icon| {
@@ -1458,8 +1458,8 @@ fn takeover_preview(takeover: Takeover, (width, height): (f32, f32)) -> gpui::Di
         .flex_none()
         .size(px(10.))
         .text_color(c.accent);
-    // A small Arke window: frame, paper and a selected row.
-    let arke = div()
+    // A small Arkeo window: frame, paper and a selected row.
+    let arkeo = div()
         .w(px(26.))
         .h(px(20.))
         .flex_none()
@@ -1485,7 +1485,7 @@ fn takeover_preview(takeover: Takeover, (width, height): (f32, f32)) -> gpui::Di
         .bg(c.frame);
     match takeover {
         Takeover::Off => base.child(glyph(Icon::Explorer)),
-        Takeover::Folders => base.child(glyph(Icon::Folder)).child(arrow).child(arke),
+        Takeover::Folders => base.child(glyph(Icon::Folder)).child(arrow).child(arkeo),
         Takeover::FoldersAndWinE => base
             .child(
                 div()
@@ -1500,7 +1500,7 @@ fn takeover_preview(takeover: Takeover, (width, height): (f32, f32)) -> gpui::Di
                     .child("Win+E"),
             )
             .child(arrow)
-            .child(arke),
+            .child(arkeo),
     }
 }
 

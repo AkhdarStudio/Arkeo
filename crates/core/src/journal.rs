@@ -1,12 +1,12 @@
 //! Change journal (the NTFS USN journal): a more reliable change source than watching.
 //!
-//! `Fs::watch_tree` only works while Arke is running and overflows under load. The USN
-//! journal is kept by the file system even while Arke is closed, so we store a journal
+//! `Fs::watch_tree` only works while Arkeo is running and overflows under load. The USN
+//! journal is kept by the file system even while Arkeo is closed, so we store a journal
 //! position ([`Cursor`]) with the index before building it, replay what changed while we
 //! were closed on the next start, and then keep following.
 //!
 //! Reading the journal needs admin rights, so an optional background service
-//! (`arke-indexd`) reads it and hands paths to Arke. Without the service, or on non-NTFS
+//! (`arkeo-indexd`) reads it and hands paths to Arkeo. Without the service, or on non-NTFS
 //! volumes, we fall back to watching.
 
 use std::io;

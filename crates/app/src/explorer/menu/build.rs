@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use arke_core::archive::{archive_kind, folder_name_for};
+use arkeo_core::archive::{archive_kind, folder_name_for};
 use gpui::{Context, MouseDownEvent, Pixels, Point, Window, point};
 use rust_i18n::t;
 
@@ -106,7 +106,7 @@ impl Explorer {
         Some(
             view.iter()
                 .filter(|e| self.selection.contains(&e.name))
-                .all(arke_core::Entry::is_cloud_pinned),
+                .all(arkeo_core::Entry::is_cloud_pinned),
         )
     }
 
@@ -268,7 +268,7 @@ impl Explorer {
         let entries = hide_entries(entries, &hidden);
         let on_server = targets.first().map_or_else(
             || self.on_remote(),
-            |(p, _)| arke_core::remote::is_remote(p),
+            |(p, _)| arkeo_core::remote::is_remote(p),
         );
         let mut entries = if on_server {
             remote_menu(entries)
@@ -545,7 +545,7 @@ impl Explorer {
         let (path, is_dir) = &targets[0];
         // Inside this folder, as at the top of VS Code's explorer menu. A server's shares are
         // only listed, so nothing can be made in `\\server` itself.
-        let new_in = single && *is_dir && arke_core::net::bare_server(path).is_none();
+        let new_in = single && *is_dir && arkeo_core::net::bare_server(path).is_none();
         let mut entries = vec![item(lab("open", t!("menu.open")), Some("Enter"), C::Open)];
         if single && *is_dir {
             entries.push(item(
@@ -632,7 +632,7 @@ impl Explorer {
                 C::SetBackground,
             ));
         }
-        // Settings backup. Whether it's really an Arke backup is checked in the background on
+        // Settings backup. Whether it's really an Arkeo backup is checked in the background on
         // import.
         if single && !*is_dir && name.to_lowercase().ends_with(".json") {
             entries.push(MenuEntry::Separator);
@@ -833,7 +833,7 @@ impl Explorer {
         model
             .index_of(&name.to_string_lossy())
             .and_then(|ix| model.entries.get(ix))
-            .is_some_and(arke_core::Entry::is_link)
+            .is_some_and(arkeo_core::Entry::is_link)
     }
 
     /// Right-click on the Details header: every optional column with a check mark when shown (the

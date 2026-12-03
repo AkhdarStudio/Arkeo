@@ -8,20 +8,21 @@ use crate::explorer::Explorer;
 use crate::settings::SettingsStore;
 use crate::theme;
 
-/// Actual accent color for the setting; `None` is the default Arke orange.
+/// Actual accent color for the setting; `None` is the default Arkeo brand green.
 pub(crate) fn chosen_accent(accent: crate::settings::Accent) -> Option<u32> {
     match accent {
-        crate::settings::Accent::Arke => None,
+        crate::settings::Accent::Arkeo => None,
         // Fall back to the default if the system color cannot be read.
         crate::settings::Accent::Windows => crate::platform::sys::system_accent(),
         crate::settings::Accent::Color(color) => Some(color),
     }
 }
 
-/// Applies light/dark mode and accent. Mode priority: ARKE_THEME, then settings, then system.
+/// Applies light/dark mode and accent. Mode priority: ARKEO_THEME, then settings, then system.
 /// With Mica the window frame follows too, so Mica picks up the same color.
 pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
-    let forced = std::env::var("ARKE_THEME")
+    let forced = std::env::var("ARKEO_THEME")
+        .or_else(|_| std::env::var("ARKE_THEME"))
         .ok()
         .and_then(|v| match v.as_str() {
             "light" => Some(false),
@@ -36,7 +37,7 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     theme::set_accent(accent);
     theme::set_tint(match look.tint {
         crate::settings::Tint::None | crate::settings::Tint::Paper => None,
-        crate::settings::Tint::Accent => Some(accent.unwrap_or(theme::ARKE_ACCENT)),
+        crate::settings::Tint::Accent => Some(accent.unwrap_or(theme::ARKEO_ACCENT)),
         crate::settings::Tint::Color(color) => Some(color),
     });
     // The sidebar and top bar in the file list's color (#576).

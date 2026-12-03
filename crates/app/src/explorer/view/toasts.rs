@@ -110,7 +110,8 @@ impl Explorer {
             t!(
                 "toast.op_progress",
                 op = op,
-                done = arke_core::format::format_count(usize::try_from(done).unwrap_or(usize::MAX))
+                done =
+                    arkeo_core::format::format_count(usize::try_from(done).unwrap_or(usize::MAX))
             )
             .into_owned()
         };

@@ -1,5 +1,5 @@
 //! Windows glue: the `Shell` impl (known folders, drive letters, ShellExecuteExW, time formatting)
-//! and the Windows code that needs the app. The rest of the Windows code is arke-platform's
+//! and the Windows code that needs the app. The rest of the Windows code is arkeo-platform's
 //! `windows` module, re-exported here so the app names it as before.
 
 pub(crate) mod folder_com;
@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use arke_core::wide;
+use arkeo_core::wide;
 use windows::Win32::Foundation::{FILETIME, HINSTANCE, SYSTEMTIME};
 use windows::Win32::Storage::FileSystem::{
     GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
@@ -34,9 +34,9 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{GUID, Interface, PCWSTR};
 
-// The Windows code that needs nothing of the app lives in the arke-platform crate; the rest of
+// The Windows code that needs nothing of the app lives in the arkeo-platform crate; the rest of
 // the app reaches it through here.
-pub(crate) use arke_platform::windows::{
+pub(crate) use arkeo_platform::windows::{
     animations_enabled, background_work_ok, connection_metered, dos_device, double_click_time,
     file_in_use, fixed_drive_roots, is_network_path, lower_io_priority, mouse_hover_time,
     network_drive_roots, os_str_to_wide, os_string_from_wide, raw_command_line, read_reg_dword,
@@ -44,7 +44,7 @@ pub(crate) use arke_platform::windows::{
     system_accent, system_display_locale, text_locale, ui_locale, user_locale_name,
     webdav_transport, windows_front_to_back, windows_version,
 };
-pub(crate) use arke_platform::windows::{
+pub(crate) use arkeo_platform::windows::{
     app_id, cloud, devnotify, dragimage, e_hook, eject, elevation, external_pipe, fast_copy,
     fast_recycle, fileops, folder_visit, hotkey, http, icons, jumplist, long_path, menu,
     menu_parts, net, open_together, openinfolder, optical, packaged, pdf, picker, process,
@@ -52,7 +52,7 @@ pub(crate) use arke_platform::windows::{
     tray, viewsite, virtual_drop,
 };
 #[cfg(test)]
-pub(crate) use arke_platform::windows::{long_tempdir, set_file_times};
+pub(crate) use arkeo_platform::windows::{long_tempdir, set_file_times};
 
 use crate::shell::WindowRef;
 use crate::shell::{
@@ -137,16 +137,16 @@ fn start_menu_programs(appdata: &std::path::Path) -> PathBuf {
         .join("Programs")
 }
 
-/// Path of Arke's shortcut in the Startup folder ("Start when I sign in to Windows").
+/// Path of Arkeo's shortcut in the Startup folder ("Start when I sign in to Windows").
 pub(crate) fn autostart_shortcut(appdata: &std::path::Path) -> PathBuf {
     start_menu_programs(appdata)
         .join("Startup")
-        .join("Arke.lnk")
+        .join("Arkeo.lnk")
 }
 
-/// Path of Arke's Start menu shortcut.
+/// Path of Arkeo's Start menu shortcut.
 pub(crate) fn start_menu_shortcut(appdata: &std::path::Path) -> PathBuf {
-    start_menu_programs(appdata).join("Arke.lnk")
+    start_menu_programs(appdata).join("Arkeo.lnk")
 }
 
 fn appdata() -> Result<PathBuf, ShellError> {
@@ -199,13 +199,13 @@ fn set_shortcut(path: &std::path::Path, on: bool, args: &str) -> Result<(), Shel
     // SAFETY: as above, with args_w.
     unsafe { link.SetArguments(PCWSTR(args_w.as_ptr())) }?;
     if let Some(dir) = &dir_w {
-        // Ignored: a shortcut without a working directory still starts Arke, which doesn't
+        // Ignored: a shortcut without a working directory still starts Arkeo, which doesn't
         // depend on it.
         // SAFETY: as above, with dir.
         let _ = unsafe { link.SetWorkingDirectory(PCWSTR(dir.as_ptr())) };
     }
-    // Pinned from the Start menu, it shares the taskbar button of Arke's windows (#589). Logged:
-    // without it, the shortcut still starts Arke.
+    // Pinned from the Start menu, it shares the taskbar button of Arkeo's windows (#589). Logged:
+    // without it, the shortcut still starts Arkeo.
     if let Err(err) = app_id::set_for_link(&link, taskbar_identity().0) {
         log::info!("{} has no AppUserModelID: {err}", path.display());
     }
@@ -214,7 +214,7 @@ fn set_shortcut(path: &std::path::Path, on: bool, args: &str) -> Result<(), Shel
     Ok(unsafe { file.Save(PCWSTR(path_w.as_ptr()), true) }?)
 }
 
-/// Arke's AppUserModelID (`platform/src/windows/app_id.rs`: the installer's for the copy it put
+/// Arkeo's AppUserModelID (`platform/src/windows/app_id.rs`: the installer's for the copy it put
 /// here, else one from where the exe is) and the exe. Read once.
 fn taskbar_identity() -> (&'static str, &'static Path) {
     static IDENTITY: std::sync::OnceLock<(String, PathBuf)> = std::sync::OnceLock::new();
@@ -228,9 +228,9 @@ fn taskbar_identity() -> (&'static str, &'static Path) {
     (id.as_str(), exe.as_path())
 }
 
-/// Gives the user's pinned shortcuts to this exe Arke's AppUserModelID (#589,
+/// Gives the user's pinned shortcuts to this exe Arkeo's AppUserModelID (#589,
 /// `platform/src/windows/app_id.rs`): the taskbar's pins, the shortcuts Windows made for pins, and
-/// Arke's Start menu shortcut. Follows `%APPDATA%`, so a test profile stays in its temp folder.
+/// Arkeo's Start menu shortcut. Follows `%APPDATA%`, so a test profile stays in its temp folder.
 /// Background thread.
 fn update_pinned_shortcuts() -> Result<usize, ShellError> {
     let appdata = appdata()?;
@@ -253,8 +253,8 @@ fn update_pinned_shortcuts() -> Result<usize, ShellError> {
     Ok(done.updated.len())
 }
 
-/// Whether a pinned shortcut's arguments `args` are only flags of one of Arke's own processes,
-/// which a pin of a window took along before #589: `--background` (it started Arke with no
+/// Whether a pinned shortcut's arguments `args` are only flags of one of Arkeo's own processes,
+/// which a pin of a window took along before #589: `--background` (it started Arkeo with no
 /// window), the flags of a copy started again or after an update, COM's start. Never a folder.
 fn only_process_flags(args: &str) -> bool {
     let mut words = args
@@ -277,12 +277,12 @@ fn only_process_flags(args: &str) -> bool {
     any
 }
 
-/// Arke's AppUserModelID ([`taskbar_identity`]), for the uninstaller's jump list step.
+/// Arkeo's AppUserModelID ([`taskbar_identity`]), for the uninstaller's jump list step.
 pub(crate) fn taskbar_app_id() -> &'static str {
     taskbar_identity().0
 }
 
-/// Arke's identity on the taskbar for this process (#589): its windows and jump list go by Arke's
+/// Arkeo's identity on the taskbar for this process (#589): its windows and jump list go by Arkeo's
 /// AppUserModelID, and each window takes its taskbar properties off as it is destroyed. Before the
 /// first window and the jump list.
 pub(crate) fn take_taskbar_identity() {
@@ -290,7 +290,7 @@ pub(crate) fn take_taskbar_identity() {
     gpui_windows::set_destroy_handler(app_id::forget_window);
 }
 
-/// Marks `window` as Arke's on the taskbar, so that pinned it starts a plain `arke.exe` (#589),
+/// Marks `window` as Arkeo's on the taskbar, so that pinned it starts a plain `arkeo.exe` (#589),
 /// whatever the process that opened it was started with (`--background`). UI thread, as the window
 /// opens. Not in tests, whose windows aren't the system's.
 pub(crate) fn label_app_window(window: WindowRef) {
@@ -337,7 +337,7 @@ pub(crate) fn drop_for_shell(
     modifiers: gpui::Modifiers,
 ) -> Option<Result<(), ShellError>> {
     use crate::platform::DropEffect;
-    use arke_platform::windows::shell_drop;
+    use arkeo_platform::windows::shell_drop;
     let data = gpui_windows::take_dropped_data_object()?;
     let marshaled = match shell_drop::marshal(&data) {
         Ok(marshaled) => marshaled,
@@ -454,9 +454,9 @@ pub(crate) fn clipboard_thread() -> virtual_drop::ComThread {
     virtual_drop::ComThread::ole()
 }
 
-/// The one-shot helper commands of arke.exe that only Windows has, run before anything else:
+/// The one-shot helper commands of arkeo.exe that only Windows has, run before anything else:
 /// `--pick-file`, a Browse button's file dialog in its own process (`picker.rs`), and
-/// `--com-check`, whether the shell reaches Arke's folder-open COM class (`folder_com.rs`). `None`
+/// `--com-check`, whether the shell reaches Arkeo's folder-open COM class (`folder_com.rs`). `None`
 /// for any other command line.
 pub(crate) fn run_helper(args: &[String]) -> Option<std::process::ExitCode> {
     match args.get(1).map(String::as_str) {
@@ -469,13 +469,13 @@ pub(crate) fn run_helper(args: &[String]) -> Option<std::process::ExitCode> {
     }
 }
 
-/// What Windows needs before Arke's process ends: Arke's windows leave the shell's window
+/// What Windows needs before Arkeo's process ends: Arkeo's windows leave the shell's window
 /// list (#319), and clipboard formats nobody asked for yet are made now, or they die with
-/// Arke.
+/// Arkeo.
 pub(crate) fn before_quit() {
     folder_visit::end_all();
     fileops::render_clipboard_on_quit();
-    // Remote items (virtual files) can't be read without Arke, so they are taken off instead.
+    // Remote items (virtual files) can't be read without Arkeo, so they are taken off instead.
     remote_clip::clear_on_quit();
 }
 
@@ -623,7 +623,7 @@ fn disk_space(root: &[u16]) -> Option<(u64, u64)> {
 fn handler_progid(path: &Path) -> Option<String> {
     use windows::Win32::UI::Shell::{ASSOCF_NONE, ASSOCSTR_PROGID, AssocQueryStringW};
     use windows::core::PWSTR;
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!arkeo_core::fs::is_ui_thread());
     let ext = path.extension()?;
     let assoc = wide(std::ffi::OsString::from(format!(
         ".{}",
@@ -657,7 +657,7 @@ impl Shell for WinShell {
 
     fn load_places(&self) -> Vec<Place> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "load_places must not run on the UI thread"
         );
         let mut places = Vec::new();
@@ -768,9 +768,9 @@ impl Shell for WinShell {
         places
     }
 
-    fn open(&self, path: &Path, sort: Option<arke_core::SortSpec>) -> Result<(), ShellError> {
+    fn open(&self, path: &Path, sort: Option<arkeo_core::SortSpec>) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "open must not run on the UI thread"
         );
         // Past `MAX_PATH` ShellExecuteEx cuts the path, and `…\abcdefg.zip` was opened as `…\ab`
@@ -781,7 +781,7 @@ impl Shell for WinShell {
         let com =
             unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
         // With no form short enough (no 8.3 names, as on many shares), by its item instead (#712).
-        let item = arke_core::path::over_max_path(&shown)
+        let item = arkeo_core::path::over_max_path(&shown)
             .then(|| long_path::shell_item(path))
             .flatten();
         let dir = shown
@@ -870,10 +870,10 @@ impl Shell for WinShell {
     fn open_many(
         &self,
         paths: &[PathBuf],
-        sort: Option<arke_core::SortSpec>,
+        sort: Option<arkeo_core::SortSpec>,
     ) -> Vec<(PathBuf, ShellError)> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "open_many must not run on the UI thread"
         );
         // Files that open with the same program, in one folder, go to it in one call (#747). What
@@ -959,7 +959,7 @@ impl Shell for WinShell {
 
     fn file_op(&self, op: &FileOp, owner: Option<WindowRef>) -> Result<OpOutcome, ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "file_op must not run on the UI thread"
         );
         fileops::perform(op, owner, false).map_err(ShellError::from)
@@ -971,7 +971,7 @@ impl Shell for WinShell {
         owner: Option<WindowRef>,
     ) -> (Result<OpOutcome, ShellError>, Option<crate::shell::Undo>) {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "file_op must not run on the UI thread"
         );
         let (result, undo) = fileops::perform_undoable(op, owner, false);
@@ -980,10 +980,10 @@ impl Shell for WinShell {
 
     fn drive_key(&self, path: &Path) -> String {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "drive_key must not run on the UI thread"
         );
-        let volume = arke_core::watches::volume_key(path).unwrap_or_default();
+        let volume = arkeo_core::watches::volume_key(path).unwrap_or_default();
         match volume.strip_suffix(':').and_then(|l| l.chars().next()) {
             // Two partitions of one disk are one drive.
             Some(letter) if volume.len() == 2 => {
@@ -1004,7 +1004,7 @@ impl Shell for WinShell {
         progress: &std::sync::Arc<crate::shell::OpProgress>,
     ) -> (Result<OpOutcome, ShellError>, Option<crate::shell::Undo>) {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "file_op must not run on the UI thread"
         );
         count_size(op, progress);
@@ -1019,7 +1019,7 @@ impl Shell for WinShell {
         progress: &std::sync::Arc<crate::shell::OpProgress>,
     ) -> (Result<OpOutcome, ShellError>, Option<crate::shell::Undo>) {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "file_op must not run on the UI thread"
         );
         count_size(&op.op, progress);
@@ -1028,13 +1028,13 @@ impl Shell for WinShell {
     }
 
     fn can_elevate(&self, paths: &[PathBuf]) -> bool {
-        // An Arke already running as administrator (UAC off, the built-in Administrator) has
+        // An Arkeo already running as administrator (UAC off, the built-in Administrator) has
         // nothing more to ask for.
         static UNELEVATED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         *UNELEVATED.get_or_init(|| !elevation::is_elevated())
             && !paths
                 .iter()
-                .any(|p| arke_core::remote::is_remote(p) || is_network_path(p))
+                .any(|p| arkeo_core::remote::is_remote(p) || is_network_path(p))
     }
 
     fn file_op_elevated(
@@ -1044,7 +1044,7 @@ impl Shell for WinShell {
         progress: &std::sync::Arc<crate::shell::OpProgress>,
     ) -> Result<OpOutcome, ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "file_op_elevated must not run on the UI thread"
         );
         fileops::perform_elevated(op, owner, progress).map_err(ShellError::from)
@@ -1077,10 +1077,10 @@ impl Shell for WinShell {
     }
     fn drag_image(
         &self,
-        base: Option<arke_core::thumbs::Thumbnail>,
+        base: Option<arkeo_core::thumbs::Thumbnail>,
         request: &crate::shell::DragImageRequest,
     ) -> Option<crate::shell::DragImage> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::dragimage::compose(
             base,
             &request.path,
@@ -1097,7 +1097,7 @@ impl Shell for WinShell {
         owner: Option<WindowRef>,
     ) -> Result<OpOutcome, ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "undo must not run on the UI thread"
         );
         fileops::undo(undo, owner, false).map_err(ShellError::from)
@@ -1110,7 +1110,7 @@ impl Shell for WinShell {
         progress: &std::sync::Arc<crate::shell::OpProgress>,
     ) -> Result<OpOutcome, ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "undo must not run on the UI thread"
         );
         fileops::undo_tracked(undo, owner, progress).map_err(ShellError::from)
@@ -1120,7 +1120,7 @@ impl Shell for WinShell {
         &self,
         found: &mut dyn FnMut(Vec<crate::shell::RecycledItem>) -> bool,
     ) -> Result<(), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::recycle::list_each(found).map_err(ShellError::from)
     }
 
@@ -1129,7 +1129,7 @@ impl Shell for WinShell {
         items: &[crate::shell::RecycledItem],
         owner: Option<WindowRef>,
     ) -> Result<OpOutcome, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         let back = items
             .iter()
             .map(|item| {
@@ -1150,24 +1150,24 @@ impl Shell for WinShell {
         items: &[crate::shell::RecycledItem],
         progress: &crate::shell::OpProgress,
     ) -> Result<OpOutcome, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         fileops::purge_recycled(items, progress).map_err(ShellError::from)
     }
 
     fn set_clipboard_files(&self, files: &ClipboardFiles) -> Result<u32, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         fileops::set_clipboard_files(files).map_err(ShellError::from)
     }
 
     fn clipboard_files(&self) -> Result<Option<(ClipboardFiles, u32)>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         fileops::clipboard_files().map_err(ShellError::from)
     }
 
     fn clipboard_virtual_files(
         &self,
     ) -> Result<Option<crate::platform::windows::virtual_drop::VirtualDrop>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::virtual_drop::clipboard_virtual_files().map_err(ShellError::from)
     }
 
@@ -1175,7 +1175,7 @@ impl Shell for WinShell {
         &self,
         items: &Arc<crate::remote_shell::RemoteItems>,
     ) -> Result<u32, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         remote_clip::set_clipboard(items)
     }
 
@@ -1196,7 +1196,7 @@ impl Shell for WinShell {
     }
 
     fn clear_clipboard_if(&self, seq: u32) {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         fileops::clear_clipboard_if(seq);
     }
 
@@ -1209,12 +1209,12 @@ impl Shell for WinShell {
     }
 
     fn is_local_disk(&self, path: &Path) -> bool {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::icons::is_local_disk(path)
     }
 
     fn is_fixed_disk(&self, path: &Path) -> bool {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::icons::is_fixed_disk(path)
     }
 
@@ -1222,13 +1222,13 @@ impl Shell for WinShell {
         crate::platform::windows::recycle::has_recycle_bin(path)
     }
 
-    fn file_icon(&self, path: &Path, size: u32) -> Option<arke_core::thumbs::Thumbnail> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+    fn file_icon(&self, path: &Path, size: u32) -> Option<arkeo_core::thumbs::Thumbnail> {
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::icons::file_icon(path, size)
     }
 
-    fn type_icon(&self, ext: &str, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+    fn type_icon(&self, ext: &str, px: u32) -> Option<arkeo_core::thumbs::Thumbnail> {
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::dragimage::registered_type_icon(ext, px)
     }
 
@@ -1236,8 +1236,8 @@ impl Shell for WinShell {
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+    ) -> Result<Option<arkeo_core::thumbs::Thumbnail>, ShellError> {
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::thumb_host::video_thumbnail(path, max_side)
             .map_err(|e| ShellError::Host(e.to_string()))
     }
@@ -1245,8 +1245,8 @@ impl Shell for WinShell {
     fn media_details(
         &self,
         path: &Path,
-    ) -> Result<Option<arke_core::media_info::MediaDetails>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+    ) -> Result<Option<arkeo_core::media_info::MediaDetails>, ShellError> {
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::thumb_host::media_details(path).map_err(|e| ShellError::Host(e.to_string()))
     }
 
@@ -1262,8 +1262,8 @@ impl Shell for WinShell {
         path: &Path,
         index: i32,
         px: u32,
-    ) -> Option<arke_core::thumbs::Thumbnail> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+    ) -> Option<arkeo_core::thumbs::Thumbnail> {
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::icons::resource_icon(path, index, px)
     }
 
@@ -1273,7 +1273,7 @@ impl Shell for WinShell {
         background: bool,
         extended: bool,
     ) -> Result<crate::shell::ShellMenu, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::shell_host::query(paths, background, extended)
     }
 
@@ -1288,7 +1288,7 @@ impl Shell for WinShell {
         client_point: (i32, i32),
         owner: Option<WindowRef>,
     ) -> Result<(), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::shell_host::invoke(session, id, client_point, owner)
     }
 
@@ -1301,22 +1301,22 @@ impl Shell for WinShell {
         session: u64,
         index: u32,
     ) -> Result<Vec<crate::shell::ShellMenuEntry>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::shell_host::fill_submenu(session, index)
     }
 
     fn shell_menu_kind(&self, paths: &[PathBuf], background: bool) -> Option<String> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::menu_parts::item_kind(paths, background)
     }
 
     fn packaged_item_types(&self, clsid: &str) -> Vec<String> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::packaged::item_types(clsid)
     }
 
     fn packaged_commands(&self, kind: &str) -> Vec<String> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::packaged::commands()
             .into_iter()
             .filter(|(_, types)| crate::shell::kind_matches(types, kind))
@@ -1329,7 +1329,7 @@ impl Shell for WinShell {
         paths: &[PathBuf],
         background: bool,
     ) -> Result<Vec<crate::shell::MenuHandler>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::shell_host::menu_handlers(paths, background)
     }
 
@@ -1341,7 +1341,7 @@ impl Shell for WinShell {
         handler: &crate::shell::MenuHandler,
         group: u64,
     ) -> Result<(crate::shell::ShellMenu, std::time::Duration), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::shell_host::query_handler(paths, background, extended, handler, group)
     }
 
@@ -1349,7 +1349,7 @@ impl Shell for WinShell {
         &self,
         folder: &Path,
     ) -> Result<Vec<crate::shell::MenuHandler>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::shell_host::drop_menu_handlers(folder)
     }
 
@@ -1360,17 +1360,17 @@ impl Shell for WinShell {
         handler: &crate::shell::MenuHandler,
         group: u64,
     ) -> Result<(crate::shell::ShellMenu, std::time::Duration), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::shell_host::query_drop_handler(paths, folder, handler, group)
     }
 
     fn set_clipboard_text(&self, text: &str) -> Result<(), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         fileops::set_clipboard_text(text).map_err(ShellError::from)
     }
 
     fn solid_state(&self, path: &Path) -> bool {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::fast_copy::solid_state_at(path)
     }
 
@@ -1384,7 +1384,7 @@ impl Shell for WinShell {
         const EXPLORER: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer";
         const POLICIES: &str = r"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer";
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "recent_files_enabled must not run on the UI thread"
         );
         // File Explorer's own switch (Folder Options > Privacy), absent means on.
@@ -1402,7 +1402,7 @@ impl Shell for WinShell {
     fn recent_files(&self, limit: usize) -> Vec<crate::home::RecentFile> {
         use windows::Win32::UI::Shell::FOLDERID_Recent;
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "recent_files must not run on the UI thread"
         );
         let Some(dir) = known_folder(&FOLDERID_Recent) else {
@@ -1431,7 +1431,7 @@ impl Shell for WinShell {
                 continue;
             };
             // A file opened by its long-path form is recorded that way: show its usual form.
-            let target = arke_core::path::unverbatim(&target);
+            let target = arkeo_core::path::unverbatim(&target);
             if is_dir || out.iter().any(|r| r.path == target) {
                 continue;
             }
@@ -1451,13 +1451,13 @@ impl Shell for WinShell {
     }
 
     fn disc_media(&self, root: &Path) -> crate::shell::DiscMedia {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::platform::windows::optical::media(root)
     }
 
     fn format_drive(&self, root: &Path, owner: Option<WindowRef>) -> Result<(), ShellError> {
         use windows::Win32::UI::Shell::{SHFMT_ID_DEFAULT, SHFMT_OPT_NONE, SHFormatDrive};
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         // The drive number: 0 for A:, 2 for C:.
         let letter = root
             .to_string_lossy()
@@ -1467,7 +1467,7 @@ impl Shell for WinShell {
             .ok_or(ShellError::Unsupported)?;
         let drive = u32::from(letter.to_ascii_uppercase()) - u32::from('A');
         let owner = windows::Win32::Foundation::HWND(owner.map_or(0, WindowRef::raw) as *mut _);
-        // SAFETY: shows Windows' modal Format dialog for the drive; owner is Arke's window or null.
+        // SAFETY: shows Windows' modal Format dialog for the drive; owner is Arkeo's window or null.
         let code = unsafe { SHFormatDrive(owner, drive, SHFMT_ID_DEFAULT, SHFMT_OPT_NONE) };
         format_drive_result(code)
     }
@@ -1488,7 +1488,7 @@ impl Shell for WinShell {
 
     fn eject_drive(&self, root: &Path) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "eject_drive must not run on the UI thread"
         );
         Ok(crate::platform::windows::eject::eject_drive(
@@ -1499,7 +1499,7 @@ impl Shell for WinShell {
 
     fn choose_app(&self, path: &Path, owner: Option<WindowRef>) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "choose_app must not run on the UI thread"
         );
         let owner = owner.map(|h| windows::Win32::Foundation::HWND(h.raw() as *mut _));
@@ -1510,7 +1510,7 @@ impl Shell for WinShell {
         // "No program is associated" dialog instead (#239): it gets SHOpenWithDialog, as up to 0.6.
         // With no form short enough, both would get the path cut at `MAX_PATH`: the item's own
         // "openas", as File Explorer's "Choose another app" (#712).
-        let item = arke_core::path::over_max_path(&long_path::shell_form(path))
+        let item = arkeo_core::path::over_max_path(&long_path::shell_form(path))
             .then(|| long_path::shell_item(path))
             .flatten();
         let result = if let Some(item) = item {
@@ -1535,10 +1535,10 @@ impl Shell for WinShell {
 
     fn open_terminal(&self, dir: &Path) -> Result<(), ShellError> {
         use std::os::windows::process::CommandExt;
-        // Console programs get their own window (debug builds of Arke have a console).
+        // Console programs get their own window (debug builds of Arkeo have a console).
         const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "open_terminal must not run on the UI thread"
         );
         // wt.exe is an app execution alias; `;` is its command separator and must be escaped.
@@ -1561,7 +1561,7 @@ impl Shell for WinShell {
 
     fn run_in(&self, command_line: &str, dir: &Path) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "run_in must not run on the UI thread"
         );
         let (program, args) = split_command(command_line);
@@ -1588,7 +1588,7 @@ impl Shell for WinShell {
     fn run_program(&self, program: &Path, args: &std::ffi::OsStr) -> Result<(), ShellError> {
         use std::os::windows::process::CommandExt as _;
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "run_program must not run on the UI thread"
         );
         // Raw: the arguments are already quoted (`external.rs`), and a template may need text
@@ -1599,7 +1599,7 @@ impl Shell for WinShell {
 
     fn run_with_files(&self, program: &Path, files: &[PathBuf]) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "run_with_files must not run on the UI thread"
         );
         program_drop::run_with_files(program, files).map_err(ShellError::from)
@@ -1607,7 +1607,7 @@ impl Shell for WinShell {
 
     fn write_pipe(&self, pipe: &str, line: &str) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "write_pipe must not run on the UI thread"
         );
         external_pipe::send_line(pipe, line, external_pipe::BUSY_WAIT)?;
@@ -1615,7 +1615,7 @@ impl Shell for WinShell {
     }
 
     fn disk_spaces(&self, roots: &[PathBuf]) -> Vec<(PathBuf, (u64, u64))> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         roots
             .iter()
             // Removed media doesn't raise the "insert a disk" prompt.
@@ -1624,13 +1624,13 @@ impl Shell for WinShell {
     }
 
     fn shortcut_target(&self, path: &Path) -> Option<(PathBuf, bool)> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         read_shortcut(path)
     }
 
     fn file_details(&self, path: &Path) -> crate::shell::FileDetails {
         use std::os::windows::fs::MetadataExt;
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         let Ok(meta) = std::fs::symlink_metadata(path) else {
             return crate::shell::FileDetails::default();
         };
@@ -1652,7 +1652,7 @@ impl Shell for WinShell {
             FILE_FLAGS_AND_ATTRIBUTES, GetFileAttributesW, INVALID_FILE_ATTRIBUTES,
             SetFileAttributesW,
         };
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         // The bits SetFileAttributes accepts; the rest (folder, reparse point, ...) are not ours.
         for path in paths {
             let name = wide(path.as_os_str());
@@ -1674,19 +1674,19 @@ impl Shell for WinShell {
     }
 
     fn is_blocked(&self, path: &Path) -> bool {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         std::fs::metadata(zone_stream(path)).is_ok()
     }
 
     fn unblock(&self, path: &Path) -> Result<(), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         Ok(std::fs::remove_file(zone_stream(path))?)
     }
 
     fn default_app(&self, path: &Path) -> Option<String> {
         use windows::Win32::UI::Shell::{ASSOCF_NONE, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW};
         use windows::core::PWSTR;
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         let ext = path.extension()?;
         let assoc = wide(std::ffi::OsString::from(format!(
             ".{}",
@@ -1715,7 +1715,7 @@ impl Shell for WinShell {
 
     fn volume_info(&self, root: &Path) -> Option<crate::shell::VolumeInfo> {
         use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceW;
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         let root = wide(root.as_os_str());
         let mut label = [0u16; 261];
         let mut system = [0u16; 261];
@@ -1763,7 +1763,7 @@ impl Shell for WinShell {
         use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
         use windows::core::Interface;
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "create_shortcuts on the UI thread"
         );
         let _com = crate::platform::windows::fileops::Com::init()?;
@@ -1803,7 +1803,7 @@ impl Shell for WinShell {
             FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES, OPEN_EXISTING,
         };
         use windows::core::Owned;
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         // The menu items are hidden without the Cloud Files API; this is the backstop, so a
         // delayed load can't fail.
         if !crate::platform::windows::cloud::available() {
@@ -1881,19 +1881,19 @@ impl Shell for WinShell {
         )?)
     }
 
-    fn net_probe(&self) -> Option<std::sync::Arc<dyn arke_core::net::NetProbe>> {
+    fn net_probe(&self) -> Option<std::sync::Arc<dyn arkeo_core::net::NetProbe>> {
         Some(std::sync::Arc::new(
             crate::platform::windows::net::WinNetProbe,
         ))
     }
 
     fn set_autostart(&self, on: bool) -> Result<(), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         set_autostart(on)
     }
 
     fn set_start_menu(&self, on: bool) -> Result<(), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         set_start_menu(on)
     }
 
@@ -1902,17 +1902,17 @@ impl Shell for WinShell {
     }
 
     fn update_pinned_shortcuts(&self) -> Result<usize, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         update_pinned_shortcuts()
     }
 
     fn net_connect(&self, request: &crate::shell::NetConnect) -> Result<(), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         Ok(crate::platform::windows::net::connect(request)?)
     }
 
     fn net_disconnect(&self, drive: &Path) -> Result<(), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         Ok(crate::platform::windows::net::disconnect(drive)?)
     }
 
@@ -1945,8 +1945,8 @@ impl Shell for WinShell {
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+    ) -> Result<Option<arkeo_core::thumbs::Thumbnail>, ShellError> {
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
         crate::thumb_host::pdf_thumbnail(path, max_side)
             .map_err(|e| ShellError::Host(e.to_string()))
     }
@@ -2004,16 +2004,16 @@ fn unix_filetime(time: SystemTime) -> Option<u64> {
     if time < UNIX_EPOCH {
         return None;
     }
-    arke_core::time::filetime_from_system_time(time)
+    arkeo_core::time::filetime_from_system_time(time)
 }
 
 /// Current time and UTC offset, for date filters like `dm:today` in global search.
-pub(crate) fn clock() -> arke_core::index_query::Clock {
+pub(crate) fn clock() -> arkeo_core::index_query::Clock {
     let now = SystemTime::now();
     let secs = now
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
-    arke_core::index_query::Clock {
+    arkeo_core::index_query::Clock {
         now: secs,
         utc_offset: utc_offset(now).unwrap_or(0),
     }
@@ -2053,7 +2053,7 @@ fn format_local_time(time: SystemTime) -> Option<String> {
 
 /// Day number of a local date (proleptic Gregorian, since 1970-01-01; only used for differences).
 fn day_number(t: &SYSTEMTIME) -> i64 {
-    arke_core::time::days_from_civil(i64::from(t.wYear), i64::from(t.wMonth), i64::from(t.wDay))
+    arkeo_core::time::days_from_civil(i64::from(t.wYear), i64::from(t.wMonth), i64::from(t.wDay))
 }
 
 fn local_time(time: SystemTime) -> Option<SYSTEMTIME> {
@@ -2079,13 +2079,13 @@ pub(crate) fn restore_window(window: WindowRef) {
     let hwnd = window.raw();
     // Ignored: the answer only says whether the request was queued; a window that isn't restored
     // stays as it was, and there is nothing else to try.
-    // SAFETY: hwnd is Arke's own live window.
+    // SAFETY: hwnd is Arkeo's own live window.
     let _ = unsafe { ShowWindowAsync(HWND(hwnd as *mut _), SW_RESTORE) };
 }
 
-/// Starts `explorer.exe` with `target` (a path or `shell:::{CLSID}`) for something Arke can't show.
+/// Starts `explorer.exe` with `target` (a path or `shell:::{CLSID}`) for something Arkeo can't show.
 /// Launching explorer.exe directly never goes through the folder verb, so nothing loops. Runs
-/// before any other initialization (the folder handler path of `arke.exe`).
+/// before any other initialization (the folder handler path of `arkeo.exe`).
 pub(crate) fn open_in_explorer(target: &str) -> bool {
     use windows::Win32::UI::Shell::SEE_MASK_FLAG_NO_UI;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -2107,7 +2107,7 @@ pub(crate) fn open_in_explorer(target: &str) -> bool {
     unsafe { ShellExecuteExW(&raw mut info) }.is_ok()
 }
 
-/// Brings Arke's window to the foreground when another program owns it, without synthesized key
+/// Brings Arkeo's window to the foreground when another program owns it, without synthesized key
 /// presses or hooks: a short-lived thread briefly shares input state with the thread that holds the
 /// foreground (and `also`, e.g. the File Explorer window just replaced), which makes
 /// `SetForegroundWindow` allowed. It runs on its own thread because activating the window sends
@@ -2125,7 +2125,7 @@ pub(crate) fn bring_to_front(window: WindowRef, also: Option<u32>) {
     }
 }
 
-/// Moves Arke's window `hwnd` so its content is at `bounds`, in the logical pixels gpui gives
+/// Moves Arkeo's window `hwnd` so its content is at `bounds`, in the logical pixels gpui gives
 /// windows on the monitor `monitor` (whose bounds in those pixels are `screen`). Neither activates
 /// it nor changes which window is in front.
 pub(crate) fn move_window(
@@ -2156,7 +2156,7 @@ pub(crate) fn move_window(
     ) else {
         return;
     };
-    // SAFETY: a plain Win32 call on Arke's own window.
+    // SAFETY: a plain Win32 call on Arkeo's own window.
     let was_on = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
     if !set_window_rect(hwnd, bounds, scale) {
         return;
@@ -2180,7 +2180,7 @@ fn set_window_rect(
         GetClientRect, GetWindowRect, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos,
     };
     let (mut frame, mut client) = (RECT::default(), RECT::default());
-    // SAFETY: a plain Win32 call on Arke's own window; frame is a local.
+    // SAFETY: a plain Win32 call on Arkeo's own window; frame is a local.
     if unsafe { GetWindowRect(hwnd, &raw mut frame) }.is_err() {
         return false;
     }
@@ -2193,7 +2193,7 @@ fn set_window_rect(
         (frame.bottom - frame.top) - (client.bottom - client.top),
     );
     let [x, y, width, height] = crate::window_place::device_rect(bounds, scale, extra);
-    // SAFETY: a plain Win32 call on Arke's own window.
+    // SAFETY: a plain Win32 call on Arkeo's own window.
     if let Err(err) = unsafe {
         SetWindowPos(
             hwnd,
@@ -2217,8 +2217,8 @@ const RESTORE_WAIT: std::time::Duration = std::time::Duration::from_millis(400);
 /// switch a moment after the call returns, or refuse it at first: right after a restore, and while
 /// the Start menu or another shell flyout that asked for the folder is still closing. Until it is
 /// gone it holds the foreground, and its thread can't be attached to, so an open from it ("Documents"
-/// in the Start menu) only flashed Arke's taskbar button (#573). Once it has closed, the foreground
-/// is a window Arke can attach to, or none, and the switch is allowed.
+/// in the Start menu) only flashed Arkeo's taskbar button (#573). Once it has closed, the foreground
+/// is a window Arkeo can attach to, or none, and the switch is allowed.
 const RAISE_FOR: std::time::Duration = std::time::Duration::from_millis(800);
 const RAISE_RETRY_AFTER: std::time::Duration = std::time::Duration::from_millis(40);
 
@@ -2229,14 +2229,14 @@ fn raise(hwnd: isize, also: Option<u32>) -> bool {
         GetForegroundWindow, IsIconic, SW_RESTORE, ShowWindowAsync,
     };
     let target = HWND(hwnd as *mut _);
-    // SAFETY: a plain Win32 call on Arke's own window.
+    // SAFETY: a plain Win32 call on Arkeo's own window.
     if unsafe { IsIconic(target) }.as_bool() {
         // Ignored: whether the window came to the front is read back at the end.
         // SAFETY: as above.
         let _ = unsafe { ShowWindowAsync(target, SW_RESTORE) };
         // The restore is carried out by the window's own thread, a moment later. Activating the
         // window before that leaves it minimized behind the foreground program with a flashing
-        // taskbar button, which is what Win+E on a minimized Arke did at times (#573).
+        // taskbar button, which is what Win+E on a minimized Arkeo did at times (#573).
         let waited = std::time::Instant::now();
         // SAFETY: as above.
         while unsafe { IsIconic(target) }.as_bool() && waited.elapsed() < RESTORE_WAIT {
@@ -2312,7 +2312,7 @@ fn take_foreground(target: windows::Win32::Foundation::HWND, also: Option<u32>) 
         .collect();
     // Ignored, both: whether the window came to the front is read back at the end, and the
     // caller logs it.
-    // SAFETY: a plain Win32 call on Arke's own window.
+    // SAFETY: a plain Win32 call on Arkeo's own window.
     let _ = unsafe { BringWindowToTop(target) };
     // SAFETY: as above.
     let _ = unsafe { SetForegroundWindow(target) };
@@ -2372,14 +2372,14 @@ mod tests {
     }
 
     #[test]
-    fn arke_temp_copies_are_not_recorded_as_recent() {
+    fn arkeo_temp_copies_are_not_recorded_as_recent() {
         let temp = Path::new(r"C:\Users\u\AppData\Local\Temp");
-        assert!(in_arke_temp(&temp.join(r"Arke\remote\h\a.txt"), temp));
-        assert!(in_arke_temp(&temp.join(r"ARKE\Remote\a.txt"), temp));
-        assert!(in_arke_temp(&temp.join(r"Arke drops\1\a.txt"), temp));
-        assert!(!in_arke_temp(&temp.join("a.txt"), temp));
-        assert!(!in_arke_temp(&temp.join(r"Arkeology\a.txt"), temp));
-        assert!(!in_arke_temp(Path::new(r"C:\Docs\a.txt"), temp));
+        assert!(in_arkeo_temp(&temp.join(r"Arkeo\remote\h\a.txt"), temp));
+        assert!(in_arkeo_temp(&temp.join(r"ARKEO\Remote\a.txt"), temp));
+        assert!(in_arkeo_temp(&temp.join(r"Arkeo drops\1\a.txt"), temp));
+        assert!(!in_arkeo_temp(&temp.join("a.txt"), temp));
+        assert!(!in_arkeo_temp(&temp.join(r"Arkeology\a.txt"), temp));
+        assert!(!in_arkeo_temp(Path::new(r"C:\Docs\a.txt"), temp));
     }
 
     #[test]
@@ -2393,7 +2393,7 @@ mod tests {
     /// Real shortcuts in a temp folder: the target reads back, and a name clash gets a number.
     #[test]
     fn creates_shortcuts_that_point_back() {
-        let tmp_dir = crate::platform::windows::long_tempdir("arke-lnk-");
+        let tmp_dir = crate::platform::windows::long_tempdir("arkeo-lnk-");
         let dir = tmp_dir.path().to_path_buf();
         // Non-ASCII name: the target must read back intact through the shell link API.
         let target = dir.join("報告.txt");
@@ -2441,21 +2441,21 @@ mod tests {
     }
 }
 
-/// Whether a file Arke just opened goes into the Shell's recent documents: not folders and not
-/// shortcuts, which are resolved to their target before opening, and not Arke's own temporary
+/// Whether a file Arkeo just opened goes into the Shell's recent documents: not folders and not
+/// shortcuts, which are resolved to their target before opening, and not Arkeo's own temporary
 /// copies (remote downloads), whose entries would go dead once the cache is pruned.
 fn records_as_recent(path: &Path) -> bool {
-    !is_lnk(path) && !in_arke_temp(path, &std::env::temp_dir()) && !path.is_dir()
+    !is_lnk(path) && !in_arkeo_temp(path, &std::env::temp_dir()) && !path.is_dir()
 }
 
-/// Whether `path` is under Arke's folders in `temp`: `Arke` (holds the remote cache, see
-/// `paths::remote_cache_dir`) or `Arke drops` ([`arke_core::path::key`]), not the folder itself.
+/// Whether `path` is under Arkeo's folders in `temp`: `Arkeo` (holds the remote cache, see
+/// `paths::remote_cache_dir`) or `Arkeo drops` ([`arkeo_core::path::key`]), not the folder itself.
 /// Pure.
-fn in_arke_temp(path: &Path, temp: &Path) -> bool {
-    let path = arke_core::path::key(path);
-    [crate::paths::APP_DIR, "Arke drops"].iter().any(|name| {
-        let root = arke_core::path::key(&temp.join(name));
-        path != root && arke_core::path::key_within(&path, &root)
+fn in_arkeo_temp(path: &Path, temp: &Path) -> bool {
+    let path = arkeo_core::path::key(path);
+    [crate::paths::APP_DIR, "Arkeo drops"].iter().any(|name| {
+        let root = arkeo_core::path::key(&temp.join(name));
+        path != root && arkeo_core::path::key_within(&path, &root)
     })
 }
 
@@ -2467,7 +2467,7 @@ fn is_lnk(path: &Path) -> bool {
 /// Explorer's "Choose another app" for one file: the `openas` verb Windows registers on the
 /// `Unknown` class (`OpenWith.exe "%1"`, a COM local server). This dialog has "Always", and
 /// Windows itself saves that choice. `SHOpenWithDialog` ignores the registration flags since
-/// Windows 10 and only offers "Just once". Nothing third-party loads into Arke.
+/// Windows 10 and only offers "Just once". Nothing third-party loads into Arkeo.
 fn open_as(
     path: &Path,
     owner: Option<windows::Win32::Foundation::HWND>,
@@ -2489,7 +2489,7 @@ fn open_as(
         nShow: SW_SHOWNORMAL.0,
         ..Default::default()
     };
-    // SAFETY: the string pointers in info are valid for the call; owner is Arke's own window.
+    // SAFETY: the string pointers in info are valid for the call; owner is Arkeo's own window.
     unsafe { ShellExecuteExW(&raw mut info) }
 }
 
@@ -2509,7 +2509,7 @@ fn open_item_as(
         nShow: SW_SHOWNORMAL.0,
         ..Default::default()
     };
-    // SAFETY: the verb and the item are valid for the call; owner is Arke's own window.
+    // SAFETY: the verb and the item are valid for the call; owner is Arkeo's own window.
     unsafe { ShellExecuteExW(&raw mut info) }
 }
 
@@ -2527,8 +2527,8 @@ fn open_with_dialog(
         pcszClass: PCWSTR::null(),
         oaifInFlags: OAIF_EXEC,
     };
-    // SAFETY: info and file are valid for the call; owner is Arke's own window or none.
-    // The dialog is shown by OpenWith.exe, so no third-party extensions load into Arke.
+    // SAFETY: info and file are valid for the call; owner is Arkeo's own window or none.
+    // The dialog is shown by OpenWith.exe, so no third-party extensions load into Arkeo.
     match unsafe { SHOpenWithDialog(owner, &raw const info) } {
         Err(e) if e.code() == windows::Win32::Foundation::ERROR_CANCELLED.to_hresult() => Ok(()),
         other => other,
@@ -2542,7 +2542,7 @@ fn shell_execute(program: &str, args: &str, dir: &Path) -> Result<(), ShellError
     let directory = wide(dir.as_os_str());
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
-        // No Windows error dialog for a missing program; Arke reports it itself.
+        // No Windows error dialog for a missing program; Arkeo reports it itself.
         fMask: SEE_MASK_NOASYNC | windows::Win32::UI::Shell::SEE_MASK_FLAG_NO_UI,
         lpFile: PCWSTR(file.as_ptr()),
         lpParameters: PCWSTR(params.as_ptr()),
@@ -2842,7 +2842,7 @@ fn wsl_place(name: String) -> Place {
 
 /// Installed WSL distros, read from the registry where WSL keeps them (`Lxss\{id}`,
 /// `DistributionName`). No process is started: running `wsl.exe` on every drive listing made
-/// behavior-based antivirus flag Arke (#734), and it cost up to 3 seconds when WSL was slow.
+/// behavior-based antivirus flag Arkeo (#734), and it cost up to 3 seconds when WSL was slow.
 /// Called from a background thread.
 fn wsl_distros() -> Vec<String> {
     use windows::Win32::System::Registry::HKEY_CURRENT_USER;
@@ -2874,7 +2874,7 @@ mod pin_flag_tests {
     use super::only_process_flags;
 
     #[test]
-    fn only_the_flags_of_arkes_own_processes_go() {
+    fn only_the_flags_of_arkeos_own_processes_go() {
         for flags in [
             "--background",
             " --background ",
@@ -2980,7 +2980,7 @@ fn read_network_shortcuts(
         };
         let mut bytes = Vec::new();
         if file.take(MAX_INI).read_to_end(&mut bytes).is_err()
-            || !arke_core::folder_shortcut::is_folder_shortcut_bytes(&bytes)
+            || !arkeo_core::folder_shortcut::is_folder_shortcut_bytes(&bytes)
         {
             continue;
         }

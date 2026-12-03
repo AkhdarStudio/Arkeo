@@ -4,8 +4,8 @@
 //! could go on the clipboard as paths. Now the clipboard holds a data object that describes them
 //! (`FileGroupDescriptorW`: relative names, folders, sizes, times) and hands over each file's
 //! bytes as a stream (`FileContents`) when a program pastes, read from the server as the program
-//! reads. Nothing is downloaded at copy time and there is no size limit. Pasting inside Arke
-//! doesn't read these: Arke recognizes its own items (`RemoteShell`) and transfers the originals
+//! reads. Nothing is downloaded at copy time and there is no size limit. Pasting inside Arkeo
+//! doesn't read these: Arkeo recognizes its own items (`RemoteShell`) and transfers the originals
 //! with progress and Cancel.
 //!
 //! Threads: the clipboard's data object lives on the clipboard owner thread (`lazy_clipboard`),
@@ -21,7 +21,7 @@
 //! move is finished here: the originals whose bytes it read in full are deleted, and the rest as
 //! their reads complete. Nothing that wasn't read in full is deleted. Drags offer copy only.
 //!
-//! Debug lines (target `arke::remote_clip`) say what programs ask for and set, and when a file
+//! Debug lines (target `arkeo::remote_clip`) say what programs ask for and set, and when a file
 //! is read in full.
 
 #![expect(
@@ -37,8 +37,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, SystemTime};
 
-use arke_core::remote::RemoteUrl;
-use arke_remote::{RemoteError, Remotes, TransferSink};
+use arkeo_core::remote::RemoteUrl;
+use arkeo_remote::{RemoteError, Remotes, TransferSink};
 use parking_lot::Mutex;
 use windows::Win32::Foundation::{
     CLIPBRD_E_CANT_OPEN, DV_E_FORMATETC, DV_E_LINDEX, DV_E_TYMED, E_ABORT, E_FAIL, E_INVALIDARG,
@@ -71,7 +71,7 @@ use crate::remote_shell::{Listing, RemoteItems, VirtualItem};
 use crate::shell::{DragImage, ShellError};
 
 /// The target of this module's debug lines.
-const LOG: &str = "arke::remote_clip";
+const LOG: &str = "arkeo::remote_clip";
 
 /// How long a read waits for the next piece of the file; the backends time out on their own
 /// before this (a step on a phone, a chunk on a server).
@@ -195,7 +195,7 @@ fn descriptor(item: &VirtualItem) -> FILEDESCRIPTORW {
 }
 
 fn filetime(time: SystemTime) -> Option<FILETIME> {
-    let ticks = arke_core::time::filetime_from_system_time(time)?;
+    let ticks = arkeo_core::time::filetime_from_system_time(time)?;
     Some(FILETIME {
         dwLowDateTime: ticks as u32,
         dwHighDateTime: (ticks >> 32) as u32,
@@ -281,7 +281,7 @@ fn delete_moved(remotes: &Arc<Remotes>, moved: Vec<(RemoteUrl, PathBuf)>) {
     crate::platform::spawn_thread("remote-moved-out", move || {
         let mut folders: Vec<PathBuf> = Vec::new();
         for (url, path) in moved {
-            match remotes.delete(&url, &arke_remote::NoProgress) {
+            match remotes.delete(&url, &arkeo_remote::NoProgress) {
                 Ok(()) => log::info!("{url} moved to another program, original deleted"),
                 Err(err) => log::warn!("{url} not deleted after a move to another program: {err}"),
             }
@@ -607,7 +607,7 @@ impl IStream_Impl for RemoteStream_Impl {
 
 /// `text` as a wide string in task memory, for the caller to free; null if there is no memory.
 fn task_string(text: &str) -> PWSTR {
-    let wide = arke_core::wide(text);
+    let wide = arkeo_core::wide(text);
     // SAFETY: allocates room for the whole string; the caller frees it.
     let ptr = unsafe { CoTaskMemAlloc(wide.len() * 2) }.cast::<u16>();
     if ptr.is_null() {
@@ -914,14 +914,14 @@ impl IDataObject_Impl for RemoteData_Impl {
 
 // ───────────────────────── Clipboard and drags ─────────────────────────
 
-/// The clipboard sequence number, and the window that owned the clipboard, right after Arke put
+/// The clipboard sequence number, and the window that owned the clipboard, right after Arkeo put
 /// remote items there.
 static PLACED: Mutex<Option<(u32, usize)>> = Mutex::new(None);
 
 thread_local! {
     /// On the owner thread: whether it has OLE yet.
     static OLE: Cell<bool> = const { Cell::new(false) };
-    /// On the owner thread: the data object Arke last put on the clipboard.
+    /// On the owner thread: the data object Arkeo last put on the clipboard.
     static ON_CLIPBOARD: RefCell<Option<IDataObject>> = const { RefCell::new(None) };
 }
 
@@ -974,7 +974,7 @@ fn place(items: Arc<RemoteItems>) -> Result<u32, ShellError> {
     Ok(seq)
 }
 
-/// Whether the remote items Arke put on the clipboard with sequence number `seq` are still
+/// Whether the remote items Arkeo put on the clipboard with sequence number `seq` are still
 /// there. Programs that read a format rendered on request can move the number on, so the
 /// clipboard's owner window decides. Cheap; UI thread safe.
 pub(crate) fn clipboard_is(seq: u32) -> bool {
@@ -987,8 +987,8 @@ pub(crate) fn clipboard_is(seq: u32) -> bool {
     placed == seq && owner != 0 && still_ours
 }
 
-/// Before Arke exits: takes its remote items off the clipboard if they are still there. Their
-/// bytes can't be read without Arke, and Windows would try to copy every format out of the
+/// Before Arkeo exits: takes its remote items off the clipboard if they are still there. Their
+/// bytes can't be read without Arkeo, and Windows would try to copy every format out of the
 /// object as the owner goes. Waits a moment at most.
 pub(crate) fn clear_on_quit() {
     let cleared = super::fileops::lazy_clipboard::on_owner(false, Duration::from_secs(2), || {
@@ -1003,7 +1003,7 @@ pub(crate) fn clear_on_quit() {
         if ours {
             // SAFETY: OLE is up on this thread, which put the object there.
             let cleared = unsafe { OleSetClipboard(None::<&IDataObject>) };
-            // Arke is quitting; the items stay on the clipboard, which is worth a note only.
+            // Arkeo is quitting; the items stay on the clipboard, which is worth a note only.
             if let Err(err) = cleared {
                 log::debug!("remote items left on the clipboard: {err}");
             }
@@ -1041,7 +1041,7 @@ mod tests {
     use crate::platform::windows::virtual_drop::{ComThread, VirtualDrop};
     use crate::remote_shell::test_remotes_with;
     use crate::shell::OpProgress;
-    use arke_remote::testing_mtp::{FakeDevices, Node};
+    use arkeo_remote::testing_mtp::{FakeDevices, Node};
     use windows::Win32::System::Ole::ReleaseStgMedium;
 
     /// A phone with photos in `DCIM` and a folder in it, and the guard of the hub's cache.
@@ -1065,7 +1065,7 @@ mod tests {
             )]),
         );
         let cache = tempfile::Builder::new()
-            .prefix("arke-remote-clip-test-")
+            .prefix("arkeo-remote-clip-test-")
             .tempdir()
             .unwrap();
         let remotes = test_remotes_with(devices, cache.path().to_path_buf());
@@ -1145,7 +1145,7 @@ mod tests {
         assert_eq!((u64::from(high) << 32) | u64::from(low), 5_000_000_000);
     }
 
-    /// What another program does when it pastes: Arke's own reader of virtual files (the one
+    /// What another program does when it pastes: Arkeo's own reader of virtual files (the one
     /// that takes Outlook's and Remote Desktop's) takes the data object, reads the descriptor and
     /// each file's stream, and writes the folder tree out.
     #[test]
@@ -1283,7 +1283,7 @@ mod tests {
     }
 
     /// The real clipboard: copying puts a description there that Explorer can paste from, and
-    /// Arke knows it as its own until something else is copied.
+    /// Arkeo knows it as its own until something else is copied.
     #[test]
     #[ignore = "uses the real clipboard"]
     fn remote_items_go_on_the_real_clipboard() {

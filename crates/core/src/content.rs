@@ -522,7 +522,7 @@ mod tests {
     impl TempDir {
         fn new(tag: &str) -> Self {
             let guard = tempfile::Builder::new()
-                .prefix(&format!("arke-content-{tag}-"))
+                .prefix(&format!("arkeo-content-{tag}-"))
                 .tempdir()
                 .unwrap();
             Self(guard.path().to_path_buf(), guard)

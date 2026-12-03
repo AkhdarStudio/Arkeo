@@ -32,7 +32,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-use arke_core::EntryKind;
+use arkeo_core::EntryKind;
 use gpui::{App, Context, Global};
 use parking_lot::{Condvar, Mutex};
 
@@ -395,7 +395,7 @@ impl Explorer {
         if self.folder_sizes.waiting.is_empty() {
             return;
         }
-        let names: Vec<Arc<str>> = if self.sort.uses(arke_core::SortColumn::Size) {
+        let names: Vec<Arc<str>> = if self.sort.uses(arkeo_core::SortColumn::Size) {
             // In the list's order (the worker takes one at a time): a map's order was random, so
             // a slow folder could come first and hold up the rest at random.
             let in_list: Vec<Arc<str>> = self.model.as_ref().map_or_default(|m| {
@@ -435,7 +435,7 @@ impl Explorer {
     /// waiting get computed next.
     pub(super) fn folder_sizes_shown(
         &mut self,
-        entries: &[arke_core::Entry],
+        entries: &[arkeo_core::Entry],
         range: std::ops::Range<usize>,
         cx: &mut Context<Self>,
     ) {
@@ -584,7 +584,7 @@ impl Explorer {
                 let bytes = if reused.is_some() {
                     reused
                 } else {
-                    let size = arke_core::dirsize::dir_size_tree(
+                    let size = arkeo_core::dirsize::dir_size_tree(
                         &*fs,
                         &full,
                         SEED_DEPTH,

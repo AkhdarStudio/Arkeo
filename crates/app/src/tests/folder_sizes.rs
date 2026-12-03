@@ -490,7 +490,7 @@ fn type_order_follows_names_that_arrive_later(cx: &mut TestAppContext) {
     wait_until(cx, &view, "sorted by type", |v| {
         names(v) == ["b.bak", "a.dwg"]
     });
-    arke_core::format::set_type_name("dwg", Some("AutoCAD Drawing"));
+    arkeo_core::format::set_type_name("dwg", Some("AutoCAD Drawing"));
     let deadline = Instant::now() + Duration::from_secs(20);
     while view.update(cx, |v, _| names(v)) != ["a.dwg", "b.bak"] {
         assert!(Instant::now() < deadline, "not sorted by the new names");
@@ -529,7 +529,7 @@ fn type_order_does_not_wait_for_folder_sizes(cx: &mut TestAppContext) {
     wait_until(cx, &view, "a folder size computing", |v| {
         v.folder_sizes_computing()
     });
-    arke_core::format::set_type_name("zqw6", Some("Aardvark Document"));
+    arkeo_core::format::set_type_name("zqw6", Some("Aardvark Document"));
     let deadline = Instant::now() + Duration::from_secs(20);
     while view.update(cx, |v, _| files(v)) != ["a.zqw6", "b.bak"] {
         assert!(Instant::now() < deadline, "waited for the folder size");
@@ -575,7 +575,7 @@ fn a_relisting_while_sizes_compute_keeps_the_size_order(cx: &mut TestAppContext)
         names(v).contains(&"g".to_owned()) && v.folder_sizes_computing()
     });
     let generation = view.update(cx, |v, _| v.model.as_ref().map(|m| m.generation));
-    fs.emit(root, &arke_core::fs::WatchEvent::Rescan);
+    fs.emit(root, &arkeo_core::fs::WatchEvent::Rescan);
     wait_until(cx, &view, "relisted", |v| {
         v.model
             .as_ref()

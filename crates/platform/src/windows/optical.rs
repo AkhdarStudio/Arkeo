@@ -9,7 +9,7 @@
 
 use std::path::Path;
 
-use arke_core::wide;
+use arkeo_core::wide;
 use windows::Win32::Devices::Cdrom::IOCTL_CDROM_READ_TOC;
 use windows::Win32::Storage::FileSystem::{GetDriveTypeW, GetVolumeInformationW};
 use windows::Win32::System::IO::DeviceIoControl;

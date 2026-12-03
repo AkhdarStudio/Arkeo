@@ -38,6 +38,6 @@ pub enum HttpError {
 #[cfg(windows)]
 impl From<windows::core::Error> for HttpError {
     fn from(error: windows::core::Error) -> Self {
-        Self::System(arke_remote::http::error_text(&error))
+        Self::System(arkeo_remote::http::error_text(&error))
     }
 }

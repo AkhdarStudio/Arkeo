@@ -5,10 +5,10 @@
 //! The handlers (`shellex\DragDropHandlers`) are third-party shell extensions, so they are found,
 //! loaded and run only in the menu host (`shell_host.rs`, `platform/src/windows/menu.rs`), each
 //! on a thread of its own like a pinned command's extension (`parts.rs`). The host makes the data
-//! object they get from the dropped paths, so they work the same for Arke's own drags and for
-//! another program's, whose drag is over by the time the menu shows. Arke's own items (move, copy,
+//! object they get from the dropped paths, so they work the same for Arkeo's own drags and for
+//! another program's, whose drag is over by the time the menu shows. Arkeo's own items (move, copy,
 //! shortcuts) show at once; each handler's rows follow, after a separator and in the folder's
-//! order, as it answers, drawn like Arke's own rows. A handler that adds nothing adds no row.
+//! order, as it answers, drawn like Arkeo's own rows. A handler that adds nothing adds no row.
 //! Virtual files, servers and phones get none: the shell has nothing there to hand a handler.
 
 use std::sync::Arc;
@@ -34,8 +34,11 @@ impl Explorer {
         };
         let on_disk = drop.virtual_files.is_none()
             && !drop.sources.is_empty()
-            && !drop.sources.iter().any(|p| arke_core::remote::is_remote(p));
-        // Only out of Arke's process: the handlers are third-party code.
+            && !drop
+                .sources
+                .iter()
+                .any(|p| arkeo_core::remote::is_remote(p));
+        // Only out of Arkeo's process: the handlers are third-party code.
         if !on_disk
             || !matches!(dest_kind(&dest), DestKind::Local | DestKind::Unc)
             || !self.services.shell.shell_menu_prefetch()
@@ -117,10 +120,10 @@ impl Explorer {
 
 impl ContextMenu {
     /// Puts the `rows` of the drag-and-drop handler at `order` in the folder's list in, among the
-    /// other handlers' rows by that order: after Arke's own items and a separator, before the
+    /// other handlers' rows by that order: after Arkeo's own items and a separator, before the
     /// separator above Cancel.
     fn add_drop_rows(&mut self, order: usize, rows: Vec<MenuEntry>) {
-        // Arke's items, then [separator, handlers' rows], then the separator and Cancel.
+        // Arkeo's items, then [separator, handlers' rows], then the separator and Cancel.
         let Some(cancel_line) = self.entries.len().checked_sub(2) else {
             return;
         };
@@ -210,10 +213,10 @@ mod tests {
         )
     }
 
-    /// The handlers' rows go between Arke's items and Cancel, after a separator of their own, in
+    /// The handlers' rows go between Arkeo's items and Cancel, after a separator of their own, in
     /// the folder's order of the handlers whatever order they answer in.
     #[gpui::test]
-    fn handler_rows_follow_arkes_items_in_the_folders_order(cx: &mut gpui::TestAppContext) {
+    fn handler_rows_follow_arkeos_items_in_the_folders_order(cx: &mut gpui::TestAppContext) {
         let focus = cx.update(|cx| cx.focus_handle());
         let mut menu = ContextMenu::new(
             gpui::Point::default(),

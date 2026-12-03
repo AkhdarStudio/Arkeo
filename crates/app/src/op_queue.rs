@@ -198,8 +198,8 @@ pub(crate) fn drive_keys<'a>(
     let mut keys: Vec<String> = Vec::new();
     for path in paths {
         // Server paths have no volume: their connection stands in for it.
-        let volume = arke_core::watches::volume_key(path)
-            .or_else(|| arke_core::remote::RemoteUrl::from_path(path).map(|url| url.origin()))
+        let volume = arkeo_core::watches::volume_key(path)
+            .or_else(|| arkeo_core::remote::RemoteUrl::from_path(path).map(|url| url.origin()))
             .unwrap_or_default();
         if volumes.contains(&volume) {
             continue;

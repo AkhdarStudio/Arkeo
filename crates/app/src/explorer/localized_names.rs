@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use arke_core::Entry;
+use arkeo_core::Entry;
 use gpui::{Context, SharedString};
 
 use super::Explorer;
@@ -16,7 +16,7 @@ use super::Explorer;
 #[derive(Default)]
 pub(crate) struct LocalizedNames {
     /// The listing they were read for (folder and generation): a refresh reads them again.
-    at: Option<(PathBuf, arke_core::Gen)>,
+    at: Option<(PathBuf, arkeo_core::Gen)>,
     /// Folder name to the name shown for it.
     names: HashMap<Arc<str>, Arc<str>>,
 }
@@ -45,7 +45,7 @@ impl Explorer {
             self.localized.names.clear();
         }
         self.localized.at = Some(at.clone());
-        if arke_core::remote::is_remote(&at.0) {
+        if arkeo_core::remote::is_remote(&at.0) {
             self.localized.names.clear();
             return;
         }
@@ -112,7 +112,7 @@ impl Explorer {
         let generation = model.generation;
         self.apply_folder_delta(
             generation,
-            arke_core::Delta {
+            arkeo_core::Delta {
                 upserts,
                 removed: Vec::new(),
             },
@@ -122,7 +122,7 @@ impl Explorer {
     }
 
     /// A change to the listing keeps the localized names of the folders it brings in again.
-    pub(super) fn keep_localized_names(&self, delta: &mut arke_core::Delta) {
+    pub(super) fn keep_localized_names(&self, delta: &mut arkeo_core::Delta) {
         if self.localized.names.is_empty()
             || self.localized.at.as_ref().map(|(p, _)| p) != self.model.as_ref().map(|m| &m.path)
         {

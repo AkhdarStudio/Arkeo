@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 use super::*;
 use crate::index::search::{FORCE_FIRST_PASS, Needle};
 
-/// Folder sizes from the index vs walking (`cargo test --release -p arke-core -- --ignored
+/// Folder sizes from the index vs walking (`cargo test --release -p arkeo-core -- --ignored
 /// --nocapture folder_size_speed`). Builds a tree under `%TEMP%` and removes it afterwards.
 #[test]
 #[ignore = "benchmark; run manually"]
@@ -168,8 +168,8 @@ fn index_from_paths(text: &str) -> (Index, HashSet<&str>) {
 }
 
 /// Whole-index numbers from a real disk's paths, the same code on every branch, so runs can
-/// be compared: set `ARKE_INDEX_BENCH_NAMES` to a UTF-8 file with one full path per line
-/// (`index_from_paths`) and run `cargo test --release -p arke-core -- --ignored --nocapture
+/// be compared: set `ARKEO_INDEX_BENCH_NAMES` to a UTF-8 file with one full path per line
+/// (`index_from_paths`) and run `cargo test --release -p arkeo-core -- --ignored --nocapture
 /// index_bench_from_paths`. Prints the sizes, build and load times, and per query the median
 /// of 20 runs with a checksum of the hits (equal checksums: equal results).
 #[test]
@@ -180,8 +180,8 @@ fn index_from_paths(text: &str) -> (Index, HashSet<&str>) {
 )]
 fn index_bench_from_paths() {
     use std::fmt::Write as _;
-    let Ok(list) = std::env::var("ARKE_INDEX_BENCH_NAMES") else {
-        println!("set ARKE_INDEX_BENCH_NAMES to a file with one full path per line");
+    let Ok(list) = std::env::var("ARKEO_INDEX_BENCH_NAMES") else {
+        println!("set ARKEO_INDEX_BENCH_NAMES to a file with one full path per line");
         return;
     };
     let text = std::fs::read_to_string(&list).unwrap();
@@ -202,7 +202,7 @@ fn index_bench_from_paths() {
         mb(built.len() * size_of::<Node>())
     );
 
-    let dir = std::env::temp_dir().join(format!("arke-index-bench-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-bench-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("index.bin");
     {
@@ -256,8 +256,8 @@ fn index_bench_from_paths() {
 }
 
 /// Where the first pass over the distinct names stops paying, from a real disk's paths (the
-/// list `index_bench_from_paths` takes, `ARKE_INDEX_BENCH_NAMES`): `cargo test --release -p
-/// arke-core -- --ignored --nocapture first_pass_crossover`. Per query of short terms: the
+/// list `index_bench_from_paths` takes, `ARKEO_INDEX_BENCH_NAMES`): `cargo test --release -p
+/// arkeo-core -- --ignored --nocapture first_pass_crossover`. Per query of short terms: the
 /// share of names the char mask lets through, the median of 20 runs with the first pass and
 /// item by item, and which one `first_pass_pays` picks. [`BROAD_SHARE`] should sit where the
 /// faster one changes.
@@ -268,8 +268,8 @@ fn index_bench_from_paths() {
     reason = "a benchmark run by hand prints its numbers"
 )]
 fn first_pass_crossover() {
-    let Ok(list) = std::env::var("ARKE_INDEX_BENCH_NAMES") else {
-        println!("set ARKE_INDEX_BENCH_NAMES to a file with one full path per line");
+    let Ok(list) = std::env::var("ARKEO_INDEX_BENCH_NAMES") else {
+        println!("set ARKEO_INDEX_BENCH_NAMES to a file with one full path per line");
         return;
     };
     let paths = std::fs::read_to_string(&list).unwrap();
@@ -318,7 +318,7 @@ fn first_pass_crossover() {
     }
 }
 
-/// Query speed over many items (`cargo test -p arke-core -- --ignored --nocapture
+/// Query speed over many items (`cargo test -p arkeo-core -- --ignored --nocapture
 /// index_speed`).
 #[test]
 #[ignore = "benchmark; run manually"]
@@ -412,7 +412,7 @@ fn index_speed() {
 }
 
 /// Comparing the folders of one batch of changes with a 4M-item index: one pass for all of them
-/// (`cargo test --release -p arke-core -- --ignored --nocapture children_of_speed`).
+/// (`cargo test --release -p arkeo-core -- --ignored --nocapture children_of_speed`).
 #[test]
 #[ignore = "benchmark; run manually"]
 #[expect(
@@ -458,7 +458,7 @@ fn children_of_speed() {
 }
 
 /// Folding 100k changes into a 4M-item index, what replaces a full rebuild when the overlay
-/// fills up (`cargo test --release -p arke-core -- --ignored --nocapture merge_speed`).
+/// fills up (`cargo test --release -p arkeo-core -- --ignored --nocapture merge_speed`).
 #[test]
 #[ignore = "benchmark; run manually"]
 #[expect(
@@ -529,7 +529,7 @@ fn merge_speed() {
 
 /// Fast typing: four queries 2 ms apart, each on its own thread like the app's. Latency of
 /// the last one, with the earlier ones left running or cancelled (`cargo test --release -p
-/// arke-core -- --ignored --nocapture typing_burst_speed`).
+/// arkeo-core -- --ignored --nocapture typing_burst_speed`).
 #[test]
 #[ignore = "benchmark; run manually"]
 #[expect(
@@ -589,7 +589,7 @@ fn typing_burst_speed() {
 }
 
 /// Cost of the final ranking (`crate::rank`) on top of a query over 1M items, with a full
-/// visit history (`cargo test --release -p arke-core -- --ignored --nocapture rank_speed`).
+/// visit history (`cargo test --release -p arkeo-core -- --ignored --nocapture rank_speed`).
 #[test]
 #[ignore = "benchmark; run manually"]
 #[expect(
@@ -692,7 +692,7 @@ fn rank_speed() {
     }
 }
 
-/// Real disk (lists directories only, opens no files): `cargo test --release -p arke-core --
+/// Real disk (lists directories only, opens no files): `cargo test --release -p arkeo-core --
 /// --ignored --nocapture real_drive_index`
 #[test]
 #[ignore = "benchmark; run manually (walks the whole local drive)"]
@@ -701,7 +701,7 @@ fn rank_speed() {
     reason = "a benchmark run by hand prints its timings"
 )]
 fn real_drive_index() {
-    let roots: Vec<PathBuf> = std::env::var("ARKE_INDEX_ROOTS")
+    let roots: Vec<PathBuf> = std::env::var("ARKEO_INDEX_ROOTS")
         .unwrap_or_else(|_| r"C:\".into())
         .split(';')
         .map(PathBuf::from)

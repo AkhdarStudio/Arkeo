@@ -1,5 +1,5 @@
 //! Moving a tab to another window. A tab dragged out of the tab list (or strip) and dropped
-//! outside the window opens in a new window there; dropped on another Arke window, it moves into
+//! outside the window opens in a new window there; dropped on another Arkeo window, it moves into
 //! that one: between the tabs under the cursor over its tabs, at the end anywhere else. Single
 //! window mode doesn't apply: dragging a tab out is asking for a window.
 //!
@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::History;
+use arkeo_core::History;
 use gpui::{
     AnyElement, App, Bounds, Context, DispatchPhase, IntoElement, MouseButton, MouseMoveEvent,
     MouseUpEvent, Pixels, Point, Styled, Window, WindowHandle, canvas, point, px,
@@ -204,8 +204,8 @@ impl Workspace {
     }
 
     /// The dragged tab was released at `screen` (screen coordinates), outside this window: it moves
-    /// into the Arke window there, or into a new window of its own. The only tab of a window
-    /// dropped on no other Arke window stays: there is nothing to tear off.
+    /// into the Arkeo window there, or into a new window of its own. The only tab of a window
+    /// dropped on no other Arkeo window stays: there is nothing to tear off.
     pub(super) fn drop_tab_outside(
         &mut self,
         screen: Point<Pixels>,
@@ -220,7 +220,7 @@ impl Workspace {
         let Some(id) = self.tabs.get(from).map(|t| t.id) else {
             return;
         };
-        let target = self.arke_window_at(screen, window, cx);
+        let target = self.arkeo_window_at(screen, window, cx);
         if target.is_none() && self.tabs.len() == 1 {
             return;
         }
@@ -254,8 +254,8 @@ impl Workspace {
         });
     }
 
-    /// The other Arke window at `screen` and the point in it, if any.
-    pub(super) fn arke_window_at(
+    /// The other Arkeo window at `screen` and the point in it, if any.
+    pub(super) fn arkeo_window_at(
         &self,
         screen: Point<Pixels>,
         window: &Window,
@@ -435,7 +435,7 @@ impl Workspace {
         if moved.home {
             // Its history already holds the page as the place it was left from.
             self.active_view()
-                .update(cx, |e, _| e.set_page(Some(arke_core::NavPage::Home)));
+                .update(cx, |e, _| e.set_page(Some(arkeo_core::NavPage::Home)));
             self.open_home_fresh(false, false, window, cx);
         }
         self.focus_active(window, cx);

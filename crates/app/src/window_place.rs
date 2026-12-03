@@ -5,12 +5,12 @@ use gpui::{App, Bounds, WindowBounds, px, size};
 
 use crate::{explorer, platform, settings};
 
-/// Mica backdrop on Windows 11. Off when ARKE_THEME forces light or dark, since Mica follows the
-/// system theme and a mismatch looks washed out. `ARKE_NO_MICA` disables it.
+/// Mica backdrop on Windows 11. Off when ARKEO_THEME forces light or dark, since Mica follows the
+/// system theme and a mismatch looks washed out. `ARKEO_NO_MICA` disables it.
 pub(crate) fn use_mica() -> bool {
     platform::sys::supports_mica()
-        && std::env::var_os("ARKE_NO_MICA").is_none()
-        && std::env::var_os("ARKE_THEME").is_none()
+        && std::env::var_os("ARKEO_NO_MICA").is_none()
+        && std::env::var_os("ARKEO_THEME").is_none()
 }
 
 /// New window size: 75% of the usable screen (so large screens don't get a tiny window), clamped to

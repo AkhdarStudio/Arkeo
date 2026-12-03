@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::time::{Duration, SystemTime};
 
-use arke_core::wide;
+use arkeo_core::wide;
 use windows::Win32::Devices::PortableDevices::{
     E_WPD_DEVICE_NOT_OPEN, IPortableDevice, IPortableDeviceContent, IPortableDeviceKeyCollection,
     IPortableDeviceManager, IPortableDeviceProperties, IPortableDeviceValues, PortableDeviceFTM,
@@ -327,7 +327,7 @@ impl Open {
             unsafe { CoCreateInstance(&PortableDeviceValues, None, CLSCTX_INPROC_SERVER) }
                 .map_err(wpd_error)?;
         // SAFETY: a COM call on the WPD thread; the key and the string are static.
-        unsafe { client.SetStringValue(&WPD_CLIENT_NAME, windows::core::w!("Arke")) }
+        unsafe { client.SetStringValue(&WPD_CLIENT_NAME, windows::core::w!("Arkeo")) }
             .map_err(wpd_error)?;
         // SAFETY: a COM call on the WPD thread; id is NUL-terminated and outlives it.
         unsafe { device.Open(PCWSTR(id.as_ptr()), &client) }.map_err(wpd_error)?;
@@ -582,7 +582,7 @@ fn ole_date(days: f64) -> Option<SystemTime> {
         .ok()?;
     let ticks = (u64::from(file.dwHighDateTime) << 32) | u64::from(file.dwLowDateTime);
     // Before 1970 counts as unknown, as it always did.
-    arke_core::time::system_time_from_filetime(ticks).filter(|t| *t >= SystemTime::UNIX_EPOCH)
+    arkeo_core::time::system_time_from_filetime(ticks).filter(|t| *t >= SystemTime::UNIX_EPOCH)
 }
 
 /// The calendar date and time an OLE date stands for.

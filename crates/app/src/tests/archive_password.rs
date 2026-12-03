@@ -10,7 +10,7 @@ use super::*;
 /// The guard deletes the folder when dropped.
 fn sandbox_with_secret(tag: &str) -> (PathBuf, tempfile::TempDir) {
     let guard = tempfile::Builder::new()
-        .prefix(&format!("arke-archive-password-{tag}-"))
+        .prefix(&format!("arkeo-archive-password-{tag}-"))
         .tempdir()
         .unwrap();
     let sandbox = guard.path().to_path_buf();
@@ -139,10 +139,10 @@ fn cancelling_the_password_extracts_nothing(cx: &mut TestAppContext) {
     assert!(finished_jobs(cx).is_empty());
 }
 
-/// #341: compressed in a way Arke can't read (WavPack here), the error offers the app Windows has
+/// #341: compressed in a way Arkeo can't read (WavPack here), the error offers the app Windows has
 /// for the archive, and the new folder made for it isn't left behind.
 #[gpui::test]
-fn an_archive_arke_cant_read_offers_the_default_app(cx: &mut TestAppContext) {
+fn an_archive_arkeo_cant_read_offers_the_default_app(cx: &mut TestAppContext) {
     use std::io::Write as _;
     let tmp_dir = tempfile::tempdir().unwrap();
     let sandbox = tmp_dir.path().to_path_buf();

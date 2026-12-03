@@ -1,11 +1,11 @@
-//! Where Arke keeps its files: the one place that reads `%APPDATA%`, `%LOCALAPPDATA%` and
-//! `%TEMP%` and adds the `Arke` folder.
+//! Where Arkeo keeps its files: the one place that reads `%APPDATA%`, `%LOCALAPPDATA%` and
+//! `%TEMP%` and adds the `Arkeo` folder.
 //!
-//! - **Roaming** (`%APPDATA%\Arke`): what the user would want on another PC: settings, saved
+//! - **Roaming** (`%APPDATA%\Arkeo`): what the user would want on another PC: settings, saved
 //!   workspaces, the shelf, folder views, search history, trusted host keys.
-//! - **Local** (`%LOCALAPPDATA%\Arke`): what Arke rebuilds or that belongs to this PC: the log,
+//! - **Local** (`%LOCALAPPDATA%\Arkeo`): what Arkeo rebuilds or that belongs to this PC: the log,
 //!   the search index cache, thumbnails, downloaded updates, recycle bin usage records.
-//! - **Temp** (`%TEMP%\Arke`): downloads from remote places.
+//! - **Temp** (`%TEMP%\Arkeo`): downloads from remote places.
 //!
 //! The variables are read on every call, never cached, so a process started with `APPDATA` and
 //! `LOCALAPPDATA` pointing at a temp profile (the live checks and the crash log test do this)
@@ -15,7 +15,7 @@
 //! themselves.
 //!
 //! **Portable mode** (#345): when a file named `portable` or a folder named `data` sits next to
-//! `arke.exe`, every file above (the roaming and the local ones) goes in that `data` folder
+//! `arkeo.exe`, every file above (the roaming and the local ones) goes in that `data` folder
 //! instead, side by side, and the variables are not looked at. That is found once per process (a
 //! look at two names in the exe's folder, on the first call), since the exe doesn't move while
 //! it runs. [`portable_dir`] says whether it is on; what else portable mode turns off is the
@@ -25,28 +25,28 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// The folder name under each root.
-pub const APP_DIR: &str = "Arke";
+pub const APP_DIR: &str = "Arkeo";
 
-/// `%APPDATA%` itself (the roaming profile), for what lives outside Arke's folder, like the
+/// `%APPDATA%` itself (the roaming profile), for what lives outside Arkeo's folder, like the
 /// Start menu shortcuts.
 pub fn roaming_root() -> Option<PathBuf> {
     std::env::var_os("APPDATA").map(PathBuf::from)
 }
 
-/// `%LOCALAPPDATA%` itself, for what lives outside Arke's folder, like other programs'
+/// `%LOCALAPPDATA%` itself, for what lives outside Arkeo's folder, like other programs'
 /// install folders.
 pub(crate) fn local_root() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
 }
 
-/// The folder next to `arke.exe` that holds everything in portable mode.
+/// The folder next to `arkeo.exe` that holds everything in portable mode.
 pub const PORTABLE_DATA_DIR: &str = "data";
 
 /// Names of the marker file that turns portable mode on without a `data` folder (the second for
 /// a file Explorer shows without its extension).
 const PORTABLE_MARKERS: [&str; 2] = ["portable", "portable.txt"];
 
-/// The `data` folder next to `arke.exe` when this copy is portable, `None` otherwise. Found on
+/// The `data` folder next to `arkeo.exe` when this copy is portable, `None` otherwise. Found on
 /// the first call.
 pub fn portable_dir() -> Option<&'static Path> {
     static PORTABLE: OnceLock<Option<PathBuf>> = OnceLock::new();
@@ -58,7 +58,7 @@ pub fn portable_dir() -> Option<&'static Path> {
         .as_deref()
 }
 
-/// Whether this copy of Arke keeps its files next to its exe.
+/// Whether this copy of Arkeo keeps its files next to its exe.
 pub fn is_portable() -> bool {
     portable_dir().is_some()
 }
@@ -70,12 +70,12 @@ pub fn detect_portable(exe_dir: &Path) -> Option<PathBuf> {
     marked.then_some(data)
 }
 
-/// `%APPDATA%\Arke`, or the portable `data` folder.
+/// `%APPDATA%\Arkeo`, or the portable `data` folder.
 pub(crate) fn roaming_dir() -> Option<PathBuf> {
     roaming_dir_in(portable_dir())
 }
 
-/// `%LOCALAPPDATA%\Arke`, or the portable `data` folder.
+/// `%LOCALAPPDATA%\Arkeo`, or the portable `data` folder.
 pub fn local_dir() -> Option<PathBuf> {
     local_dir_in(portable_dir())
 }
@@ -94,57 +94,57 @@ fn local_dir_in(portable: Option<&Path>) -> Option<PathBuf> {
     }
 }
 
-/// `%APPDATA%\Arke\<name>`: a file next to the settings.
+/// `%APPDATA%\Arkeo\<name>`: a file next to the settings.
 pub fn roaming_file(name: &str) -> Option<PathBuf> {
     roaming_dir().map(|dir| dir.join(name))
 }
 
-/// `%LOCALAPPDATA%\Arke\<name>`.
+/// `%LOCALAPPDATA%\Arkeo\<name>`.
 pub(crate) fn local_file(name: &str) -> Option<PathBuf> {
     local_dir().map(|dir| dir.join(name))
 }
 
-/// `%APPDATA%\Arke\settings.json`.
+/// `%APPDATA%\Arkeo\settings.json`.
 pub fn settings_file() -> Option<PathBuf> {
     roaming_file("settings.json")
 }
 
-/// `%APPDATA%\Arke\known_hosts`: the SFTP host keys the user trusted.
+/// `%APPDATA%\Arkeo\known_hosts`: the SFTP host keys the user trusted.
 pub fn known_hosts_file() -> Option<PathBuf> {
     roaming_file("known_hosts")
 }
 
-/// `%LOCALAPPDATA%\Arke\arke.log`.
+/// `%LOCALAPPDATA%\Arkeo\arkeo.log`.
 pub fn log_file() -> Option<PathBuf> {
-    local_file("arke.log")
+    local_file("arkeo.log")
 }
 
-/// `%LOCALAPPDATA%\Arke\index.bin`: the search index kept between runs.
+/// `%LOCALAPPDATA%\Arkeo\index.bin`: the search index kept between runs.
 pub fn index_cache_file() -> Option<PathBuf> {
     local_file("index.bin")
 }
 
-/// `%LOCALAPPDATA%\Arke\menu-icons.bin`: the pinned menu commands' pictures.
+/// `%LOCALAPPDATA%\Arkeo\menu-icons.bin`: the pinned menu commands' pictures.
 pub fn menu_icons_file() -> Option<PathBuf> {
     local_file("menu-icons.bin")
 }
 
-/// `%LOCALAPPDATA%\Arke\thumbs`: the thumbnail disk cache.
+/// `%LOCALAPPDATA%\Arkeo\thumbs`: the thumbnail disk cache.
 pub fn thumbs_dir() -> Option<PathBuf> {
     local_file("thumbs")
 }
 
-/// `%LOCALAPPDATA%\Arke\updates`: downloaded updates.
+/// `%LOCALAPPDATA%\Arkeo\updates`: downloaded updates.
 pub fn updates_dir() -> Option<PathBuf> {
     local_file("updates")
 }
 
-/// `%LOCALAPPDATA%\Arke\bin-usage`: the recycle bin usage records.
+/// `%LOCALAPPDATA%\Arkeo\bin-usage`: the recycle bin usage records.
 pub(crate) fn bin_usage_dir() -> Option<PathBuf> {
     local_file("bin-usage")
 }
 
-/// `%TEMP%\Arke\remote`: where remote files are downloaded to. Always has a value (the temp
+/// `%TEMP%\Arkeo\remote`: where remote files are downloaded to. Always has a value (the temp
 /// folder falls back to the Windows folder).
 pub fn remote_cache_dir() -> PathBuf {
     std::env::temp_dir().join(APP_DIR).join("remote")
@@ -168,7 +168,7 @@ mod tests {
             assert_eq!(settings_file(), None);
         }
         if let Some(dir) = local_dir() {
-            assert_eq!(log_file(), Some(dir.join("arke.log")));
+            assert_eq!(log_file(), Some(dir.join("arkeo.log")));
             assert_eq!(index_cache_file(), Some(dir.join("index.bin")));
             assert_eq!(menu_icons_file(), Some(dir.join("menu-icons.bin")));
             assert_eq!(thumbs_dir(), Some(dir.join("thumbs")));
@@ -217,6 +217,6 @@ mod tests {
 
     #[test]
     fn remote_downloads_go_to_the_temp_folder() {
-        assert!(remote_cache_dir().ends_with(r"Arke\remote"));
+        assert!(remote_cache_dir().ends_with(r"Arkeo\remote"));
     }
 }

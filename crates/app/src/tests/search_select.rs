@@ -25,7 +25,7 @@ fn search<'a>(
         final_hits(v).len() == count
     });
     view.update(cx, |v, cx| {
-        v.click_search_header(arke_core::SearchColumn::Name, cx);
+        v.click_search_header(arkeo_core::SearchColumn::Name, cx);
     });
     cx.run_until_parked();
     (view, cx)

@@ -27,7 +27,7 @@ impl Index {
     /// overlay). `None` if cancelled.
     ///
     /// The result keeps the walk time plus one second: it stays as stale as the walk for volumes
-    /// that miss changes while Arke is closed, yet sorts after the index it came from, so the
+    /// that miss changes while Arkeo is closed, yet sorts after the index it came from, so the
     /// newer file is loaded and old checkpoints don't apply to it.
     #[expect(
         clippy::too_many_lines,

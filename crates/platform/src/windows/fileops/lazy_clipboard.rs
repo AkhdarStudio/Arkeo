@@ -4,11 +4,11 @@
 //! (`SHParseDisplayName`), and flush it so all formats were rendered at once. With thousands of
 //! files that takes seconds. Now `CF_HDROP` and `Preferred DropEffect` are put on the clipboard
 //! at once (cheap: one buffer of paths), and `Shell IDList Array` is promised and rendered only
-//! when a program asks for it (`WM_RENDERFORMAT`), so a paste into Explorer, Arke or an editor,
+//! when a program asks for it (`WM_RENDERFORMAT`), so a paste into Explorer, Arkeo or an editor,
 //! which read `CF_HDROP`, never pays for it.
 //!
 //! The clipboard owner is a hidden window on a thread of its own that keeps pumping messages for
-//! the life of the process, because Windows sends the render requests to it. Before Arke exits,
+//! the life of the process, because Windows sends the render requests to it. Before Arkeo exits,
 //! [`render_all_now`] renders what was not asked for yet, so the formats outlive the process.
 //! Paths on a network share are rendered at once, as before: parsing them can block, and that
 //! must not happen inside another program's paste.
@@ -154,7 +154,7 @@ pub(super) fn drop_effect_bytes(cut: bool) -> Vec<u8> {
 
 /// `FileNameW`: one NUL-terminated wide path.
 pub(super) fn file_name_bytes(path: &std::path::Path) -> Vec<u8> {
-    arke_core::wide(path.as_os_str())
+    arkeo_core::wide(path.as_os_str())
         .iter()
         .flat_map(|u| u.to_le_bytes())
         .collect()
@@ -222,7 +222,7 @@ fn ids_for_paths(paths: &[PathBuf]) -> Option<Vec<u8>> {
     }
     let mut pidls = Pidls(Vec::with_capacity(paths.len() + 1));
     for path in paths {
-        let name = arke_core::wide(path.as_os_str());
+        let name = arkeo_core::wide(path.as_os_str());
         let mut pidl = std::ptr::null_mut();
         // SAFETY: name is NUL-terminated; pidl is an out variable, owned by Pidls on success.
         unsafe { SHParseDisplayName(PCWSTR(name.as_ptr()), None, &raw mut pidl, 0, None) }.ok()?;
@@ -355,7 +355,7 @@ fn create_window() -> Option<HWND> {
     let class = WNDCLASSW {
         lpfnWndProc: Some(wndproc),
         hInstance: instance,
-        lpszClassName: w!("ArkeClipboardOwner"),
+        lpszClassName: w!("ArkeoClipboardOwner"),
         ..Default::default()
     };
     // 0 if it exists already, which is fine: the window is created either way.
@@ -367,8 +367,8 @@ fn create_window() -> Option<HWND> {
     unsafe {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
-            w!("ArkeClipboardOwner"),
-            w!("arke-clipboard"),
+            w!("ArkeoClipboardOwner"),
+            w!("arkeo-clipboard"),
             WINDOW_STYLE(0),
             0,
             0,
@@ -593,8 +593,8 @@ pub fn on_owner<T: Send + 'static>(
     })
 }
 
-/// Before Arke exits: renders what no program asked for yet, so every format outlives the process.
-/// Waits at most a few seconds; does nothing if Arke never put files on the clipboard.
+/// Before Arkeo exits: renders what no program asked for yet, so every format outlives the process.
+/// Waits at most a few seconds; does nothing if Arkeo never put files on the clipboard.
 pub(super) fn render_all_now() {
     let Some(Some(owner)) = OWNER.get() else {
         return;
@@ -737,7 +737,7 @@ mod tests {
     #[test]
     fn the_real_ids_hold_the_folder_and_each_item() {
         let dir =
-            crate::windows::long_temp_dir().join(format!("arke-lazy-ids-{}", std::process::id()));
+            crate::windows::long_temp_dir().join(format!("arkeo-lazy-ids-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let a = dir.join("a.txt");
         let b = dir.join("b 報告.txt");

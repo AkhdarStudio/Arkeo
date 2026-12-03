@@ -11,7 +11,7 @@
 
 use std::path::PathBuf;
 
-use arke_core::path::{key, key_within};
+use arkeo_core::path::{key, key_within};
 
 /// A Cloud Files sync root.
 #[derive(Clone, Debug, PartialEq, Eq)]

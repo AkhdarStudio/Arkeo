@@ -24,8 +24,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::Gen;
-use arke_core::entry::{CloudSync, Entry, EntryKind, unsynced_by_attributes};
+use arkeo_core::Gen;
+use arkeo_core::entry::{CloudSync, Entry, EntryKind, unsynced_by_attributes};
 use gpui::{Context, Task, Window};
 
 use super::{AppEvent, Explorer, spawn_thread};

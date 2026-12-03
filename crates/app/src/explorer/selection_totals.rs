@@ -10,10 +10,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use arke_core::Entry;
-use arke_core::filetype::{FileKind, file_kind};
-use arke_core::format::type_label;
-use arke_core::service::Gen;
+use arkeo_core::Entry;
+use arkeo_core::filetype::{FileKind, file_kind};
+use arkeo_core::format::type_label;
+use arkeo_core::service::Gen;
 
 use super::Explorer;
 use super::groups::ListOf;
@@ -44,7 +44,7 @@ struct Stamp {
     generation: Gen,
     /// Bumped whenever the folder's entries change, in place too.
     version: u64,
-    /// [`arke_core::Selection::revision`].
+    /// [`arkeo_core::Selection::revision`].
     selection: u64,
     /// The folder sizes' revision (`None` while there are none).
     sizes: Option<u64>,
@@ -114,7 +114,7 @@ impl Explorer {
         // Brings the cache up to date with the list and the selection.
         self.selection_totals()?;
         // Read before counting: names arriving meanwhile then count again on the next frame.
-        let names = arke_core::format::type_names_version();
+        let names = arkeo_core::format::type_names_version();
         let locale = rust_i18n::locale().to_string();
         if let Some((_, _, kinds)) = self
             .sel_totals

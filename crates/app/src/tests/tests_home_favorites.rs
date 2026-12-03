@@ -209,7 +209,7 @@ fn home_follows_hidden_favorites(cx: &mut TestAppContext) {
     assert!(card_drawn(cx), "collapsed is not hidden: the card stays");
 }
 
-/// Home's cards drag with the sidebar tiles' reorder (`arke_ui::reorder`): the card taken leaves
+/// Home's cards drag with the sidebar tiles' reorder (`arkeo_ui::reorder`): the card taken leaves
 /// its cell empty, the card it passes slides over into its new cell, and let go, it glides from
 /// under the pointer into its own.
 #[gpui::test]

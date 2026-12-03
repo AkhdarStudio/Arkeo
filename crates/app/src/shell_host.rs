@@ -1,7 +1,7 @@
 //! The Windows context menu ("More options") is read and invoked in a separate
-//! process, `arke.exe --shell-host`.
+//! process, `arkeo.exe --shell-host`.
 //!
-//! Arke never loads third-party shell extensions in its own process, so a crashing or
+//! Arkeo never loads third-party shell extensions in its own process, so a crashing or
 //! hung extension can't take it down. Reading the menu always loads them, hence:
 //!
 //! - A standby host starts in the background and reads one menu up front, so slow
@@ -9,7 +9,7 @@
 //! - The host is asked to read as soon as the context menu opens (`platform/src/windows/menu.rs`
 //!   runs inside it), so the menu is usually ready by the time "More options" is reached.
 //! - A read with no answer [`QUERY_TIMEOUT`] after the host got to it means the host is stuck:
-//!   kill it and start a new one later. A crash looks the same to Arke: the read just fails. The
+//!   kill it and start a new one later. A crash looks the same to Arkeo: the read just fails. The
 //!   host reads whole menus one at a time, so the time a menu waits behind an earlier one (a menu
 //!   the user already closed, waiting on a slow extension) doesn't count: it used to, and the warm
 //!   host was killed for it (#726). A menu asked while the host has been on an earlier one for
@@ -23,12 +23,12 @@
 //!   exits once its windows have been closed for a while. A spare takes its place at once.
 //! - The spare starts a moment after the first menu read and warms up at low priority (EcoQoS, low
 //!   memory priority) with the menus of the kinds of items last right-clicked ([`Learned`]), so
-//!   their extensions are loaded before it takes over: warmed with arke.exe's menu only, its first
+//!   their extensions are loaded before it takes over: warmed with arkeo.exe's menu only, its first
 //!   menu took 2.5 to 9.4 s on a developer's PC (#726). It then gives its memory back to Windows
 //!   until it takes over:
 //!   about 0 MB in use instead of about 10 MB, and its first read is only a few ms slower than a
 //!   warm host's, against about 1.2 s for a host started then (#278).
-//! - A host that only read menus exits as soon as Arke closes it (Arke quitting, the installer
+//! - A host that only read menus exits as soon as Arkeo closes it (Arkeo quitting, the installer
 //!   replacing the exe): nothing of the user's is running in it.
 //! - A host is replaced after [`RECYCLE_AFTER`] menus: some Windows extensions leave a thread
 //!   behind every time they are loaded (Work Folders, `WorkfoldersShell.dll`, on a PC where it
@@ -41,9 +41,9 @@
 //! - A submenu filled only when opened (`platform::context_menu::fill_submenu`) is filled in the
 //!   host that read its menu, answered the same way.
 //! - The drag-and-drop handlers of a folder (an archiver's "Extract here") are found and read the
-//!   same way, one at a time, for Arke's drop menu, and their items run here too.
+//!   same way, one at a time, for Arkeo's drop menu, and their items run here too.
 //!
-//! Transport is one JSON message per line over stdin/stdout. Arke reads and writes on
+//! Transport is one JSON message per line over stdin/stdout. Arkeo reads and writes on
 //! dedicated threads; the UI thread never waits on the host.
 
 use std::collections::HashMap;
@@ -64,7 +64,7 @@ use crate::shell::MenuHandler;
 use crate::shell::WindowRef;
 use crate::shell::{ShellError, ShellMenu, ShellMenuEntry};
 
-/// Starts arke.exe as a menu host only: no window, no tray, no settings.
+/// Starts arkeo.exe as a menu host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--shell-host";
 /// Second argument of a spare host, one waiting to take over.
 const SPARE_ARG: &str = "--spare";
@@ -75,7 +75,7 @@ const QUERY_TIMEOUT: Duration = Duration::from_secs(10);
 const WARM_REPLY: u64 = 0;
 /// How long a new host waits to be told what to warm up with ([`HostRequest::Warm`], sent to a
 /// spare as it starts) or to be asked for a menu (a host started for one), before it warms up with
-/// arke.exe's menu.
+/// arkeo.exe's menu.
 const WARM_WAIT: Duration = Duration::from_millis(300);
 /// A retired host exits after its windows have been closed this long; some extensions
 /// keep working after the command returns.
@@ -127,7 +127,7 @@ enum HostRequest {
         #[serde(default)]
         extended: bool,
         handler: MenuHandler,
-        /// Arke's menu asking; older menus' extension menus are released.
+        /// Arkeo's menu asking; older menus' extension menus are released.
         group: u64,
     },
     /// The drag-and-drop handlers of `folder` (answered at once, beside a whole menu being read).
@@ -141,7 +141,7 @@ enum HostRequest {
         paths: Vec<PathBuf>,
         folder: PathBuf,
         handler: MenuHandler,
-        /// Arke's menu asking; older menus' extension menus are released.
+        /// Arkeo's menu asking; older menus' extension menus are released.
         group: u64,
     },
     /// A submenu its extension fills only when opened (answered when ready, beside a whole menu
@@ -204,7 +204,7 @@ struct HostReply {
 
 // ───────────────────────── Host side ─────────────────────────
 
-/// Entry point of `arke.exe --shell-host`. Serves requests from stdin until Arke closes it.
+/// Entry point of `arkeo.exe --shell-host`. Serves requests from stdin until Arkeo closes it.
 pub(crate) fn run() {
     if std::env::args_os().nth(2).is_some_and(|a| a == SPARE_ARG) {
         spare::begin();
@@ -514,7 +514,7 @@ fn warm_and_say_so(
 /// Warms a new host up before it is asked anything, at the priority it was started with: reads
 /// menus once so their extensions are loaded, and "Send to" builds its list. A spare is told
 /// which menus ([`HostRequest::Warm`]: the kinds of items last right-clicked, #726); otherwise,
-/// and when it is told none, it reads arke.exe's. A host started for a menu is asked for it at
+/// and when it is told none, it reads arkeo.exe's. A host started for a menu is asked for it at
 /// once and doesn't warm up: that menu loads what it needs. A request that comes in meanwhile
 /// stops the warm-up between two reads; the one that came first is returned, to serve first.
 fn warm_up(rx: &flume::Receiver<HostRequest>) -> Option<HostRequest> {
@@ -539,7 +539,7 @@ fn warm_up(rx: &flume::Receiver<HostRequest>) -> Option<HostRequest> {
         }
     }
     if rx.is_empty() {
-        // Send To, which Arke lists itself (#278).
+        // Send To, which Arkeo lists itself (#278).
         crate::platform::context_menu::warm_send_to(&exe);
     }
     None
@@ -640,10 +640,10 @@ mod idle {
         }
     }
 
-    /// [`AFTER`]; `ARKE_MENU_HOST_IDLE` (seconds) overrides it in debug builds, for measuring.
+    /// [`AFTER`]; `ARKEO_MENU_HOST_IDLE` (seconds) overrides it in debug builds, for measuring.
     fn after() -> Duration {
         #[cfg(debug_assertions)]
-        if let Some(secs) = std::env::var("ARKE_MENU_HOST_IDLE")
+        if let Some(secs) = std::env::var("ARKEO_MENU_HOST_IDLE")
             .ok()
             .and_then(|v| v.parse().ok())
         {
@@ -785,7 +785,7 @@ mod idle {
 
 /// A spare host, one waiting to take over, until it is asked anything: it warms up at low
 /// priority (EcoQoS, low memory priority), then gives its memory back to Windows and stays under
-/// [`CAP`] until it takes over. Unlike Arke itself (`resident.rs`), a spare may never be used, and
+/// [`CAP`] until it takes over. Unlike Arkeo itself (`resident.rs`), a spare may never be used, and
 /// its next read pays only a few ms for it.
 mod spare {
     use std::time::Duration;
@@ -865,7 +865,7 @@ mod spare {
     }
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Arkeo side ─────────────────────────
 
 /// Requests awaiting a reply. `None` once the host has exited, so later requests fail
 /// instead of waiting forever.
@@ -983,19 +983,19 @@ const SLOW_READ: Duration = Duration::from_secs(1);
 /// When the host last failed to start (antivirus or group policy blocking child
 /// processes). Retries are suppressed for a while and [`ShellError::HostBlocked`] is reported.
 ///
-/// There is deliberately no fallback to reading in Arke's own process: that loads
-/// third-party shell extensions into Arke and has crashed it in practice.
+/// There is deliberately no fallback to reading in Arkeo's own process: that loads
+/// third-party shell extensions into Arkeo and has crashed it in practice.
 static SPAWN_FAILED: Mutex<Option<std::time::Instant>> = Mutex::new(None);
 const SPAWN_RETRY_AFTER: Duration = Duration::from_secs(30);
-/// High 32 bits of the session for menus read inside Arke's process.
+/// High 32 bits of the session for menus read inside Arkeo's process.
 const IN_PROCESS: u64 = 0;
 
-/// Whether menus are read in the host process. Only `ARKE_NO_SHELL_HOST` turns this off,
-/// for development and debugging; extensions then load into Arke and "More options" is
+/// Whether menus are read in the host process. Only `ARKEO_NO_SHELL_HOST` turns this off,
+/// for development and debugging; extensions then load into Arkeo and "More options" is
 /// read only when opened.
 pub(crate) fn isolated() -> bool {
     static FORCED_OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    !*FORCED_OFF.get_or_init(|| std::env::var_os("ARKE_NO_SHELL_HOST").is_some())
+    !*FORCED_OFF.get_or_init(|| std::env::var_os("ARKEO_NO_SHELL_HOST").is_some())
 }
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 static NEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
@@ -1004,10 +1004,10 @@ static NEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
 /// [`ShellError::HostBlocked`].
 #[derive(Debug, thiserror::Error)]
 enum SpawnError {
-    /// `ARKE_TEST_HOST_BLOCKED` is set (simulates a machine that blocks child processes).
-    #[error("{}", t!("menu.host_start_failed", error = "ARKE_TEST_HOST_BLOCKED"))]
+    /// `ARKEO_TEST_HOST_BLOCKED` is set (simulates a machine that blocks child processes).
+    #[error("{}", t!("menu.host_start_failed", error = "ARKEO_TEST_HOST_BLOCKED"))]
     TestBlocked,
-    /// Arke's own exe path is unknown.
+    /// Arkeo's own exe path is unknown.
     #[error("{0}")]
     Exe(#[source] std::io::Error),
     /// The child process could not be started.
@@ -1023,8 +1023,8 @@ enum SpawnError {
 
 /// Starts a host. A `spare` warms up with the kinds of items in `learned`.
 fn spawn_host(spare: bool, learned: Learned) -> Result<Host, SpawnError> {
-    // ARKE_TEST_HOST_BLOCKED simulates a machine that blocks child processes.
-    if std::env::var_os("ARKE_TEST_HOST_BLOCKED").is_some() {
+    // ARKEO_TEST_HOST_BLOCKED simulates a machine that blocks child processes.
+    if std::env::var_os("ARKEO_TEST_HOST_BLOCKED").is_some() {
         return Err(SpawnError::TestBlocked);
     }
     let exe = std::env::current_exe().map_err(SpawnError::Exe)?;
@@ -1129,11 +1129,11 @@ fn remember(recent: &mut Vec<(PathBuf, bool)>, path: &Path, background: bool) {
     recent.truncate(RECENT_KINDS);
 }
 
-/// Menus a host reads before it is replaced; `ARKE_MENU_HOST_RECYCLE` overrides it in debug
+/// Menus a host reads before it is replaced; `ARKEO_MENU_HOST_RECYCLE` overrides it in debug
 /// builds, for testing by hand.
 fn recycle_after() -> u32 {
     #[cfg(debug_assertions)]
-    if let Some(n) = std::env::var("ARKE_MENU_HOST_RECYCLE")
+    if let Some(n) = std::env::var("ARKEO_MENU_HOST_RECYCLE")
         .ok()
         .and_then(|v| v.parse().ok())
     {
@@ -1514,7 +1514,7 @@ pub(crate) fn menu_handlers(
 }
 
 /// One extension's menu, read in the host on a thread of its own, and how long that took.
-/// `group` is Arke's menu asking. A hung extension isn't killed here: the whole menu read beside
+/// `group` is Arkeo's menu asking. A hung extension isn't killed here: the whole menu read beside
 /// it hangs on it too, and that one restarts the host. Call from a background thread.
 pub(crate) fn query_handler(
     paths: &[PathBuf],
@@ -1552,7 +1552,7 @@ pub(crate) fn query_handler(
     }
 }
 
-/// The drag-and-drop handlers of `folder`, whose items go in Arke's drop menu. Call from a
+/// The drag-and-drop handlers of `folder`, whose items go in Arkeo's drop menu. Call from a
 /// background thread.
 pub(crate) fn drop_menu_handlers(folder: &std::path::Path) -> Result<Vec<MenuHandler>, ShellError> {
     if !isolated() {
@@ -1656,7 +1656,7 @@ pub(crate) fn invoke(
     let host = current
         .or_else(|| RETIRED.lock().take_if(|h| h.generation == generation))
         .ok_or(ShellError::MenuExpired)?;
-    // Arke owns the foreground; let the host bring any dialog the command opens to the front.
+    // Arkeo owns the foreground; let the host bring any dialog the command opens to the front.
     crate::platform::sys::allow_foreground(host.child.id());
     let wait = submit(&host, |id| HostRequest::Invoke {
         id,
@@ -1882,7 +1882,7 @@ mod tests {
             Ok(Reply::Menu { menu, timing }) => {
                 assert!(count(&menu.entries) > 3, "{menu:?}");
                 assert!(timing.read_ms >= timing.add_ms, "{timing:?}");
-                // Built-in items carry canonical verbs, which Arke uses to drop duplicates.
+                // Built-in items carry canonical verbs, which Arkeo uses to drop duplicates.
                 assert!(
                     menu.entries.iter().any(|e| matches!(
                         e,
@@ -1950,7 +1950,7 @@ mod tests {
         host.join().unwrap();
     }
 
-    /// A host that only read menus doesn't linger once Arke closes it, so quitting Arke (or the
+    /// A host that only read menus doesn't linger once Arkeo closes it, so quitting Arkeo (or the
     /// installer replacing the exe) isn't held up by it.
     #[test]
     fn a_host_without_commands_exits_when_closed() {
@@ -1981,7 +1981,7 @@ mod tests {
                 enabled: true,
                 checked: false,
                 default: true,
-                icon: Some(arke_core::thumbs::Thumbnail {
+                icon: Some(arkeo_core::thumbs::Thumbnail {
                     width: 1,
                     height: 2,
                     rgba: vec![0, 15, 16, 255, 1, 2, 3, 4],

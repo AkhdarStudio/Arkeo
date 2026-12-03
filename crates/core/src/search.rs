@@ -1733,7 +1733,7 @@ mod tests {
     }
 
     /// Content search over a few hundred generated documents on disk, timed. Run with
-    /// `cargo nextest run -p arke-core --run-ignored only --no-capture content_search_benchmark`.
+    /// `cargo nextest run -p arkeo-core --run-ignored only --no-capture content_search_benchmark`.
     #[test]
     #[ignore = "benchmark"]
     #[expect(

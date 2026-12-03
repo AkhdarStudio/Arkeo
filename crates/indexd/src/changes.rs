@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use arke_core::journal::Change;
+use arkeo_core::journal::Change;
 
 use crate::usn::{
     INTERESTING, REASON_FILE_DELETE, REASON_RENAME_NEW_NAME, REASON_RENAME_OLD_NAME, Record,
@@ -82,11 +82,11 @@ pub(crate) struct Privacy {
 }
 
 impl Privacy {
-    /// Compared by [`arke_core::path::key`], not by `Path::strip_prefix`: that one is
+    /// Compared by [`arkeo_core::path::key`], not by `Path::strip_prefix`: that one is
     /// case-sensitive and takes `C:/Users` and `\\?\C:\Users` for other folders, so a change
     /// reported under another spelling of a profile would get through.
     pub(crate) fn allows(&self, path: &Path) -> bool {
-        use arke_core::path::{key, key_within};
+        use arkeo_core::path::{key, key_within};
         use std::path::MAIN_SEPARATOR;
         let Some(profiles) = &self.profiles else {
             return true;

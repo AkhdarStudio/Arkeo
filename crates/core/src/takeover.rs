@@ -1,27 +1,27 @@
-//! "Open folders in Arke": which File Explorer windows Arke takes over, and the bookkeeping for the
+//! "Open folders in Arkeo": which File Explorer windows Arkeo takes over, and the bookkeeping for the
 //! ones it must leave alone.
 //!
 //! The shell side (watching new Explorer windows, reading where they are, closing them) lives in
-//! arke-platform's `windows/takeover.rs`; this module only decides from strings, so it can be
+//! arkeo-platform's `windows/takeover.rs`; this module only decides from strings, so it can be
 //! tested anywhere:
 //! from the folder a window shows ([`classify`]) and, before any window exists, from the command
 //! line of File Explorer's launcher ([`parse_explorer_args`], [`launch_target`]), with the same
 //! answers.
 //!
-//! Only plain file-system folders Arke can list are taken over (local, mapped, UNC shares,
-//! `\\wsl$`), plus Home / This PC / Quick access (Arke's Home page) and the Recycle Bin. Everything
+//! Only plain file-system folders Arkeo can list are taken over (local, mapped, UNC shares,
+//! `\\wsl$`), plus Home / This PC / Quick access (Arkeo's Home page) and the Recycle Bin. Everything
 //! else stays in Explorer: Control Panel, network neighbourhood, phones, inside archives, search
 //! results, libraries and any other shell namespace.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-/// Where a taken-over Explorer window should open in Arke.
+/// Where a taken-over Explorer window should open in Arkeo.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
     /// A file-system folder.
     Folder(PathBuf),
-    /// Home, This PC or Quick access: Arke's Home page.
+    /// Home, This PC or Quick access: Arkeo's Home page.
     Home,
     /// The Recycle Bin page.
     RecycleBin,
@@ -45,7 +45,7 @@ const THIS_PC: &str = "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
 /// Recycle Bin.
 const RECYCLE_BIN: &str = "::{645FF040-5081-101B-9F08-00AA002F954E}";
 
-/// Folders Explorer shows from inside a file; Arke leaves these to Explorer.
+/// Folders Explorer shows from inside a file; Arkeo leaves these to Explorer.
 const ARCHIVE_EXTENSIONS: &[&str] = &["zip", "cab"];
 
 /// Decides what to do with an Explorer window showing `parsing_name` (the folder's
@@ -72,12 +72,12 @@ pub fn classify(parsing_name: &str, attrs: ShellAttrs) -> Option<Target> {
     Some(Target::Folder(PathBuf::from(name)))
 }
 
-/// What `arke.exe <argument>` does when the shell starts it as the folder handler.
+/// What `arkeo.exe <argument>` does when the shell starts it as the folder handler.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Route {
-    /// Arke shows it.
-    Arke(Target),
-    /// Arke can't: `explorer.exe` is started with this argument (which bypasses the folder verb,
+    /// Arkeo shows it.
+    Arkeo(Target),
+    /// Arkeo can't: `explorer.exe` is started with this argument (which bypasses the folder verb,
     /// so nothing loops).
     Explorer(String),
 }
@@ -86,15 +86,15 @@ pub enum Route {
 /// every folder it opens, virtual ones included (`::{CLSID}` for Control Panel, This PC, ...).
 /// Home, This PC, Quick access, the Recycle Bin and listable paths stay; Control Panel, search
 /// folders, URLs, device paths, archives and every other namespace go to Explorer. Plain relative
-/// paths (typed on a command line) are left to Arke. Uses [`classify`], so the Explorer window the
+/// paths (typed on a command line) are left to Arkeo. Uses [`classify`], so the Explorer window the
 /// watcher sees for such a target is one it leaves alone, too.
 pub fn route_argument(arg: &str) -> Route {
     let arg = arg.trim().trim_matches('"');
     let lower = arg.to_ascii_lowercase();
     let parsing = if let Some(rest) = lower.strip_prefix("shell:") {
         match rest {
-            "recyclebinfolder" => return Route::Arke(Target::RecycleBin),
-            "mycomputerfolder" | "homefolder" => return Route::Arke(Target::Home),
+            "recyclebinfolder" => return Route::Arkeo(Target::RecycleBin),
+            "mycomputerfolder" | "homefolder" => return Route::Arkeo(Target::Home),
             // `shell:::{CLSID}`
             _ if rest.starts_with("::{") => &arg["shell:".len()..],
             _ => return Route::Explorer(arg.to_owned()),
@@ -104,7 +104,7 @@ pub fn route_argument(arg: &str) -> Route {
     };
     if parsing.starts_with("::") {
         return classify(parsing, ShellAttrs::default())
-            .map_or_else(|| Route::Explorer(format!("shell:{parsing}")), Route::Arke);
+            .map_or_else(|| Route::Explorer(format!("shell:{parsing}")), Route::Arkeo);
     }
     let bytes = parsing.as_bytes();
     let absolute = (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':')
@@ -114,13 +114,13 @@ pub fn route_argument(arg: &str) -> Route {
             filesystem: true,
             stream: false,
         };
-        // Git Bash and friends pass `E:/notes`; the rest of Arke (and Explorer) want backslashes.
+        // Git Bash and friends pass `E:/notes`; the rest of Arkeo (and Explorer) want backslashes.
         // UNC paths are left alone.
         let drive = !parsing.starts_with(r"\\");
-        // A bare `\\server` (Win+R `\\192.168.1.5`): Arke lists its shares (#676). Only here: an
+        // A bare `\\server` (Win+R `\\192.168.1.5`): Arkeo lists its shares (#676). Only here: an
         // Explorer window showing one is still left to Explorer ([`classify`]).
         if let Some(server) = bare_server(parsing) {
-            return Route::Arke(Target::Folder(PathBuf::from(format!(r"\\{server}"))));
+            return Route::Arkeo(Target::Folder(PathBuf::from(format!(r"\\{server}"))));
         }
         let parsing = if drive && parsing.contains('/') {
             std::borrow::Cow::Owned(parsing.replace('/', "\\"))
@@ -128,7 +128,7 @@ pub fn route_argument(arg: &str) -> Route {
             std::borrow::Cow::Borrowed(parsing)
         };
         return classify(&parsing, attrs)
-            .map_or_else(|| Route::Explorer(parsing.to_string()), Route::Arke);
+            .map_or_else(|| Route::Explorer(parsing.to_string()), Route::Arkeo);
     }
     // `search-ms:...`, `ftp://...`, `ms-settings:`: a scheme, not a relative path.
     let scheme = parsing.split_once(':').is_some_and(|(s, _)| {
@@ -137,7 +137,7 @@ pub fn route_argument(arg: &str) -> Route {
     if scheme {
         return Route::Explorer(parsing.to_owned());
     }
-    Route::Arke(Target::Folder(PathBuf::from(parsing)))
+    Route::Arkeo(Target::Folder(PathBuf::from(parsing)))
 }
 
 /// The server's name in a bare `\\server` (or `\\server\`); `None` for anything else, device paths
@@ -175,9 +175,9 @@ fn inside_archive(name: &str) -> bool {
     })
 }
 
-/// Whether the window watcher moves an Explorer window showing `target` to Arke. A window that opens
+/// Whether the window watcher moves an Explorer window showing `target` to Arkeo. A window that opens
 /// at Home or This PC is File Explorer started on purpose (taskbar, Start, `explorer.exe`), so it
-/// stays; Win+E reaches Arke through the folder handler instead. Folders and the Recycle Bin, which
+/// stays; Win+E reaches Arkeo through the folder handler instead. Folders and the Recycle Bin, which
 /// some program asked Explorer to show, are moved.
 pub const fn watcher_takes(target: &Target) -> bool {
     !matches!(target, Target::Home)
@@ -288,7 +288,7 @@ fn explorer_tokens(args: &str) -> Option<Vec<String>> {
 
 /// The parsing name Explorer's window will show for one object, when that is certain from the text
 /// alone: absolute paths (trailing separators dropped, `.`/`..` and `/` refused) and the shell
-/// names Arke knows.
+/// names Arkeo knows.
 fn explorer_location(object: &str) -> Option<String> {
     let lower = object.to_ascii_lowercase();
     if let Some(rest) = lower.strip_prefix("shell:") {
@@ -345,7 +345,7 @@ pub enum OnDisk {
     File,
     /// Not looked at: a network location (`\\server\share\...`, `\\wsl$\...`, a mapped drive),
     /// whose server could keep the caller waiting longer than File Explorer's launcher takes to
-    /// hand over. Taken as a folder; Arke checks it after the launcher is ended and gives it back to
+    /// hand over. Taken as a folder; Arkeo checks it after the launcher is ended and gives it back to
     /// File Explorer if it is not one ([`Launched::unchecked`]).
     Network,
     /// Missing, or not looked at for another reason (a drive type that isn't a local disk or a
@@ -358,12 +358,12 @@ pub enum OnDisk {
 pub struct Launched {
     /// Where the window would open.
     pub target: Target,
-    /// The folder is on the network and was not looked at ([`OnDisk::Network`]): Arke checks it
+    /// The folder is on the network and was not looked at ([`OnDisk::Network`]): Arkeo checks it
     /// first and gives it back to File Explorer when it can't show it.
     pub unchecked: bool,
 }
 
-/// The target Arke would take from the window `launch` is about to open: the same answer
+/// The target Arkeo would take from the window `launch` is about to open: the same answer
 /// [`classify`] gives for that window. A folder must be one on disk (a file such as a .zip shown as
 /// a folder is a stream, left alone); a `/select,` item must exist (Explorer opens its default
 /// folder otherwise). `on_disk` is asked only for paths [`classify`] could take. A network folder
@@ -425,7 +425,7 @@ pub const JUDGED_BOUND: usize = 64;
 
 /// The processes the early path has judged (#285). Each is judged once, at the first window of it
 /// that shows up, and never again while it runs, however many windows it makes later: one that was
-/// left alone (Shift held, Arke's own, a `/separate` window) stays alone. `P` is what the caller
+/// left alone (Shift held, Arkeo's own, a `/separate` window) stays alone. `P` is what the caller
 /// keeps for each, normally an open handle, which also keeps the id from going to another process
 /// while it is noted: so on the hot path a process is found by id alone. The caller removes a
 /// process when it ends ([`Self::forget`]); one whose end it couldn't learn of is dropped when the
@@ -496,8 +496,8 @@ pub const fn started_after(created: u64, hooked: u64) -> bool {
     created > hooked
 }
 
-/// What Arke could not open after the early path ended its launcher, and gave back to File Explorer
-/// (#285). The launcher that reopens each is left alone once, so a folder Arke keeps failing on
+/// What Arkeo could not open after the early path ended its launcher, and gave back to File Explorer
+/// (#285). The launcher that reopens each is left alone once, so a folder Arkeo keeps failing on
 /// can't go round in a loop; the next launcher for that target uses the mark up.
 #[derive(Debug, Default)]
 pub struct GivenBack {
@@ -510,7 +510,7 @@ impl GivenBack {
         self.targets.push(target);
     }
 
-    /// Whether a launcher for `target` is one Arke started to give it back; uses up the mark.
+    /// Whether a launcher for `target` is one Arkeo started to give it back; uses up the mark.
     pub fn take(&mut self, target: &Target) -> bool {
         let Some(ix) = self.targets.iter().position(|t| same_target(t, target)) else {
             return false;
@@ -527,7 +527,7 @@ fn same_target(a: &Target, b: &Target) -> bool {
     }
 }
 
-/// Test-only restriction (`ARKE_TAKEOVER_TEST_ROOT`): with a root set, only folders inside it are
+/// Test-only restriction (`ARKEO_TAKEOVER_TEST_ROOT`): with a root set, only folders inside it are
 /// taken over, so live checks never touch the tester's own Explorer windows.
 pub fn allowed_by_test_root(target: &Target, root: Option<&Path>) -> bool {
     match (root, target) {
@@ -537,7 +537,7 @@ pub fn allowed_by_test_root(target: &Target, root: Option<&Path>) -> bool {
     }
 }
 
-/// Names of the selected items that sit directly in `folder` (what Arke can select there).
+/// Names of the selected items that sit directly in `folder` (what Arkeo can select there).
 /// `items` are full parsing names; anything elsewhere is dropped, duplicates once.
 pub fn selected_names(folder: &Path, items: &[String]) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
@@ -560,7 +560,7 @@ pub fn selected_names(folder: &Path, items: &[String]) -> Vec<String> {
 /// How long a "leave this one to Explorer" mark stays valid.
 pub const BYPASS_TTL: Duration = Duration::from_secs(10);
 
-/// Folders Arke itself just handed to Explorer ("Show in File Explorer"): the next Explorer window
+/// Folders Arkeo itself just handed to Explorer ("Show in File Explorer"): the next Explorer window
 /// on each is left alone once, within [`BYPASS_TTL`].
 #[derive(Debug, Default)]
 pub struct Bypass {
@@ -595,7 +595,7 @@ impl Bypass {
     }
 
     /// Whether there is a live mark for `location`, without using it up (the early path looks; the
-    /// watcher, which sees the window Arke asked for, takes it).
+    /// watcher, which sees the window Arkeo asked for, takes it).
     pub fn holds(&self, location: &Path, now: Instant) -> bool {
         self.entries
             .iter()
@@ -728,24 +728,27 @@ mod tests {
 
     #[test]
     fn routes_what_the_shell_passes_as_the_folder_handler() {
-        let arke = Route::Arke;
-        assert_eq!(route_argument(r"C:\Users\me"), arke(folder(r"C:\Users\me")));
-        assert_eq!(route_argument(r#""D:\a b""#), arke(folder(r"D:\a b")));
-        assert_eq!(route_argument(r"C:\"), arke(folder(r"C:\")));
+        let arkeo = Route::Arkeo;
+        assert_eq!(
+            route_argument(r"C:\Users\me"),
+            arkeo(folder(r"C:\Users\me"))
+        );
+        assert_eq!(route_argument(r#""D:\a b""#), arkeo(folder(r"D:\a b")));
+        assert_eq!(route_argument(r"C:\"), arkeo(folder(r"C:\")));
         assert_eq!(
             route_argument(r"\\srv\share\x"),
-            arke(folder(r"\\srv\share\x"))
+            arkeo(folder(r"\\srv\share\x"))
         );
         assert_eq!(
             route_argument("docs"),
-            arke(folder("docs")),
+            arkeo(folder("docs")),
             "relative stays"
         );
-        // A bare server (Win+R `\\192.168.1.5`, #676): Arke lists its shares.
-        assert_eq!(route_argument(r"\\nas"), arke(folder(r"\\nas")));
+        // A bare server (Win+R `\\192.168.1.5`, #676): Arkeo lists its shares.
+        assert_eq!(route_argument(r"\\nas"), arkeo(folder(r"\\nas")));
         assert_eq!(
             route_argument(r"\\192.168.1.5\"),
-            arke(folder(r"\\192.168.1.5"))
+            arkeo(folder(r"\\192.168.1.5"))
         );
         for not_a_server in [r"\\?\", r"\\.\", r"\\", r"\\nas\share", r"C:\"] {
             assert_eq!(bare_server(not_a_server), None, "{not_a_server}");
@@ -755,18 +758,18 @@ mod tests {
             "shell:::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}",
             "shell:MyComputerFolder",
         ] {
-            assert_eq!(route_argument(home), arke(Target::Home), "{home}");
+            assert_eq!(route_argument(home), arkeo(Target::Home), "{home}");
         }
         for bin in [
             "::{645FF040-5081-101B-9F08-00AA002F954E}",
             "shell:RecycleBinFolder",
         ] {
-            assert_eq!(route_argument(bin), arke(Target::RecycleBin), "{bin}");
+            assert_eq!(route_argument(bin), arkeo(Target::RecycleBin), "{bin}");
         }
     }
 
     #[test]
-    fn routes_everything_arke_cannot_show_to_explorer() {
+    fn routes_everything_arkeo_cannot_show_to_explorer() {
         let explorer = |s: &str| Route::Explorer(s.to_owned());
         // Control Panel (category view), God Mode, Network, libraries.
         assert_eq!(
@@ -799,7 +802,7 @@ mod tests {
 
     #[test]
     fn forward_slash_drive_paths_are_routed_as_backslash_paths() {
-        let folder = |p: &str| Route::Arke(Target::Folder(PathBuf::from(p)));
+        let folder = |p: &str| Route::Arkeo(Target::Folder(PathBuf::from(p)));
         assert_eq!(route_argument("E:/notes"), folder(r"E:\notes"));
         assert_eq!(route_argument("E:/a/b c/"), folder(r"E:\a\b c\"));
         assert_eq!(route_argument(r"E:\a/b"), folder(r"E:\a\b"));
@@ -842,9 +845,9 @@ mod tests {
 
     #[test]
     fn test_root_filter_limits_what_is_taken() {
-        let root = Path::new(r"C:\Temp\arke-test");
-        let inside = Target::Folder(PathBuf::from(r"C:\Temp\arke-test\sub"));
-        let outside = Target::Folder(PathBuf::from(r"C:\Temp\arke-test2"));
+        let root = Path::new(r"C:\Temp\arkeo-test");
+        let inside = Target::Folder(PathBuf::from(r"C:\Temp\arkeo-test\sub"));
+        let outside = Target::Folder(PathBuf::from(r"C:\Temp\arkeo-test2"));
         assert!(allowed_by_test_root(&inside, None));
         assert!(allowed_by_test_root(&outside, None));
         assert!(allowed_by_test_root(&Target::Home, None));
@@ -987,7 +990,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_shell_names_arke_knows() {
+    fn parses_shell_names_arkeo_knows() {
         for bin in [
             "shell:RecycleBinFolder",
             r#""shell:recyclebinfolder""#,
@@ -1034,7 +1037,7 @@ mod tests {
             // Unquoted spaces split the path.
             r"/select,C:\a b\x.txt",
             r#""/select,C:\dir\x.txt""#,
-            // Relative, drive-relative and UNC forms Arke can't name for certain.
+            // Relative, drive-relative and UNC forms Arkeo can't name for certain.
             ".",
             r"..\dir",
             r"C:dir",
@@ -1190,7 +1193,7 @@ mod tests {
 
     #[test]
     fn an_ended_process_is_forgotten_at_once() {
-        // `P` is the serial the caller's exit wait reports, as Arke's entries carry one.
+        // `P` is the serial the caller's exit wait reports, as Arkeo's entries carry one.
         let mut judged = Judged::default();
         let never = |_: &ProcessKey, _: &u32| false;
         judged.note(key(7, 100), 1, never);

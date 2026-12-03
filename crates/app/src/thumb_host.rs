@@ -1,9 +1,9 @@
 //! Video thumbnails and audio files' cover art come from Windows (`IShellItemImageFactory`, the
-//! thumbnails File Explorer shows) and are asked for in a separate process, `arke.exe
+//! thumbnails File Explorer shows) and are asked for in a separate process, `arkeo.exe
 //! --thumb-host`, as are their details (frame size, length, bitrate) from the property system.
 //!
 //! Video decoders and media parsers crash and hang on damaged or unusual files, whoever made
-//! them, so they stay out of Arke's process twice over: Windows already runs thumbnail providers
+//! them, so they stay out of Arkeo's process twice over: Windows already runs thumbnail providers
 //! in its own surrogate process, and the call that waits on it runs in this host.
 //!
 //! - A request past [`TIMEOUT`] means the host is stuck on that file: it is killed and the file
@@ -12,11 +12,11 @@
 //!   once more in a new host; failing again, the file counts as having none.
 //! - A host that can't start (blocked by policy or antivirus) isn't tried again for
 //!   [`SPAWN_COOLDOWN`], and the files asked for meanwhile aren't marked as having none.
-//! - Hosts belong to a job object that ends them when Arke ends, even one stuck in a decoder.
+//! - Hosts belong to a job object that ends them when Arkeo ends, even one stuck in a decoder.
 //! - A host with nothing to do for [`IDLE`] exits; the next request starts another.
 //!
 //! Transport is one JSON message per line over stdin/stdout; the picture comes back compressed
-//! ([`arke_core::thumb_cache::encode`]) as hex. Only Arke's background loader thread talks to it.
+//! ([`arkeo_core::thumb_cache::encode`]) as hex. Only Arkeo's background loader thread talks to it.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -24,12 +24,12 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use arke_core::media_info::MediaDetails;
-use arke_core::thumbs::Thumbnail;
+use arkeo_core::media_info::MediaDetails;
+use arkeo_core::thumbs::Thumbnail;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
-/// Starts arke.exe as a thumbnail host only: no window, no tray, no settings.
+/// Starts arkeo.exe as a thumbnail host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--thumb-host";
 /// Longest a thumbnail may take; a cold one of a large 8K video takes a few seconds.
 #[cfg(not(test))]
@@ -88,7 +88,7 @@ pub(crate) enum HostError {
 
 // ───────────────────────── Host side ─────────────────────────
 
-/// Entry point of `arke.exe --thumb-host`: answers requests until Arke closes its input or none
+/// Entry point of `arkeo.exe --thumb-host`: answers requests until Arkeo closes its input or none
 /// comes for [`IDLE`].
 pub(crate) fn run() {
     let (tx, rx) = flume::unbounded::<Request>();
@@ -110,8 +110,8 @@ pub(crate) fn run() {
             Kind::Details => (None, details_of(&request.path)),
             kind => (
                 make(kind, &request.path, request.max_side)
-                    .and_then(|t| arke_core::thumb_cache::encode(&t))
-                    .map(|bytes| arke_core::format::hex(&bytes)),
+                    .and_then(|t| arkeo_core::thumb_cache::encode(&t))
+                    .map(|bytes| arkeo_core::format::hex(&bytes)),
                 None,
             ),
         };
@@ -188,7 +188,7 @@ fn make(_kind: Kind, path: &Path, max_side: u32) -> Option<Thumbnail> {
     })
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Arkeo side ─────────────────────────
 
 struct Host {
     child: Child,
@@ -272,8 +272,8 @@ fn ask(
 ) -> Result<Option<Thumbnail>, HostError> {
     Ok(exchange(state, kind, path, max_side)?
         .and_then(|reply| reply.picture)
-        .and_then(|hex| arke_core::format::from_hex(&hex))
-        .and_then(|bytes| arke_core::thumb_cache::decode(&bytes)))
+        .and_then(|hex| arkeo_core::format::from_hex(&hex))
+        .and_then(|bytes| arkeo_core::thumb_cache::decode(&bytes)))
 }
 
 /// Sends one request and waits for its reply; `Ok(None)` when the host stalled on it (and was
@@ -366,7 +366,7 @@ fn host_command() -> std::io::Result<Command> {
                 "--test-threads",
                 "1",
             ])
-            .env("ARKE_THUMB_HOST_CHILD", "1");
+            .env("ARKEO_THUMB_HOST_CHILD", "1");
     } else {
         command.arg(HOST_ARG);
     }
@@ -378,8 +378,8 @@ fn host_command() -> std::io::Result<Command> {
 static BLOCK_SPAWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn spawn() -> std::io::Result<Host> {
-    // ARKE_TEST_HOST_BLOCKED simulates a machine that blocks child processes.
-    if std::env::var_os("ARKE_TEST_HOST_BLOCKED").is_some() {
+    // ARKEO_TEST_HOST_BLOCKED simulates a machine that blocks child processes.
+    if std::env::var_os("ARKEO_TEST_HOST_BLOCKED").is_some() {
         return Err(std::io::Error::other("blocked (test)"));
     }
     #[cfg(test)]
@@ -392,7 +392,7 @@ fn spawn() -> std::io::Result<Host> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
     let mut child = crate::platform::sys::as_background_helper(&mut command).spawn()?;
-    crate::platform::sys::end_with_arke(&child);
+    crate::platform::sys::end_with_arkeo(&child);
     let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         let _ = child.kill();
         return Err(std::io::Error::other("no pipes to the thumbnail host"));
@@ -430,7 +430,7 @@ pub(crate) mod tests {
         reason = "ends the harness's line so replies start on their own"
     )]
     fn host_child() {
-        if std::env::var_os("ARKE_THUMB_HOST_CHILD").is_some() {
+        if std::env::var_os("ARKEO_THUMB_HOST_CHILD").is_some() {
             // The harness has printed "test ... " without a line break: replies start on a line of
             // their own.
             println!();
@@ -439,7 +439,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// The tests share one host (as Arke does); they run one after another.
+    /// The tests share one host (as Arkeo does); they run one after another.
     static SERIAL: Mutex<()> = Mutex::new(());
 
     fn ask_for(name: &str) -> Result<Option<Thumbnail>, HostError> {
@@ -558,9 +558,9 @@ pub(crate) mod tests {
         );
     }
 
-    /// The host is in Arke's job, so it ends with Arke even when stuck in a decoder.
+    /// The host is in Arkeo's job, so it ends with Arkeo even when stuck in a decoder.
     #[test]
-    fn the_host_ends_with_arke() {
+    fn the_host_ends_with_arkeo() {
         let _serial = SERIAL.lock();
         assert!(ask_for("trip.mp4").unwrap().is_some());
         // The host stays alive (these tests run one at a time), so its handle stays valid.

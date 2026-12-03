@@ -1,5 +1,5 @@
-//! arke-notes: release notes in English, Traditional and Simplified Chinese, the changeset format
-//! and the `CHANGELOG*.md` files. Shared by xtask (which writes them) and Arke's What's new page
+//! arkeo-notes: release notes in English, Traditional and Simplified Chinese, the changeset format
+//! and the `CHANGELOG*.md` files. Shared by xtask (which writes them) and Arkeo's What's new page
 //! (`crates/app/src/whats_new.rs`, which reads them), so both agree on the format.
 //!
 //! A changeset is English first, then a block per translation:
@@ -397,12 +397,12 @@ mod tests {
     #[test]
     fn markup_is_dropped_for_display() {
         assert_eq!(
-            plain("**Never freezes.** Run `arke --uninstall`"),
-            "Never freezes. Run arke --uninstall"
+            plain("**Never freezes.** Run `arkeo --uninstall`"),
+            "Never freezes. Run arkeo --uninstall"
         );
         assert_eq!(
-            plain("[arke.exe](https://example.com/x) · [b](u)"),
-            "arke.exe · b"
+            plain("[arkeo.exe](https://example.com/x) · [b](u)"),
+            "arkeo.exe · b"
         );
         assert_eq!(plain("a [bracket] stays"), "a [bracket] stays");
     }

@@ -1,7 +1,7 @@
 //! Ctrl+T: "go to" (like Arc's new tab bar).
 //!
 //! Candidates are recent folders, known locations and open tabs, fuzzy-matched as paths
-//! (`arke_core::filter::rank_paths`, pure computation). When the query looks like a path (`:`, `\`,
+//! (`arkeo_core::filter::rank_paths`, pure computation). When the query looks like a path (`:`, `\`,
 //! `%`, `~`, ...), the first row is "go to this path". The filesystem is never touched; navigation
 //! handles missing paths.
 //!
@@ -18,7 +18,7 @@ use rust_i18n::t;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use arke_core::filter::rank_paths;
+use arkeo_core::filter::rank_paths;
 use gpui::{
     App, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable, HighlightStyle,
     KeyBinding, SharedString, StyledText, Subscription, Window, actions, div, prelude::*, svg,
@@ -220,7 +220,7 @@ impl LocationPalette {
             });
         } else if looks_like_path(query) {
             let expanded = self.shell.expand_env(query);
-            if let Some(path) = arke_core::path::resolve_input(&self.current, &expanded) {
+            if let Some(path) = arkeo_core::path::resolve_input(&self.current, &expanded) {
                 rows.push(Row {
                     candidate: Candidate {
                         label: path.display().to_string(),
@@ -476,7 +476,7 @@ fn styled(
 
 /// Query looks like a path: absolute, env var, home, relative, or containing separators.
 fn looks_like_path(query: &str) -> bool {
-    if arke_core::index_query::has_filter_syntax(query) {
+    if arkeo_core::index_query::has_filter_syntax(query) {
         return false;
     }
     query.contains(':')

@@ -13,7 +13,7 @@
 //! - Settings › Files and folders hides it and the list takes the room. Screen readers still find
 //!   the counts then, in a status line of no size.
 
-use arke_core::format::{format_count, format_size};
+use arkeo_core::format::{format_count, format_size};
 use gpui::{AnyElement, App, div, prelude::*};
 use rust_i18n::t;
 

@@ -395,7 +395,7 @@ impl Explorer {
         self.path_bar.home = None;
         let can_up = self
             .display_path()
-            .and_then(arke_core::path::parent)
+            .and_then(arkeo_core::path::parent)
             .is_some();
         // How the row fits (#388, #474, #528), from the pane's width alone: the path bar keeps
         // its share whatever folder it shows, and collapses levels to fit its box.

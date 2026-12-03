@@ -142,7 +142,7 @@ impl Shared {
     fn follow_again(self: &Arc<Self>, i: usize) {
         let weak = Arc::downgrade(self);
         let spawned = std::thread::Builder::new()
-            .name("arke-index-refollow".into())
+            .name("arkeo-index-refollow".into())
             .spawn(move || {
                 for wait in REFOLLOW_WAITS {
                     std::thread::sleep(*wait);

@@ -969,7 +969,7 @@ fn a_submenu_left_filling_is_filled_right_after(cx: &mut TestAppContext) {
     );
 }
 
-/// #278: a submenu left filling that comes back with nothing Arke can show (owner-drawn items)
+/// #278: a submenu left filling that comes back with nothing Arkeo can show (owner-drawn items)
 /// goes from "Show more options", rather than staying as an empty submenu.
 #[gpui::test]
 fn a_submenu_left_filling_with_nothing_goes(cx: &mut TestAppContext) {
@@ -1105,7 +1105,7 @@ fn a_command_left_out_here_is_not_drawn_ahead(cx: &mut TestAppContext) {
     cx.run_until_parked();
 }
 
-/// #344: "Pin to Start" only works when File Explorer itself runs it; from Arke Windows answers
+/// #344: "Pin to Start" only works when File Explorer itself runs it; from Arkeo Windows answers
 /// "access denied". It stays out of "Show more options"; the rest of the Windows menu is kept.
 #[gpui::test]
 fn pin_to_start_stays_out_of_more_options(cx: &mut TestAppContext) {

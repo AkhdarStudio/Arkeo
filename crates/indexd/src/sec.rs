@@ -95,7 +95,7 @@ pub struct SecurityDescriptor(pub PSECURITY_DESCRIPTOR);
 impl SecurityDescriptor {
     /// Converts an SDDL string (e.g. `D:P(A;;GA;;;SY)`) to a self-relative descriptor.
     pub fn from_sddl(sddl: &str) -> windows::core::Result<Self> {
-        let wide = arke_core::wide(sddl);
+        let wide = arkeo_core::wide(sddl);
         let mut sd = PSECURITY_DESCRIPTOR::default();
         // SAFETY: wide is NUL-terminated and valid for the call; sd is system-allocated and
         // LocalFree'd on drop.

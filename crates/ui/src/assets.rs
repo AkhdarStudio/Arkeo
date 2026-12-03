@@ -9,7 +9,7 @@ use std::borrow::Cow;
 
 use gpui::{AssetSource, Result, SharedString};
 
-/// GPUI's asset source for Arke: the icons (`icons/<name>.svg`) and the progress ring's arcs
+/// GPUI's asset source for Arkeo: the icons (`icons/<name>.svg`) and the progress ring's arcs
 /// (`ring/...`).
 pub struct Assets;
 

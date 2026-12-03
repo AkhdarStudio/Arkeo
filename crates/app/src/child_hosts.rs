@@ -1,11 +1,11 @@
-//! The hidden helper processes `arke.exe` also runs as: the menu, video thumbnail and
+//! The hidden helper processes `arkeo.exe` also runs as: the menu, video thumbnail and
 //! video player hosts.
 
 use std::time::Duration;
 
 use crate::{platform, shell_host, thumb_host, video_host};
 
-/// `arke.exe --thumb-host`: the video thumbnail process (see `thumb_host.rs`). No window, no
+/// `arkeo.exe --thumb-host`: the video thumbnail process (see `thumb_host.rs`). No window, no
 /// residency or settings.
 pub(crate) fn run_thumb_host() -> bool {
     if std::env::args_os()
@@ -18,7 +18,7 @@ pub(crate) fn run_thumb_host() -> bool {
     true
 }
 
-/// `arke.exe --video-host`: plays Quick Look's videos (see `video_host.rs`). No window, no
+/// `arkeo.exe --video-host`: plays Quick Look's videos (see `video_host.rs`). No window, no
 /// residency or settings.
 pub(crate) fn run_video_host() -> bool {
     if std::env::args_os()
@@ -31,8 +31,8 @@ pub(crate) fn run_video_host() -> bool {
     true
 }
 
-/// `arke.exe --shell-host`: the menu process. No window, no residency or settings; only serves menu
-/// requests from Arke.
+/// `arkeo.exe --shell-host`: the menu process. No window, no residency or settings; only serves menu
+/// requests from Arkeo.
 pub(crate) fn run_shell_host() -> bool {
     if std::env::args_os()
         .nth(1)

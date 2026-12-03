@@ -346,7 +346,7 @@ pub(in crate::workspace) fn theme_tiles(
                 ),
         )
         .into_any_element();
-    // Dark gray is the dark theme with Arke 0.4's gray; System uses whichever dark was picked last.
+    // Dark gray is the dark theme with Arkeo 0.4's gray; System uses whichever dark was picked last.
     let options = [
         (
             ThemeMode::Light,

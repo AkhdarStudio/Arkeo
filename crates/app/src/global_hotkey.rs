@@ -1,10 +1,10 @@
-//! The one key that works in every program (#293): Settings › Keyboard shortcuts › "Bring Arke
+//! The one key that works in every program (#293): Settings › Keyboard shortcuts › "Bring Arkeo
 //! forward and search this PC". No key is bound by default; once the user records one, it is
-//! registered with the system, and pressing it brings Arke forward with the cursor in "Search
-//! this PC" (or opens a window for it when Arke runs in the background with none).
+//! registered with the system, and pressing it brings Arkeo forward with the cursor in "Search
+//! this PC" (or opens a window for it when Arkeo runs in the background with none).
 //!
 //! The key is stored like every shortcut (`Settings::shortcuts`, command
-//! [`COMMAND_ID`]); `commands.rs` doesn't bind it in the key map, since it isn't for Arke's own
+//! [`COMMAND_ID`]); `commands.rs` doesn't bind it in the key map, since it isn't for Arkeo's own
 //! windows. This module keeps the registration in step with the setting, and remembers why a key
 //! could not be registered for the settings row to say so.
 //!
@@ -88,7 +88,7 @@ pub(crate) fn follow(
     })
     .detach();
     cx.set_global(State::default());
-    // Gives the key back before Arke quits, rather than leaving it to the process's end.
+    // Gives the key back before Arkeo quits, rather than leaving it to the process's end.
     cx.on_app_quit(|cx| {
         if cx.has_global::<State>() {
             cx.global_mut::<State>().registration = None;

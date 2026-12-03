@@ -375,14 +375,14 @@ impl Explorer {
 /// answers "access denied" (#344). Files hides them too.
 const EXPLORER_ONLY_VERBS: &[&str] = &["pintostartscreen", "unpinfromstartscreen"];
 
-/// Drops items from "Show more options" that Arke's menu already has (open, cut, copy, delete,
+/// Drops items from "Show more options" that Arkeo's menu already has (open, cut, copy, delete,
 /// ...), matched by standard Windows verbs like Files does, and the ones only File Explorer may
 /// run. Only the top level is filtered.
 fn without_duplicates(shell: Vec<ShellMenuEntry>, ours: &[MenuEntry]) -> Vec<ShellMenuEntry> {
     use MenuCommand as C;
     let verbs: Vec<&str> = ours
         .iter()
-        // The icon button row holds Arke commands too.
+        // The icon button row holds Arkeo commands too.
         .flat_map(|e| match e {
             MenuEntry::Item(i) => vec![i.command],
             MenuEntry::Actions(items) => items.iter().map(|i| i.command).collect(),

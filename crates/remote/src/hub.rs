@@ -1,4 +1,4 @@
-//! [`Remotes`]: every remote server Arke talks to, and the phones on this PC (`mtp.rs`), behind
+//! [`Remotes`]: every remote server Arkeo talks to, and the phones on this PC (`mtp.rs`), behind
 //! one blocking API for background threads. Keeps one SFTP connection per server (reconnecting once if it dropped), the
 //! passwords typed this session, and a download cache for previews and opened files.
 
@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use arke_core::remote::{RemoteUrl, Scheme};
-use arke_core::{Entry, EntryKind};
+use arkeo_core::remote::{RemoteUrl, Scheme};
+use arkeo_core::{Entry, EntryKind};
 use parking_lot::Mutex;
 use sha2::Digest as _;
 
@@ -101,7 +101,7 @@ pub fn local_name(name: &str) -> String {
     while out.ends_with(['.', ' ']) {
         out.pop();
     }
-    if out.is_empty() || arke_core::path::validate_file_name(&out).is_err() {
+    if out.is_empty() || arkeo_core::path::validate_file_name(&out).is_err() {
         out.insert(0, '_');
     }
     out
@@ -134,7 +134,7 @@ impl Remotes {
     /// Runs a future on the SSH runtime from a background thread.
     fn block_on<T>(&self, fut: impl Future<Output = RemoteResult<T>>) -> RemoteResult<T> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !arkeo_core::fs::is_ui_thread(),
             "remote I/O on the UI thread"
         );
         match &self.rt {
@@ -541,7 +541,7 @@ impl Remotes {
         }
         let parent = url.parent().unwrap_or_else(|| url.clone());
         let digest = sha2::Sha256::digest(parent.to_string().as_bytes());
-        let folder = arke_core::format::hex(&digest[..8]);
+        let folder = arkeo_core::format::hex(&digest[..8]);
         let dir = self.cache_dir.join(folder);
         std::fs::create_dir_all(&dir)?;
         let local = dir.join(local_name(&entry.name));
@@ -552,7 +552,7 @@ impl Remotes {
             mark_used(&local);
             return Ok(local);
         }
-        let part = local.with_extension("arke-part");
+        let part = local.with_extension("arkeo-part");
         self.download_file(url, &part, &NoProgress)?;
         if let Some(time) = entry.modified
             && let Ok(file) = std::fs::File::options().write(true).open(&part)
@@ -632,7 +632,7 @@ mod tests {
     fn plain_http_is_allowed_per_origin_and_can_be_taken_back() {
         let hub = Remotes::new(RemotesConfig {
             known_hosts: None,
-            cache_dir: std::env::temp_dir().join("arke-hub-insecure-test"),
+            cache_dir: std::env::temp_dir().join("arkeo-hub-insecure-test"),
             secrets: Arc::new(crate::creds::NoSecrets),
             transport: Arc::new(NoHttp),
             portable: Arc::new(crate::mtp::NoDevices),

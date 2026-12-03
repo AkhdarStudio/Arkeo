@@ -1,5 +1,5 @@
 //! GPUI tests for windows and sessions: single window mode routing what other programs and a
-//! second `arke.exe` ask for (`open_request.rs`), and the last session saving and restoring
+//! second `arkeo.exe` ask for (`open_request.rs`), and the last session saving and restoring
 //! every window (`session.rs`).
 
 use super::*;
@@ -14,7 +14,7 @@ fn p(path: &str) -> PathBuf {
 
 fn services(fs: &Arc<FakeFs>) -> Services {
     Services {
-        fs: Arc::clone(fs) as Arc<dyn arke_core::fs::Fs>,
+        fs: Arc::clone(fs) as Arc<dyn arkeo_core::fs::Fs>,
         shell: Arc::new(FakeShell::default()),
         remotes: crate::remote_shell::test_remotes(),
     }
@@ -103,7 +103,7 @@ fn tab(path: &str) -> SessionTab {
 
 /// The app with no window open yet.
 fn no_window_yet(cx: &mut TestAppContext) {
-    arke_core::fs::mark_ui_thread();
+    arkeo_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -171,7 +171,7 @@ fn saved_window(paths: &[&str], place: Option<WindowPlace>) -> SessionWindow {
     }
 }
 
-/// A folder from another program, a second `arke.exe <folder>` or Win+E while a window is open:
+/// A folder from another program, a second `arkeo.exe <folder>` or Win+E while a window is open:
 /// a tab in that window, no second window.
 #[gpui::test]
 fn single_window_mode_opens_what_comes_from_outside_as_tabs(cx: &mut TestAppContext) {
@@ -197,7 +197,7 @@ fn single_window_mode_opens_what_comes_from_outside_as_tabs(cx: &mut TestAppCont
     assert_eq!(workspaces(cx).len(), 1, "no second window");
     assert_eq!(tabs_of(window, cx), [Some(p(r"C:\a")), Some(p(r"C:\b"))]);
 
-    // Win+E or Arke started again: a tab on Home, where new windows open.
+    // Win+E or Arkeo started again: a tab on Home, where new windows open.
     let handled = cx.update(|cx| {
         crate::open_request::handle_open(cx, &services, request(None, false), Instant::now())
     });
@@ -254,12 +254,12 @@ fn with_single_window_off_each_folder_gets_a_window(cx: &mut TestAppContext) {
     assert_eq!(tabs_of(windows[1], cx), [Some(p(r"C:\b"))]);
 }
 
-/// What "Open folders in Arke" asks for: from the early path (File Explorer's launcher ended) or
+/// What "Open folders in Arkeo" asks for: from the early path (File Explorer's launcher ended) or
 /// from the watcher (a File Explorer window).
 fn taken_over(path: &str, select: &[&str], early: bool) -> crate::platform::takeover::OpenRequest {
     let (reply, _) = flume::bounded(1);
     crate::platform::takeover::OpenRequest {
-        target: arke_core::takeover::Target::Folder(p(path)),
+        target: arkeo_core::takeover::Target::Folder(p(path)),
         select: select.iter().map(|name| (*name).to_owned()).collect(),
         explorer_thread: 0,
         early,
@@ -354,13 +354,13 @@ fn a_late_explorer_window_uses_the_early_tab_once(cx: &mut TestAppContext) {
     let view = loaded_view(cx, early, r"C:\c");
     cx.update(|cx| {
         view.update(cx, |v, cx| {
-            v.navigate(p(r"C:\d"), arke_core::NavKind::New, cx);
+            v.navigate(p(r"C:\d"), arkeo_core::NavKind::New, cx);
         });
     });
     let _ = loaded_view(cx, early, r"C:\d");
     cx.update(|cx| {
         view.update(cx, |v, cx| {
-            v.navigate(p(r"C:\c"), arke_core::NavKind::New, cx);
+            v.navigate(p(r"C:\c"), arkeo_core::NavKind::New, cx);
         });
     });
     let _ = loaded_view(cx, early, r"C:\c");
@@ -430,7 +430,7 @@ fn unchecked(
 ) {
     let (reply, answer) = flume::bounded(1);
     let request = crate::platform::takeover::OpenRequest {
-        target: arke_core::takeover::Target::Folder(p(path)),
+        target: arkeo_core::takeover::Target::Folder(p(path)),
         select: Vec::new(),
         explorer_thread: 0,
         early: true,
@@ -440,10 +440,10 @@ fn unchecked(
     (request, answer)
 }
 
-/// Arke's answer to a request, once it comes.
+/// Arkeo's answer to a request, once it comes.
 fn answer(cx: &mut TestAppContext, reply: &flume::Receiver<bool>) -> bool {
     let mut got = None;
-    until(cx, "Arke's answer", |_| {
+    until(cx, "Arkeo's answer", |_| {
         got = got.or_else(|| reply.try_recv().ok());
         got.is_some()
     });
@@ -553,7 +553,7 @@ fn every_open_window_is_saved_and_closing_one_drops_only_it(cx: &mut TestAppCont
 #[gpui::test]
 fn last_tabs_restores_every_window(cx: &mut TestAppContext) {
     let fs = fake_fs();
-    arke_core::fs::mark_ui_thread();
+    arkeo_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -609,7 +609,7 @@ fn last_tabs_restores_every_window(cx: &mut TestAppContext) {
 fn last_tabs_restores_every_window_when_settings_arrive_late(cx: &mut TestAppContext) {
     let fs = fake_fs();
     let (ws, vcx) = {
-        arke_core::fs::mark_ui_thread();
+        arkeo_core::fs::mark_ui_thread();
         rust_i18n::set_locale("en");
         cx.executor().allow_parking();
         cx.update(|cx| {
@@ -655,7 +655,7 @@ fn last_tabs_restores_every_window_when_settings_arrive_late(cx: &mut TestAppCon
     assert_eq!(saved_firsts(cx), [p(r"C:\b"), p(r"C:\d")]);
 }
 
-/// "Show in folder" or "Open folder with Arke" while Arke isn't running: the first window opens
+/// "Show in folder" or "Open folder with Arkeo" while Arkeo isn't running: the first window opens
 /// on a folder, and the last session comes back all the same, the folder a tab of the window used
 /// last. It used to open alone and save itself over the session.
 #[gpui::test]
@@ -709,7 +709,7 @@ fn with_single_window_off_the_folder_opens_in_front_of_the_last_session(cx: &mut
     assert_eq!(saved_firsts(cx), [p(r"C:\d"), p(r"C:\a"), p(r"C:\c")]);
 }
 
-/// Win+E (File Explorer's Home) with no window open is Arke starting: the last session, without
+/// Win+E (File Explorer's Home) with no window open is Arkeo starting: the last session, without
 /// a Home tab beside it.
 #[gpui::test]
 fn win_e_with_no_window_open_brings_back_the_last_session(cx: &mut TestAppContext) {
@@ -816,7 +816,7 @@ fn the_front_window_stays_in_front_when_windows_behind_activate(cx: &mut TestApp
     assert_eq!(saved_firsts(cx), [p(r"C:\a"), p(r"C:\b"), p(r"C:\c")]);
 }
 
-/// A second `arke.exe` waits for its answer for 2 s, then opens a window of its own: the request
+/// A second `arkeo.exe` waits for its answer for 2 s, then opens a window of its own: the request
 /// that restores the session is answered once the front window is up, the others open after, and
 /// at most 20 come back.
 #[gpui::test]
@@ -845,7 +845,7 @@ fn restoring_answers_after_the_front_window_and_opens_at_most_twenty(cx: &mut Te
 
 fn settings_file(name: &str, json: &str) -> (PathBuf, tempfile::TempDir) {
     let guard = tempfile::Builder::new()
-        .prefix(&format!("arke-{name}-"))
+        .prefix(&format!("arkeo-{name}-"))
         .tempdir()
         .unwrap();
     let path = guard.path().join("settings.json");
@@ -853,7 +853,7 @@ fn settings_file(name: &str, json: &str) -> (PathBuf, tempfile::TempDir) {
     (path, guard)
 }
 
-/// The settings file read slowly (%APPDATA% on a network share): a folder visited and Arke
+/// The settings file read slowly (%APPDATA% on a network share): a folder visited and Arkeo
 /// quitting before it is read leave the file as it was, instead of the defaults.
 #[gpui::test]
 fn nothing_is_written_before_the_settings_file_is_read(cx: &mut TestAppContext) {
@@ -873,7 +873,7 @@ fn nothing_is_written_before_the_settings_file_is_read(cx: &mut TestAppContext) 
     assert_eq!(std::fs::read_to_string(&path).unwrap(), saved);
 }
 
-/// Folders visited before the file was read join it, and are written even when Arke quits right
+/// Folders visited before the file was read join it, and are written even when Arkeo quits right
 /// after (the write at quit is for a change newer than any written).
 #[gpui::test]
 fn folders_visited_before_the_file_is_read_are_written_with_it(cx: &mut TestAppContext) {
@@ -961,7 +961,7 @@ fn pinned_tabs_come_back_when_last_tabs_is_off(cx: &mut TestAppContext) {
     });
 }
 
-/// Opened on a folder (Win+E with Arke as the default, "Open in Arke"), the pinned tabs come back
+/// Opened on a folder (Win+E with Arkeo as the default, "Open in Arkeo"), the pinned tabs come back
 /// in front of it too, and the folder asked for is the active tab (#298).
 #[gpui::test]
 fn pinned_tabs_come_back_around_a_folder_asked_for(cx: &mut TestAppContext) {

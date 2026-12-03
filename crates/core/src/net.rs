@@ -545,7 +545,7 @@ mod tests {
         // `.invalid` is reserved to never resolve.
         assert_eq!(
             tcp_reach(
-                "arke-test.invalid",
+                "arkeo-test.invalid",
                 Duration::from_secs(5),
                 Duration::from_millis(500)
             ),

@@ -57,13 +57,13 @@ remote.host_unknown:
   pt-BR: Primeira conexão com este servidor. Confirme que a impressão digital da chave é %{fingerprint}
   ja: このサーバーへの初回接続です。キーのフィンガープリントが %{fingerprint} であることを確認してください
 remote.host_changed:
-  en: "The key of %{host} has changed. Someone may be intercepting the connection; Arke did not connect"
-  zh-TW: "%{host} 的金鑰變了，可能有人在攔截連線，Arke 沒有連線"
-  zh-CN: "%{host} 的密钥变了，可能有人在拦截连接，Arke 没有连接"
-  de: Der Schlüssel von %{host} hat sich geändert. Möglicherweise fängt jemand die Verbindung ab; Arke hat keine Verbindung hergestellt
-  es: La clave de %{host} ha cambiado. Alguien puede estar interceptando la conexión; Arke no se conectó
-  pt-BR: A chave de %{host} mudou. Alguém pode estar interceptando a conexão; o Arke não se conectou
-  ja: "%{host} のキーが変更されました。接続が傍受されている可能性があるため、Arke は接続しませんでした"
+  en: "The key of %{host} has changed. Someone may be intercepting the connection; Arkeo did not connect"
+  zh-TW: "%{host} 的金鑰變了，可能有人在攔截連線，Arkeo 沒有連線"
+  zh-CN: "%{host} 的密钥变了，可能有人在拦截连接，Arkeo 没有连接"
+  de: Der Schlüssel von %{host} hat sich geändert. Möglicherweise fängt jemand die Verbindung ab; Arkeo hat keine Verbindung hergestellt
+  es: La clave de %{host} ha cambiado. Alguien puede estar interceptando la conexión; Arkeo no se conectó
+  pt-BR: A chave de %{host} mudou. Alguém pode estar interceptando a conexão; o Arkeo não se conectou
+  ja: "%{host} のキーが変更されました。接続が傍受されている可能性があるため、Arkeo は接続しませんでした"
 remote.insecure:
   en: "The password would go unencrypted over http; sign in to allow it"
   zh-TW: "密碼會以 http 明文傳送，登入時可選擇允許"
@@ -137,13 +137,13 @@ remote.cert:
   pt-BR: O certificado do servidor não é confiável
   ja: サーバーの証明書は信頼されていません
 remote.read_only:
-  en: Arke can only read from phones for now
-  zh-TW: Arke 目前只能讀取手機上的檔案
-  zh-CN: Arke 目前只能读取手机上的文件
-  de: Arke kann von Telefonen vorerst nur lesen
-  es: Por ahora Arke solo puede leer de los teléfonos
-  pt-BR: Por enquanto o Arke só consegue ler de celulares
-  ja: 現在、Arke はスマートフォンからの読み取りにのみ対応しています
+  en: Arkeo can only read from phones for now
+  zh-TW: Arkeo 目前只能讀取手機上的檔案
+  zh-CN: Arkeo 目前只能读取手机上的文件
+  de: Arkeo kann von Telefonen vorerst nur lesen
+  es: Por ahora Arkeo solo puede leer de los teléfonos
+  pt-BR: Por enquanto o Arkeo só consegue ler de celulares
+  ja: 現在、Arkeo はスマートフォンからの読み取りにのみ対応しています
 remote.locked:
   en: The phone denied access. Unlock it and choose File transfer on it
   zh-TW: 手機拒絕存取。請解鎖手機，並在手機上選擇「檔案傳輸」

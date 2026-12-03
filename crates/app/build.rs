@@ -2,12 +2,12 @@
 //!
 //! - Version, channel, commit and update source come from env vars set by `cargo xtask build`;
 //!   unset means a dev build. `build_info.rs` reads them with `env!`.
-//!   - `ARKE_VERSION`: full version (`0.2.0`, `0.2.0-rc.1`, `0.2.0-nightly.20261110`), defaults to
+//!   - `ARKEO_VERSION`: full version (`0.2.0`, `0.2.0-rc.1`, `0.2.0-nightly.20261110`), defaults to
 //!     the Cargo version
-//!   - `ARKE_CHANNEL`: `stable`, `rc`, `nightly`; defaults to `dev`
-//!   - `ARKE_COMMIT`: short commit hash; defaults to asking git
-//!   - `ARKE_RELEASES_REPO`: GitHub repo with releases (`owner/name`); empty disables update checks
-//! - Icon and file version info (`arke.rc` template). The icon is generated from SVG by
+//!   - `ARKEO_CHANNEL`: `stable`, `rc`, `nightly`; defaults to `dev`
+//!   - `ARKEO_COMMIT`: short commit hash; defaults to asking git
+//!   - `ARKEO_RELEASES_REPO`: GitHub repo with releases (`owner/name`); empty disables update checks
+//! - Icon and file version info (`arkeo.rc` template). The icon is generated from SVG by
 //!   `cargo run -p genicon`.
 
 #![expect(
@@ -64,8 +64,8 @@ fn pending_changesets(manifest: &std::path::Path, channel: &str) {
 }
 
 /// DLLs that only the window (graphics, text, accessibility, networking, devices) needs are
-/// loaded on first use instead of at start. A short-lived `arke.exe` that only hands a folder to
-/// the running Arke (Win+E, opening a folder from another program, `--api`) then skips them.
+/// loaded on first use instead of at start. A short-lived `arkeo.exe` that only hands a folder to
+/// the running Arkeo (Win+E, opening a folder from another program, `--api`) then skips them.
 /// A delayed load that fails is an exception that ends the process, so what is here must be
 /// there or never called:
 /// - Core DLLs every Windows has (graphics, text, window manager, common controls, crypto,
@@ -108,9 +108,9 @@ fn delay_load() {
         return;
     }
     for dll in DELAY_LOADED {
-        println!("cargo:rustc-link-arg-bin=arke=/DELAYLOAD:{dll}");
+        println!("cargo:rustc-link-arg-bin=arkeo=/DELAYLOAD:{dll}");
     }
-    println!("cargo:rustc-link-arg-bin=arke=delayimp.lib");
+    println!("cargo:rustc-link-arg-bin=arkeo=delayimp.lib");
 }
 
 /// The checkout's git directory: `.git` itself, or in a linked worktree the folder its `.git` file
@@ -147,25 +147,25 @@ fn common_dir(git: &Path) -> PathBuf {
 }
 
 fn main() {
-    // Arke uses Windows APIs throughout: say so up front instead of failing deep in the build.
+    // Arkeo uses Windows APIs throughout: say so up front instead of failing deep in the build.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         println!(
-            "cargo::error=Arke builds for Windows only for now. See \"Will there be a Linux or \
-             macOS version?\" in the README: https://github.com/Koimsurai/Arke#faq"
+            "cargo::error=Arkeo builds for Windows only for now. See \"Will there be a Linux or \
+             macOS version?\" in the README: https://github.com/AkhdarStudio/Arkeo#faq"
         );
         return;
     }
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
-    let version = env_or("ARKE_VERSION", || {
+    let version = env_or("ARKEO_VERSION", || {
         std::env::var("CARGO_PKG_VERSION").unwrap_or_default()
     });
-    let channel = env_or("ARKE_CHANNEL", || "dev".into());
-    let commit = env_or("ARKE_COMMIT", git_commit);
-    let repo = env_or("ARKE_RELEASES_REPO", String::new);
-    println!("cargo:rustc-env=ARKE_VERSION={version}");
-    println!("cargo:rustc-env=ARKE_CHANNEL={channel}");
-    println!("cargo:rustc-env=ARKE_COMMIT={commit}");
-    println!("cargo:rustc-env=ARKE_RELEASES_REPO={repo}");
+    let channel = env_or("ARKEO_CHANNEL", || "dev".into());
+    let commit = env_or("ARKEO_COMMIT", git_commit);
+    let repo = env_or("ARKEO_RELEASES_REPO", String::new);
+    println!("cargo:rustc-env=ARKEO_VERSION={version}");
+    println!("cargo:rustc-env=ARKEO_CHANNEL={channel}");
+    println!("cargo:rustc-env=ARKEO_COMMIT={commit}");
+    println!("cargo:rustc-env=ARKEO_RELEASES_REPO={repo}");
     // Rerun on a new commit so dev builds don't show a stale hash. A path that doesn't exist would
     // rerun the script on every build, so outside a checkout nothing is watched.
     if let Some(git) = git_dir(&manifest.join("../..")) {
@@ -190,8 +190,8 @@ fn main() {
     pending_changesets(&manifest, &channel);
     delay_load();
 
-    println!("cargo:rerun-if-changed=arke.rc");
-    println!("cargo:rerun-if-changed=assets/brand/arke.ico");
+    println!("cargo:rerun-if-changed=arkeo.rc");
+    println!("cargo:rerun-if-changed=assets/brand/arkeo.ico");
     // `rust_i18n::i18n!` reads the translations at compile time.
     println!("cargo:rerun-if-changed=locales");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
@@ -212,16 +212,16 @@ fn main() {
         .map(u32::to_string)
         .collect::<Vec<_>>()
         .join(",");
-    let icon = manifest.join("assets/brand/arke.ico");
-    let template = std::fs::read_to_string(manifest.join("arke.rc"))
-        .unwrap_or_else(|err| panic!("cannot read arke.rc: {err}"));
+    let icon = manifest.join("assets/brand/arkeo.ico");
+    let template = std::fs::read_to_string(manifest.join("arkeo.rc"))
+        .unwrap_or_else(|err| panic!("cannot read arkeo.rc: {err}"));
     let rc = template
         .replace("@ICON@", &icon.display().to_string().replace('\\', "/"))
         .replace("@FILEVERSION@", &file_version)
         .replace("@VERSION@", &version);
-    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap_or_default()).join("arke.rc");
+    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap_or_default()).join("arkeo.rc");
     std::fs::write(&out, rc).unwrap_or_else(|err| panic!("cannot write {}: {err}", out.display()));
     embed_resource::compile(&out, embed_resource::NONE)
         .manifest_optional()
-        .unwrap_or_else(|err| panic!("cannot compile Windows resource arke.rc: {err}"));
+        .unwrap_or_else(|err| panic!("cannot compile Windows resource arkeo.rc: {err}"));
 }

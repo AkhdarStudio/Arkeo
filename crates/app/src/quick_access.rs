@@ -1,8 +1,8 @@
-//! Folders pinned to Quick Access in Windows' File Explorer also become Arke favorites (#45).
+//! Folders pinned to Quick Access in Windows' File Explorer also become Arkeo favorites (#45).
 //!
-//! One way only: Arke reads Explorer's pins and never changes them. A pin that appears in
-//! Windows is added to the favorites once; unpinning in Windows leaves Arke's favorite alone, and
-//! a favorite removed in Arke stays removed while the folder is still pinned in Windows (that is
+//! One way only: Arkeo reads Explorer's pins and never changes them. A pin that appears in
+//! Windows is added to the favorites once; unpinning in Windows leaves Arkeo's favorite alone, and
+//! a favorite removed in Arkeo stays removed while the folder is still pinned in Windows (that is
 //! what `Settings::quick_access_seen` remembers).
 
 use std::collections::HashSet;
@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::path::key;
+use arkeo_core::path::key;
 use gpui::{App, Global};
 
 use crate::settings::{PinPlace, Settings, SettingsStore};
@@ -141,7 +141,7 @@ mod tests {
     }
 
     #[test]
-    fn first_sync_imports_what_arke_lacks() {
+    fn first_sync_imports_what_arkeo_lacks() {
         let mut st = Settings::default();
         assert!(sync(&mut st, &[p("a"), p("b")], &places()));
         let tiles = st.tiles(&places());
@@ -178,7 +178,7 @@ mod tests {
     }
 
     #[test]
-    fn a_favorite_removed_in_arke_stays_removed() {
+    fn a_favorite_removed_in_arkeo_stays_removed() {
         let mut st = Settings::default();
         sync(&mut st, &[p("a")], &places());
         st.unpin(&p("a"), &places());

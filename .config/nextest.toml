@@ -19,7 +19,7 @@ slow-timeout = { period = "10s", terminate-after = 3 }
 heavy = { max-threads = 2 }
 
 [[profile.default.overrides]]
-filter = 'package(arke-core) & test(overflowing_watch_asks_for_a_rescan_and_keeps_watching)'
+filter = 'package(arkeo-core) & test(overflowing_watch_asks_for_a_rescan_and_keeps_watching)'
 test-group = 'heavy'
 slow-timeout = { period = "30s", terminate-after = 4 }
 

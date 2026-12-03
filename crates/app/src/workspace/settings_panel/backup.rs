@@ -1,8 +1,8 @@
 //! Settings > About > Backup: export settings to `.json` for another machine, or import a backup.
 //!
-//! - Exports go to Downloads under a unique name and can be revealed in Arke afterwards.
+//! - Exports go to Downloads under a unique name and can be revealed in Arkeo afterwards.
 //! - Import with Browse (the Windows "Open" dialog, run in its own process so its shell
-//!   extensions never load into Arke, see `platform/src/windows/picker.rs`), by pasting a path and pressing
+//!   extensions never load into Arkeo, see `platform/src/windows/picker.rs`), by pasting a path and pressing
 //!   Enter, or via the `.json` context menu entry. The previous settings are kept so the import
 //!   can be undone.
 //! - No save dialog: exports go to Downloads under a unique name.
@@ -73,7 +73,7 @@ impl Workspace {
                     None => t!("backup.file_stem").into_owned(),
                 };
                 let name =
-                    arke_core::path::unique_file_name(&stem, "json", |n| folder.join(n).exists());
+                    arkeo_core::path::unique_file_name(&stem, "json", |n| folder.join(n).exists());
                 let path = folder.join(name);
                 std::fs::write(&path, bytes).map_err(|source| BackupError::Write {
                     path: path.clone(),
@@ -108,7 +108,7 @@ impl Workspace {
         }
     }
 
-    /// Context menu "Import Arke settings" on a `.json`: opens Settings > About and imports it.
+    /// Context menu "Import Arkeo settings" on a `.json`: opens Settings > About and imports it.
     pub(in crate::workspace) fn import_settings_from_menu(
         &mut self,
         path: PathBuf,
@@ -128,7 +128,7 @@ impl Workspace {
     }
 }
 
-/// Imports from `path` on a background thread after checking it is an Arke settings file.
+/// Imports from `path` on a background thread after checking it is an Arkeo settings file.
 /// On success applies it and keeps the previous settings; `panel` notes how it went.
 pub(super) fn import_settings(
     path: PathBuf,

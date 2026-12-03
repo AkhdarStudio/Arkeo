@@ -7,7 +7,7 @@
 //! - The size is remembered per folder together with the view (`folder_views.rs`). The four named
 //!   sizes are stored by name, as before sizes became continuous, so older builds still read them.
 //! - Thumbnails are decoded at a size matching the tile and the display scale
-//!   ([`arke_core::thumbs::source_size`]), so they stay sharp on high DPI without decoding more
+//!   ([`arkeo_core::thumbs::source_size`]), so they stay sharp on high DPI without decoding more
 //!   pixels than shown.
 
 use std::borrow::Cow;
@@ -391,7 +391,7 @@ impl Explorer {
 
     /// Decode size for grid thumbnails at the current icon size and display scale.
     pub(crate) fn thumbnail_px(&self) -> u32 {
-        arke_core::thumbs::source_size(f32::from(self.tile().image), self.measured.ui_scale)
+        arkeo_core::thumbs::source_size(f32::from(self.tile().image), self.measured.ui_scale)
     }
 
     /// Physical size of an icon drawn `logical` pixels wide on this view's display, for icons

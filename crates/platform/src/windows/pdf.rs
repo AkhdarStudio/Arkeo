@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use arke_core::thumbs::Thumbnail;
+use arkeo_core::thumbs::Thumbnail;
 use windows::Data::Pdf::{PdfDocument, PdfPageRenderOptions};
 use windows::Storage::StorageFile;
 use windows::Storage::Streams::{DataReader, InMemoryRandomAccessStream};

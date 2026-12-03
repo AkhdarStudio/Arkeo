@@ -30,7 +30,7 @@ pub(crate) fn in_recycle_bin(path: &Path) -> bool {
     }
 }
 
-/// Permanently deletes Recycle Bin items (Arke has already asked) with Arke's own walk, not
+/// Permanently deletes Recycle Bin items (Arkeo has already asked) with Arkeo's own walk, not
 /// the copy engine: no Windows dialogs, progress and cancel through `progress`, per-item
 /// failures reported while the rest continues (see [`purge::purge_bin`]). If any
 /// item is outside the Recycle Bin, the whole batch is rejected and nothing is deleted.
@@ -72,7 +72,7 @@ pub(super) fn forget_recycled<'a>(places: impl Iterator<Item = &'a str>) {
         }
         // `\\?\`: a name with a trailing period or space only exists that way, and must not
         // look gone when it is still there.
-        let now = arke_core::path::verbatim(now);
+        let now = arkeo_core::path::verbatim(now);
         // Keep the metadata for items still in the bin (move or delete failed).
         if std::fs::symlink_metadata(&now).is_ok() {
             continue;

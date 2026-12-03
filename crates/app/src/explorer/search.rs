@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::{SearchHit, SearchResults, SearchService, SearchSort};
+use arkeo_core::{SearchHit, SearchResults, SearchService, SearchSort};
 use gpui::{Context, ScrollStrategy, UniformListScrollHandle};
 
 use super::{Explorer, similar};
@@ -177,10 +177,10 @@ impl Explorer {
     /// cursor stays on its hit.
     pub(crate) fn click_search_header(
         &mut self,
-        column: arke_core::SearchColumn,
+        column: arkeo_core::SearchColumn,
         cx: &mut Context<Self>,
     ) {
-        self.search.sort = arke_core::SearchSort::after_click(self.search.sort, column);
+        self.search.sort = arkeo_core::SearchSort::after_click(self.search.sort, column);
         let Some(results) = self.search.results.as_mut() else {
             cx.notify();
             return;
@@ -216,12 +216,12 @@ impl Explorer {
     }
 
     /// Whether the hit (below `root`) was deleted or moved away.
-    fn hit_gone(&self, root: &Path, hit: &arke_core::SearchHit) -> bool {
+    fn hit_gone(&self, root: &Path, hit: &arkeo_core::SearchHit) -> bool {
         let path = root.join(&*hit.rel);
         self.search
             .gone
             .iter()
-            .any(|g| arke_core::path::is_within(&path, g))
+            .any(|g| arkeo_core::path::is_within(&path, g))
     }
 
     /// `results` without hits that were deleted or moved away (see `Search::gone`).
@@ -229,7 +229,7 @@ impl Explorer {
         if self.search.gone.is_empty() {
             return results;
         }
-        let gone = |hit: &arke_core::SearchHit| self.hit_gone(&results.root, hit);
+        let gone = |hit: &arkeo_core::SearchHit| self.hit_gone(&results.root, hit);
         if results.hits.iter().any(|hit| gone(hit)) {
             // The similar ones stay last and counted apart.
             let split = results.hits.len().saturating_sub(results.similar);

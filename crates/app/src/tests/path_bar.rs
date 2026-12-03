@@ -309,7 +309,7 @@ fn path_bar_file_path_opens_file_and_selects_it(cx: &mut TestAppContext) {
         assert_eq!(
             v.history
                 .back_target()
-                .and_then(arke_core::Location::as_folder),
+                .and_then(arkeo_core::Location::as_folder),
             Some(Path::new(r"C:\home"))
         );
     });

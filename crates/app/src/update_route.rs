@@ -7,9 +7,9 @@
 //!   mixed port. WinHTTP has no SOCKS, so a SOCKS address is refused with that said.
 //!
 //! Only checking for and downloading updates use it; remote places, the API and everything else
-//! connect as before. Arke ships no route of its own and never picks one (`arke-network-principles`):
+//! connect as before. Arkeo ships no route of its own and never picks one (`arkeo-network-principles`):
 //! it's empty until the user types one. Nothing is trusted because of the route: downloads and
-//! notes are installed or shown only with Arke's signature (`update_sig.rs`).
+//! notes are installed or shown only with Arkeo's signature (`update_sig.rs`).
 //!
 //! The route goes first; when it fails, the same request goes to GitHub directly, and Settings
 //! says so ([`last`]), never silently.

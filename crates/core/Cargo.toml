@@ -1,6 +1,6 @@
 [package]
-name = "arke-core"
-description = "Platform-independent directory model, sorting, filtering and indexing for Arke"
+name = "arkeo-core"
+description = "Platform-independent directory model, sorting, filtering and indexing for Arkeo"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-arke-formats.workspace = true
+arkeo-formats.workspace = true
 log.workspace = true
 jiff.workspace = true
 percent-encoding.workspace = true
@@ -59,7 +59,7 @@ features = ["Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_UI_Sh
 [dev-dependencies]
 tempfile.workspace = true
 # The EXIF and Office fixtures, for thumbnail and content search tests
-arke-formats = { workspace = true, features = ["test-support"] }
+arkeo-formats = { workspace = true, features = ["test-support"] }
 # Tests build their own 7z fixtures (with CJK names) instead of shipping binaries
 sevenz-rust2 = { workspace = true, features = ["compress"] }
 
@@ -68,4 +68,4 @@ workspace = true
 
 [features]
 # Exposes FakeFs (and the Office fixtures) for the app's GPUI tests
-test-support = ["arke-formats/test-support"]
+test-support = ["arkeo-formats/test-support"]

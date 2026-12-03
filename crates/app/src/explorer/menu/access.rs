@@ -195,7 +195,7 @@ pub(super) const fn button_key(access: Option<Access>, cues: Cues) -> Option<cha
     }
 }
 
-/// Access keys in Arke's own menus (#422).
+/// Access keys in Arkeo's own menus (#422).
 #[cfg(test)]
 mod access_tests {
     use super::super::{MenuItem, action, decorate, item};

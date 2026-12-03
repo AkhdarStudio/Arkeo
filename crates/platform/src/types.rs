@@ -1,4 +1,4 @@
-//! The plain data the platform layer and the rest of Arke hand each other: file operations and
+//! The plain data the platform layer and the rest of Arkeo hand each other: file operations and
 //! their progress, undo records, Recycle Bin items, the system's context menu, failures and
 //! system errors. No behavior of its own beyond small helpers; the user-facing text for these
 //! (failure reports, error messages) is the app's (`shell.rs`).
@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use arke_core::failure::FailReason;
+use arkeo_core::failure::FailReason;
 
 /// The window a dialog or an operation belongs to, so the system can parent its dialogs to it and
 /// keep them in front: on Windows, its HWND. Shared code only gets one (`shell::window_ref` in the app) and
@@ -131,7 +131,7 @@ impl ItemFailure {
             .rfind(" (os error")
             .map_or(text.as_str(), |at| text[..at].trim_end())
             .to_owned();
-        Self::new(path, arke_core::failure::from_io(error), detail)
+        Self::new(path, arkeo_core::failure::from_io(error), detail)
     }
 
     /// File name shown in messages (the whole path when it has none, e.g. a drive).
@@ -184,7 +184,7 @@ pub enum ShellMenuEntry {
         default: bool,
         /// Its icon, if it has one.
         #[serde(with = "icon_wire")]
-        icon: Option<arke_core::thumbs::Thumbnail>,
+        icon: Option<arkeo_core::thumbs::Thumbnail>,
     },
     /// A submenu.
     Submenu {
@@ -197,7 +197,7 @@ pub enum ShellMenuEntry {
         enabled: bool,
         /// Its icon, if it has one.
         #[serde(with = "icon_wire")]
-        icon: Option<arke_core::thumbs::Thumbnail>,
+        icon: Option<arkeo_core::thumbs::Thumbnail>,
         /// Its items.
         children: Vec<Self>,
         /// Set when it was still empty: its extension may fill it only when it is opened, and
@@ -231,7 +231,7 @@ pub fn tidy_separators(entries: Vec<ShellMenuEntry>) -> Vec<ShellMenuEntry> {
 
 /// Cross-process wire format for menu icons: (width, height, RGBA as hex).
 mod icon_wire {
-    use arke_core::thumbs::Thumbnail;
+    use arkeo_core::thumbs::Thumbnail;
     use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 
     #[expect(
@@ -243,7 +243,7 @@ mod icon_wire {
         s: S,
     ) -> Result<S::Ok, S::Error> {
         icon.as_ref()
-            .map(|t| (t.width, t.height, arke_core::format::hex(&t.rgba)))
+            .map(|t| (t.width, t.height, arkeo_core::format::hex(&t.rgba)))
             .serialize(s)
     }
 
@@ -253,7 +253,7 @@ mod icon_wire {
         let Some((width, height, hex)) = Option::<(u32, u32, String)>::deserialize(d)? else {
             return Ok(None);
         };
-        let rgba = arke_core::format::from_hex(&hex)
+        let rgba = arkeo_core::format::from_hex(&hex)
             .filter(|v| v.len() as u64 == u64::from(width) * u64::from(height) * 4)
             .ok_or_else(|| D::Error::custom("bad icon"))?;
         Ok(Some(Thumbnail {
@@ -283,7 +283,7 @@ pub enum FileOp {
         dest: PathBuf,
     },
     /// `recycle` moves to the Recycle Bin; false deletes permanently. Permanent deletes do not prompt
-    /// again, so the caller must confirm first (Arke's own dialog).
+    /// again, so the caller must confirm first (Arkeo's own dialog).
     Delete {
         /// The items deleted.
         paths: Vec<PathBuf>,
@@ -503,11 +503,11 @@ impl Seen {
     }
 }
 
-/// A file operation whose name conflicts Arke has settled with the user before it runs, so the
+/// A file operation whose name conflicts Arkeo has settled with the user before it runs, so the
 /// copy engine never asks about one. For a copy or move, `items` says where every item lands;
 /// skipped items are left out. Before each item the engine is about to write, the progress sink
 /// refuses a target that is taken by anything but what the user chose to replace (`replaced`), so
-/// a name taken after Arke looked is reported, never written over.
+/// a name taken after Arkeo looked is reported, never written over.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SettledOp {
     /// The operation as asked, without the top-level items the user skipped.
@@ -548,13 +548,13 @@ impl SettledOp {
             return Self::plain(op);
         };
         let is_copy = matches!(op, FileOp::Copy { .. });
-        let home = arke_core::path::key(dest);
+        let home = arkeo_core::path::key(dest);
         let items = sources
             .iter()
             .filter_map(|source| {
                 let own = source
                     .parent()
-                    .is_some_and(|p| arke_core::path::key(p) == home);
+                    .is_some_and(|p| arkeo_core::path::key(p) == home);
                 let landing = match (own, is_copy) {
                     (false, _) => Landing::Free,
                     (true, true) => Landing::Duplicate,
@@ -619,7 +619,7 @@ impl SettledOp {
         target: &Path,
         found: Option<&Found>,
     ) -> bool {
-        use arke_core::path::key as path_key;
+        use arkeo_core::path::key as path_key;
         let Some(found) = found else {
             return true;
         };
@@ -657,7 +657,7 @@ pub struct RecycledItem {
     pub is_dir: bool,
 }
 
-/// File operation progress. Arke draws its own progress instead of the Windows progress window.
+/// File operation progress. Arkeo draws its own progress instead of the Windows progress window.
 /// Written by the background thread, read by the UI thread.
 #[derive(Default)]
 pub struct OpProgress {
@@ -692,7 +692,7 @@ pub struct OpProgress {
     pub refused: std::sync::atomic::AtomicBool,
 }
 
-/// Parameters for connecting to a share, collected by Arke's dialog.
+/// Parameters for connecting to a share, collected by Arkeo's dialog.
 #[derive(Clone, PartialEq, Eq)]
 pub struct NetConnect {
     /// `\\server\share`
@@ -804,7 +804,7 @@ pub struct PdfRender {
     /// Pages in the document.
     pub pages: u32,
     /// The page.
-    pub image: arke_core::thumbs::Thumbnail,
+    pub image: arkeo_core::thumbs::Thumbnail,
 }
 
 /// What the app's `Shell::cloud_scan` found for a folder.
@@ -944,7 +944,7 @@ mod tests {
         assert!(SettledOp::may_write(&replaced, Some(source), target, None));
         assert!(
             !SettledOp::may_write(&replaced, Some(source), target, Some(&file(10, then))),
-            "taken after Arke looked"
+            "taken after Arkeo looked"
         );
         assert!(!SettledOp::may_write(
             &[],

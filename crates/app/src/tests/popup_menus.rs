@@ -511,7 +511,7 @@ fn the_path_bar_folder_menu_opens_under_the_bar_or_above_it(cx: &mut TestAppCont
 /// the keys, its keyboard row shows at once.
 #[gpui::test]
 fn a_filter_menu_opened_with_the_mouse_lights_no_row(cx: &mut TestAppContext) {
-    use arke_core::index_query::Facet;
+    use arkeo_core::index_query::Facet;
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\k", vec![file("a.jpg", 1)]);
     let (view, cx) = setup(cx, fs, Arc::default(), r"C:\k");
@@ -606,7 +606,7 @@ fn the_path_bar_folder_menu_closes_when_its_chevron_is_pressed_again(cx: &mut Te
 /// on is in bold and the keys start there; Enter opens the row, Home opens the Home page.
 #[gpui::test]
 fn the_path_bar_lists_the_drives_before_the_first_segment(cx: &mut TestAppContext) {
-    use arke_core::format::format_size;
+    use arkeo_core::format::format_size;
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\a", vec![file("x.txt", 1)]);
     fs.insert_dir(r"D:\e", vec![file("y.txt", 1)]);

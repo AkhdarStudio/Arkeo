@@ -1,5 +1,5 @@
 //! What's new page, like Home and the Recycle Bin a page owned by one tab. It opens by itself
-//! the first time Arke runs after an update (`whats_new.rs` decides when), from Settings › About,
+//! the first time Arkeo runs after an update (`whats_new.rs` decides when), from Settings › About,
 //! and for an update that isn't installed yet (from its notice, the Updates card or the tray).
 
 use std::collections::BTreeSet;
@@ -23,7 +23,7 @@ use crate::whats_new::{self, Block, Release, Startup};
 /// Why the page is open, which decides its heading.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Mode {
-    /// Arke was just updated from `seen` (`None`: an older version that didn't record it).
+    /// Arkeo was just updated from `seen` (`None`: an older version that didn't record it).
     Updated { seen: Option<String> },
     /// Opened by hand: this version and the ones before.
     Browse,
@@ -521,7 +521,7 @@ impl Render for WhatsNewPage {
     }
 }
 
-/// The page's last line: if Arke is useful, a star on GitHub helps other people find it. Small
+/// The page's last line: if Arkeo is useful, a star on GitHub helps other people find it. Small
 /// and muted, since the page opens after every update; "GitHub" is drawn as a link and the whole
 /// line opens the repository. Nothing is recorded and nothing depends on it.
 fn star_line() -> AnyElement {

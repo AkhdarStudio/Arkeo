@@ -483,7 +483,7 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-/// Design files show the thumbnail they carry (#365), read by Arke itself: Photoshop's from its
+/// Design files show the thumbnail they carry (#365), read by Arkeo itself: Photoshop's from its
 /// image resources, Illustrator's from its XMP. One without a thumbnail falls back to its type's
 /// icon from then on. Windows is never asked for their thumbnails.
 #[gpui::test]
@@ -680,7 +680,7 @@ fn customized_folders_show_their_own_icon(cx: &mut TestAppContext) {
     }
     // Read off the UI thread, as everything that reads the disk.
     let ini = std::thread::spawn(move || {
-        arke_core::Fs::read(&*fs, Path::new(r"C:\art274\Covers\desktop.ini"), 1024).unwrap()
+        arkeo_core::Fs::read(&*fs, Path::new(r"C:\art274\Covers\desktop.ini"), 1024).unwrap()
     })
     .join()
     .unwrap();

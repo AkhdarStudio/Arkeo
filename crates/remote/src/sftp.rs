@@ -1,13 +1,13 @@
 //! SFTP over SSH (russh). Connects with a timeout at every step, checks the host key against
-//! Arke's known_hosts, and signs in with a key file, a password or a running SSH agent
+//! Arkeo's known_hosts, and signs in with a key file, a password or a running SSH agent
 //! (Windows OpenSSH agent or Pageant).
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use arke_core::remote::RemoteUrl;
-use arke_core::{Entry, EntryKind};
+use arkeo_core::remote::RemoteUrl;
+use arkeo_core::{Entry, EntryKind};
 use parking_lot::Mutex;
 use russh::client::{self, Handle};
 use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKey, PublicKeyOrCertificate};

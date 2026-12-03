@@ -156,7 +156,7 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
                 st.swipe_nav = !st.swipe_nav;
             }),
         ),
-        // One card: the Recycle Bin, and under it copies, both done by Arke on local drives.
+        // One card: the Recycle Bin, and under it copies, both done by Arkeo on local drives.
         div()
             .flex()
             .flex_col()
@@ -210,7 +210,7 @@ fn thumbnail_controls(
     else {
         return toggle;
     };
-    let size = arke_core::format::format_size_base(bytes, s.decimal_sizes);
+    let size = arkeo_core::format::format_size_base(bytes, s.decimal_sizes);
     div()
         .flex()
         .items_center()

@@ -1,11 +1,11 @@
-//! The real per-user registry behind `arke_core::folder_handler::Registry`.
+//! The real per-user registry behind `arkeo_core::folder_handler::Registry`.
 //!
 //! Only `HKEY_CURRENT_USER` is ever opened, and every call is refused for keys outside
 //! `Software\Classes` (the registration logic checks too; this is the second lock). Nothing here
-//! runs unless the user turned on "Open folders in Arke" or ran `arke --restore-explorer`.
+//! runs unless the user turned on "Open folders in Arkeo" or ran `arkeo --restore-explorer`.
 
-use arke_core::folder_handler::{CLASSES, Error, RegValue, Registry};
-use arke_core::wide;
+use arkeo_core::folder_handler::{CLASSES, Error, RegValue, Registry};
+use arkeo_core::wide;
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS};
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_OPEN_CREATE_OPTIONS, REG_VALUE_TYPE,

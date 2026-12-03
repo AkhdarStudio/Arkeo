@@ -2,7 +2,7 @@
 //!
 //! `windows/dll.rs` turns a feature off when its DLL is missing, and its tests check that the gated
 //! code never loads the DLL. That only means something when the DLL is delay-loaded, as it is in
-//! `arke.exe` (`crates/app/build.rs`, whose list this is part of). Link arguments apply to the
+//! `arkeo.exe` (`crates/app/build.rs`, whose list this is part of). Link arguments apply to the
 //! package that sets them, so the app's don't reach this crate's tests; nothing else of this crate
 //! is linked here.
 

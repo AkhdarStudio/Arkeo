@@ -1,5 +1,5 @@
 //! Where the commands of the system's context menu come from, one source at a time (#129,
-//! #278): what Arke remembers of a pinned command and hands back to the platform to run it.
+//! #278): what Arkeo remembers of a pinned command and hands back to the platform to run it.
 //! The fields are Windows' (a registry key, a COM class); finding the sources that apply to
 //! an item is the platform's (`platform::context_menu::handlers`).
 
@@ -100,7 +100,7 @@ pub fn item_kind_known(first: Option<&(PathBuf, bool)>, background: bool) -> Opt
         return Some(r"Directory\Background".to_string());
     }
     let (path, folder) = first?;
-    if arke_core::remote::is_remote(path) {
+    if arkeo_core::remote::is_remote(path) {
         return None;
     }
     Some(if path.parent().is_none() {

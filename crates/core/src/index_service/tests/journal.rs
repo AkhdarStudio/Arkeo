@@ -23,7 +23,7 @@ fn journal_catches_up_on_changes_made_while_closed() {
         wait("journal caught up", || svc.status().live);
         assert_eq!(fs.watcher_count(Path::new(r"C:\")), 0, "journal, no watch");
     }
-    // While Arke is closed: add one, delete one, move a folder in.
+    // While Arkeo is closed: add one, delete one, move a folder in.
     fs.add_file(me, "new-report.md", 1);
     journal.push(me.join("new-report.md"), false);
     fs.remove(me, "report.docx");

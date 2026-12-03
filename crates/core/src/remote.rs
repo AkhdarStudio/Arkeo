@@ -1,9 +1,9 @@
 //! Remote locations (SFTP, WebDAV, phones and other portable devices over MTP) as paths.
 //!
-//! A remote folder travels through Arke as an ordinary `PathBuf` holding its URL, like
+//! A remote folder travels through Arkeo as an ordinary `PathBuf` holding its URL, like
 //! `sftp://alice@nas:2222/home/alice`, `https://dav.example.com/files` or
 //! `mtp://pixel-7-3fa2c1/Internal shared storage/DCIM` (a phone: the host is the device's key,
-//! see `arke-remote`'s `mtp.rs`). History, tabs, the
+//! see `arkeo-remote`'s `mtp.rs`). History, tabs, the
 //! sidebar and the directory service then work unchanged; only the few places that take paths
 //! apart (path bar input, parent, breadcrumbs) ask this module first.
 //!

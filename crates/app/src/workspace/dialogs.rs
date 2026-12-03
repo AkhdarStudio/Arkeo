@@ -1,4 +1,4 @@
-//! The dialogs the window opens over its tabs: Arke's own network sign-in and connect dialog, and
+//! The dialogs the window opens over its tabs: Arkeo's own network sign-in and connect dialog, and
 //! the password of an archive being extracted (#346), asked for one archive after another when
 //! several want one (#407).
 
@@ -72,7 +72,7 @@ struct NetDialogSlot {
 }
 
 impl Workspace {
-    /// Opens Arke's network login/connect dialog.
+    /// Opens Arkeo's network login/connect dialog.
     pub(crate) fn open_net_dialog(
         &mut self,
         kind: NetDialogKind,
@@ -190,7 +190,7 @@ impl Workspace {
                 self.reload_all_places(cx);
                 if let Some((view, path)) = slot.after {
                     view.update(cx, |v, cx| {
-                        v.navigate(path, arke_core::NavKind::New, cx);
+                        v.navigate(path, arkeo_core::NavKind::New, cx);
                     });
                 }
             }
@@ -222,7 +222,7 @@ impl Workspace {
                     Some((view, path)) => (view, reopen_path_after_sign_in(path, &place.url)),
                     None => (self.active_view().clone(), url),
                 };
-                view.update(cx, |v, cx| v.navigate(path, arke_core::NavKind::New, cx));
+                view.update(cx, |v, cx| v.navigate(path, arkeo_core::NavKind::New, cx));
             }
         }
         cx.notify();

@@ -18,10 +18,10 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, SystemTime};
 
-use arke_core::failure::FailReason;
-use arke_core::remote::RemoteUrl;
-use arke_core::{Entry, EntryKind};
-use arke_remote::{RemoteError, Remotes, TransferSink};
+use arkeo_core::failure::FailReason;
+use arkeo_core::remote::RemoteUrl;
+use arkeo_core::{Entry, EntryKind};
+use arkeo_remote::{RemoteError, Remotes, TransferSink};
 use parking_lot::Mutex;
 
 use crate::shell::WindowRef;
@@ -70,9 +70,9 @@ pub(crate) fn free_name(name: &str, is_dir: bool, taken: &HashSet<String>) -> St
     let exists = |n: &str| taken.contains(n);
     match name.rsplit_once('.') {
         Some((stem, ext)) if !is_dir && !stem.is_empty() => {
-            arke_core::path::unique_file_name(stem, ext, exists)
+            arkeo_core::path::unique_file_name(stem, ext, exists)
         }
-        _ => arke_core::path::unique_name(name, exists),
+        _ => arkeo_core::path::unique_name(name, exists),
     }
 }
 
@@ -145,7 +145,7 @@ fn download_tree(
                 if child.kind == EntryKind::File {
                     sink.add_total(child.size);
                 }
-                let name = arke_remote::hub::local_name(&child.name);
+                let name = arkeo_remote::hub::local_name(&child.name);
                 download_tree(
                     remotes,
                     &url.join(&child.name),
@@ -281,7 +281,7 @@ pub(crate) fn list_virtual(remotes: &Remotes, sources: &[PathBuf]) -> Result<Lis
         let url = remote(source).ok_or(RemoteError::NotFound)?;
         let entry = remotes.stat(&url)?;
         let name = free_name(
-            &arke_remote::hub::local_name(&entry.name),
+            &arkeo_remote::hub::local_name(&entry.name),
             entry.is_dir_like(),
             &taken,
         );
@@ -333,7 +333,7 @@ fn list_tree(
             });
             for child in remotes.list(url)? {
                 let name = free_name(
-                    &arke_remote::hub::local_name(&child.name),
+                    &arkeo_remote::hub::local_name(&child.name),
                     child.is_dir_like(),
                     &taken,
                 );
@@ -465,7 +465,7 @@ pub(crate) fn stage_local_copies(
             staged.0 = Some(d.clone());
             d
         };
-        let local = dir.join(arke_remote::hub::local_name(&entry.name));
+        let local = dir.join(arkeo_remote::hub::local_name(&entry.name));
         download_tree(remotes, &url, &entry, &local, &sink)?;
         if progress.bytes.load(Ordering::Relaxed) > max {
             return Err(RemoteError::TooLarge);
@@ -482,7 +482,7 @@ const CACHE_MAX_AGE: Duration = Duration::from_hours(24);
 /// Deletes what earlier runs left in the download cache `dir` (#529): staging folders older
 /// than [`CACHE_MAX_AGE`] (copies made for the clipboard or a drag out), and downloaded copies
 /// (opened files, previews) not used for as long and not open in a program now. Only touches
-/// the folders Arke makes there. Background thread.
+/// the folders Arkeo makes there. Background thread.
 pub(crate) fn prune_cache(dir: &Path, now: SystemTime) {
     let Ok(read) = std::fs::read_dir(dir) else {
         return;
@@ -578,31 +578,31 @@ fn in_use(path: &Path) -> bool {
 /// HTTP that always fails (WinHTTP unavailable, tests).
 struct NoHttp;
 
-impl arke_remote::dav::Transport for NoHttp {
+impl arkeo_remote::dav::Transport for NoHttp {
     fn send(
         &self,
-        _: arke_remote::dav::Request<'_>,
+        _: arkeo_remote::dav::Request<'_>,
         _: &mut dyn std::io::Write,
-        _: arke_remote::dav::Progress<'_>,
+        _: arkeo_remote::dav::Progress<'_>,
     ) -> Result<u16, RemoteError> {
         Err(RemoteError::Server("HTTP is unavailable".into()))
     }
 }
 
-/// The app's remote hub: host keys in `%APPDATA%\Arke\known_hosts`, downloads
-/// under `%TEMP%\Arke\remote`, passwords in Credential Manager. Applies the saved locations' key
+/// The app's remote hub: host keys in `%APPDATA%\Arkeo\known_hosts`, downloads
+/// under `%TEMP%\Arkeo\remote`, passwords in Credential Manager. Applies the saved locations' key
 /// files. Touches no network.
 pub(crate) fn start(
     store: &gpui::Entity<crate::settings::SettingsStore>,
     cx: &gpui::App,
 ) -> Arc<Remotes> {
     let known_hosts = crate::paths::known_hosts_file();
-    let transport: Arc<dyn arke_remote::dav::Transport> =
+    let transport: Arc<dyn arkeo_remote::dav::Transport> =
         match crate::platform::sys::webdav_transport() {
             Some(http) => http,
             None => Arc::new(NoHttp),
         };
-    let remotes = Remotes::new(arke_remote::RemotesConfig {
+    let remotes = Remotes::new(arkeo_remote::RemotesConfig {
         known_hosts,
         cache_dir: crate::paths::remote_cache_dir(),
         secrets: Arc::new(crate::platform::sys::SystemSecrets),
@@ -638,9 +638,9 @@ pub(crate) fn start(
 /// Where [`changed_elsewhere`] sends folders, for the UI ([`start`]).
 static CHANGED: std::sync::OnceLock<flume::Sender<PathBuf>> = std::sync::OnceLock::new();
 
-/// A remote folder changed outside Arke's own operations: a program moved cut items out of it
+/// A remote folder changed outside Arkeo's own operations: a program moved cut items out of it
 /// (#529). Servers send no change notifications, so the panes showing it relist, as after an
-/// operation of Arke's. Any thread.
+/// operation of Arkeo's. Any thread.
 pub(crate) fn changed_elsewhere(folder: PathBuf) {
     if let Some(changed) = CHANGED.get() {
         let _ = changed.send(folder);
@@ -669,25 +669,25 @@ pub(crate) fn revoke_insecure_http(remotes: &Remotes, path: &Path, cx: &mut gpui
 /// A hub for tests: keys in memory, nothing remembered, no HTTP.
 #[cfg(test)]
 pub(crate) fn test_remotes() -> Arc<Remotes> {
-    Remotes::new(arke_remote::RemotesConfig {
+    Remotes::new(arkeo_remote::RemotesConfig {
         known_hosts: None,
-        cache_dir: std::env::temp_dir().join(format!("arke-test-remote-{}", std::process::id())),
-        secrets: Arc::new(arke_remote::creds::NoSecrets),
+        cache_dir: std::env::temp_dir().join(format!("arkeo-test-remote-{}", std::process::id())),
+        secrets: Arc::new(arkeo_remote::creds::NoSecrets),
         transport: Arc::new(NoHttp),
-        portable: Arc::new(arke_remote::mtp::NoDevices),
+        portable: Arc::new(arkeo_remote::mtp::NoDevices),
     })
 }
 
 /// A hub for tests with these phones, its download cache in `cache_dir`.
 #[cfg(test)]
 pub(crate) fn test_remotes_with(
-    portable: Arc<dyn arke_remote::mtp::Portable>,
+    portable: Arc<dyn arkeo_remote::mtp::Portable>,
     cache_dir: PathBuf,
 ) -> Arc<Remotes> {
-    Remotes::new(arke_remote::RemotesConfig {
+    Remotes::new(arkeo_remote::RemotesConfig {
         known_hosts: None,
         cache_dir,
-        secrets: Arc::new(arke_remote::creds::NoSecrets),
+        secrets: Arc::new(arkeo_remote::creds::NoSecrets),
         transport: Arc::new(NoHttp),
         portable,
     })
@@ -701,7 +701,7 @@ pub(crate) struct RemoteShell {
     clip: Mutex<Option<ClipRecord>>,
 }
 
-/// Remote items Arke put on the clipboard: pasted inside Arke, the originals are copied or moved
+/// Remote items Arkeo put on the clipboard: pasted inside Arkeo, the originals are copied or moved
 /// straight from the server (with progress), whatever other programs are given.
 #[derive(Clone)]
 struct ClipRecord {
@@ -893,7 +893,7 @@ impl RemoteShell {
                 .transpose()?;
             let to_server = remote(&item.folder);
             let own = match &entry {
-                Some(e) if to_server.is_none() => arke_remote::hub::local_name(&e.name),
+                Some(e) if to_server.is_none() => arkeo_remote::hub::local_name(&e.name),
                 Some(e) => e.name.to_string(),
                 None => item
                     .source
@@ -907,7 +907,7 @@ impl RemoteShell {
                 Landing::Renamed(name) => name.clone(),
                 Landing::Duplicate => {
                     let taken = names
-                        .entry(arke_core::path::key(&item.folder))
+                        .entry(arkeo_core::path::key(&item.folder))
                         .or_insert_with(|| self.names_in(&item.folder));
                     let name = free_name(&own, is_dir, taken);
                     taken.insert(name.to_lowercase());
@@ -952,7 +952,7 @@ impl RemoteShell {
                     // through a local staging folder.
                     let stage = stage_dir(remotes)?;
                     let cleanup = StageGuard(Some(stage.clone()));
-                    let local = stage.join(arke_remote::hub::local_name(&entry.name));
+                    let local = stage.join(arkeo_remote::hub::local_name(&entry.name));
                     let result = download_tree(remotes, &from, &entry, &local, &sink)
                         .and_then(|()| upload_tree(remotes, &local, &url, &sink));
                     drop(cleanup);
@@ -1035,7 +1035,7 @@ impl Shell for RemoteShell {
     fn disk_spaces(&self, roots: &[PathBuf]) -> Vec<(PathBuf, (u64, u64))> {
         self.inner.disk_spaces(roots)
     }
-    fn open(&self, path: &Path, sort: Option<arke_core::SortSpec>) -> Result<(), ShellError> {
+    fn open(&self, path: &Path, sort: Option<arkeo_core::SortSpec>) -> Result<(), ShellError> {
         match remote(path) {
             // A downloaded copy has no folder to step through.
             Some(url) => {
@@ -1136,7 +1136,7 @@ impl Shell for RemoteShell {
     }
     fn drag_image(
         &self,
-        base: Option<arke_core::thumbs::Thumbnail>,
+        base: Option<arkeo_core::thumbs::Thumbnail>,
         request: &DragImageRequest,
     ) -> Option<DragImage> {
         if remote(&request.path).is_some() {
@@ -1185,7 +1185,7 @@ impl Shell for RemoteShell {
             return self.inner.set_clipboard_files(files);
         }
         // Other programs get virtual files, read from the server as they paste, or else local
-        // copies; inside Arke, a paste transfers the originals.
+        // copies; inside Arkeo, a paste transfers the originals.
         let seq = match self.set_virtual(files)? {
             Some(seq) => seq,
             None => self.set_staged(files)?,
@@ -1238,20 +1238,20 @@ impl Shell for RemoteShell {
     fn has_recycle_bin(&self, path: &Path) -> bool {
         remote(path).is_none() && self.inner.has_recycle_bin(path)
     }
-    fn file_icon(&self, path: &Path, size: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn file_icon(&self, path: &Path, size: u32) -> Option<arkeo_core::thumbs::Thumbnail> {
         if remote(path).is_some() {
             return None;
         }
         self.inner.file_icon(path, size)
     }
-    fn type_icon(&self, ext: &str, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn type_icon(&self, ext: &str, px: u32) -> Option<arkeo_core::thumbs::Thumbnail> {
         self.inner.type_icon(ext, px)
     }
     fn video_thumbnail(
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+    ) -> Result<Option<arkeo_core::thumbs::Thumbnail>, ShellError> {
         if remote(path).is_some() {
             return Ok(None);
         }
@@ -1260,7 +1260,7 @@ impl Shell for RemoteShell {
     fn media_details(
         &self,
         path: &Path,
-    ) -> Result<Option<arke_core::media_info::MediaDetails>, ShellError> {
+    ) -> Result<Option<arkeo_core::media_info::MediaDetails>, ShellError> {
         if remote(path).is_some() {
             return Ok(None);
         }
@@ -1277,7 +1277,7 @@ impl Shell for RemoteShell {
         path: &Path,
         index: i32,
         px: u32,
-    ) -> Option<arke_core::thumbs::Thumbnail> {
+    ) -> Option<arkeo_core::thumbs::Thumbnail> {
         if remote(path).is_some() {
             return None;
         }
@@ -1517,7 +1517,7 @@ impl Shell for RemoteShell {
     fn solid_state(&self, path: &Path) -> bool {
         remote(path).is_none() && self.inner.solid_state(path)
     }
-    fn net_probe(&self) -> Option<Arc<dyn arke_core::net::NetProbe>> {
+    fn net_probe(&self) -> Option<Arc<dyn arkeo_core::net::NetProbe>> {
         self.inner.net_probe()
     }
     fn net_connect(&self, request: &NetConnect) -> Result<(), ShellError> {
@@ -1565,7 +1565,7 @@ impl Shell for RemoteShell {
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+    ) -> Result<Option<arkeo_core::thumbs::Thumbnail>, ShellError> {
         if remote(path).is_some() {
             return Ok(None);
         }
@@ -1606,7 +1606,7 @@ impl Shell for RemoteShell {
 /// The phones connected now, as last read ([`refresh_phones`]). Reading them takes WPD a moment
 /// (the first time, while it starts), so the sidebar never waits for it: it takes this list and
 /// is reloaded once a new one is in.
-static PHONES: parking_lot::Mutex<Vec<arke_remote::mtp::Device>> =
+static PHONES: parking_lot::Mutex<Vec<arkeo_remote::mtp::Device>> =
     parking_lot::Mutex::new(Vec::new());
 
 /// The phones in [`PHONES`] as places under This PC (#292).
@@ -1656,7 +1656,7 @@ pub(crate) fn refresh_phones(remotes: Arc<Remotes>, cx: &mut gpui::App) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_remote::testing_mtp::{FakeDevices, Node};
+    use arkeo_remote::testing_mtp::{FakeDevices, Node};
 
     const DAY: Duration = Duration::from_hours(24);
 
@@ -1678,11 +1678,11 @@ mod tests {
             )]),
         );
         let cache = tempfile::Builder::new()
-            .prefix("arke-stage-test-")
+            .prefix("arkeo-stage-test-")
             .tempdir()
             .unwrap();
         let remotes = test_remotes_with(
-            Arc::clone(&devices) as Arc<dyn arke_remote::mtp::Portable>,
+            Arc::clone(&devices) as Arc<dyn arkeo_remote::mtp::Portable>,
             cache.path().to_path_buf(),
         );
         (devices, remotes, cache)
@@ -1784,11 +1784,11 @@ mod tests {
     }
 
     /// At start, old staging folders and old downloads go; recent ones, a download open in a
-    /// program and folders Arke doesn't make stay (#529).
+    /// program and folders Arkeo doesn't make stay (#529).
     #[test]
     fn old_copies_are_pruned_and_recent_or_open_ones_kept() {
         let dir = tempfile::Builder::new()
-            .prefix("arke-prune-test-")
+            .prefix("arkeo-prune-test-")
             .tempdir()
             .unwrap();
         let root = dir.path();
@@ -1828,7 +1828,10 @@ mod tests {
         assert!(!old.exists(), "an old download goes");
         assert!(open.exists(), "a download open in a program stays");
         assert!(fresh.exists());
-        assert!(foreign.exists(), "folders Arke doesn't make are left alone");
+        assert!(
+            foreign.exists(),
+            "folders Arkeo doesn't make are left alone"
+        );
 
         drop(held);
         prune_cache(root, now + 2 * DAY);
@@ -1853,7 +1856,7 @@ mod tests {
     /// A connected phone shows under This PC, opening its `mtp://` location (#292).
     #[test]
     fn phones_are_places_under_this_pc() {
-        *PHONES.lock() = vec![arke_remote::mtp::Device {
+        *PHONES.lock() = vec![arkeo_remote::mtp::Device {
             key: "pixel-7-3fa2c1".into(),
             name: "Pixel 7".into(),
         }];
@@ -1862,7 +1865,7 @@ mod tests {
         assert_eq!(places[0].label, "Pixel 7");
         assert_eq!(places[0].path, PathBuf::from("mtp://pixel-7-3fa2c1"));
         assert_eq!(places[0].kind, crate::shell::PlaceKind::Phone);
-        assert!(arke_core::remote::is_remote(&places[0].path));
+        assert!(arkeo_core::remote::is_remote(&places[0].path));
         PHONES.lock().clear();
         assert!(phone_places().is_empty());
     }

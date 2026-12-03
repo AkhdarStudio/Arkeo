@@ -1,10 +1,10 @@
-//! Markdown preview layout: lays out the block tree from `arke_core::markdown` (parsed off the UI
+//! Markdown preview layout: lays out the block tree from `arkeo_core::markdown` (parsed off the UI
 //! thread) the way GitHub shows a README: styled inline text, headings with rules, nested and task
 //! lists, quotes, tables and highlighted code. Links open with Ctrl+click.
 
 use std::cell::Cell;
 
-use arke_core::markdown::{Align, Block, Doc, Inline, Item, Style};
+use arkeo_core::markdown::{Align, Block, Doc, Inline, Item, Style};
 use gpui::{
     AnyElement, App, FontStyle, FontWeight, InteractiveText, SharedString, StrikethroughStyle,
     StyledText, TextRun, UnderlineStyle, div, prelude::*, px, svg,
@@ -176,7 +176,7 @@ impl Layout {
         &self,
         lang: &str,
         text: &str,
-        marks: &[(std::ops::Range<usize>, arke_core::highlight::Token)],
+        marks: &[(std::ops::Range<usize>, arkeo_core::highlight::Token)],
     ) -> AnyElement {
         let highlights = marks.iter().map(|(range, token)| {
             (
@@ -342,7 +342,7 @@ fn text_run(len: usize, style: Style, weight: FontWeight, tone: Tone) -> TextRun
     }
 }
 
-/// `[x]` / `[ ]` drawn like Arke's check boxes (`components::Checkbox`'s box: 16 px, the strong
+/// `[x]` / `[ ]` drawn like Arkeo's check boxes (`components::Checkbox`'s box: 16 px, the strong
 /// line's edge).
 fn task_box(done: bool) -> AnyElement {
     div()

@@ -292,16 +292,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "arke-app"
+name = "arkeo-app"
 version = "0.11.1"
 dependencies = [
  "accesskit",
- "arke-core",
- "arke-indexd",
- "arke-notes",
- "arke-platform",
- "arke-remote",
- "arke-ui",
+ "arkeo-core",
+ "arkeo-indexd",
+ "arkeo-notes",
+ "arkeo-platform",
+ "arkeo-remote",
+ "arkeo-ui",
  "embed-resource",
  "env_logger",
  "flume",
@@ -329,11 +329,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "arke-core"
+name = "arkeo-core"
 version = "0.11.1"
 dependencies = [
  "aho-corasick",
- "arke-formats",
+ "arkeo-formats",
  "crc32fast",
  "flate2",
  "flume",
@@ -363,7 +363,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "arke-formats"
+name = "arkeo-formats"
 version = "0.11.1"
 dependencies = [
  "jiff",
@@ -375,10 +375,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "arke-indexd"
+name = "arkeo-indexd"
 version = "0.11.1"
 dependencies = [
- "arke-core",
+ "arkeo-core",
  "env_logger",
  "flume",
  "log",
@@ -389,15 +389,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "arke-notes"
+name = "arkeo-notes"
 version = "0.11.1"
 
 [[package]]
-name = "arke-platform"
+name = "arkeo-platform"
 version = "0.11.1"
 dependencies = [
- "arke-core",
- "arke-remote",
+ "arkeo-core",
+ "arkeo-remote",
  "flume",
  "image",
  "log",
@@ -413,10 +413,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "arke-remote"
+name = "arkeo-remote"
 version = "0.11.1"
 dependencies = [
- "arke-core",
+ "arkeo-core",
  "base64",
  "flume",
  "jiff",
@@ -435,10 +435,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "arke-ui"
+name = "arkeo-ui"
 version = "0.11.1"
 dependencies = [
- "arke-core",
+ "arkeo-core",
  "gpui-pre",
  "gpui-pre-windows",
  "log",
@@ -8560,7 +8560,7 @@ name = "xtask"
 version = "0.11.1"
 dependencies = [
  "anyhow",
- "arke-notes",
+ "arkeo-notes",
  "base64",
  "minisign",
  "serde_json",

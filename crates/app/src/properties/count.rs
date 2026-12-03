@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use arke_core::dirsize::{self, Space, Usage};
+use arkeo_core::dirsize::{self, Space, Usage};
 
 use super::{Counting, Msg, Row, on_disk_of};
 use crate::explorer::Services;
@@ -19,10 +19,10 @@ const PROGRESS_EVERY: Duration = Duration::from_millis(120);
 /// The faster ways to count a folder than walking it.
 pub(super) struct Fast<'a> {
     /// The search index, when it follows the folder's drive live: one pass in memory.
-    pub(super) index: Option<&'a arke_core::index_service::IndexService>,
+    pub(super) index: Option<&'a arkeo_core::index_service::IndexService>,
     /// The index service, which reads a drive's whole file table ($MFT) in seconds, as WizTree
     /// does (admin rights, which it has as a service).
-    pub(super) table: Option<&'a dyn arke_core::journal::Journal>,
+    pub(super) table: Option<&'a dyn arkeo_core::journal::Journal>,
     /// How long that took before, per drive (`C:\`), with what this window has learned since.
     pub(super) table_times:
         &'a parking_lot::Mutex<std::collections::BTreeMap<String, crate::settings::TableTime>>,
@@ -34,7 +34,7 @@ pub(super) struct Fast<'a> {
 }
 
 /// The index service, when it is installed, for reading drives' file tables.
-pub(super) fn table_reader() -> Option<Arc<dyn arke_core::journal::Journal>> {
+pub(super) fn table_reader() -> Option<Arc<dyn arkeo_core::journal::Journal>> {
     if cfg!(test) || !crate::platform::sys::search_service_installed() {
         return None;
     }
@@ -56,7 +56,7 @@ pub(super) fn service_profiles() -> Option<dirsize::Profiles> {
 /// table is neither asked (a whole read for nothing) nor handed over to. A stat per folder on the
 /// way, only when the table would start.
 fn table_can_count(
-    fs: &dyn arke_core::fs::Fs,
+    fs: &dyn arkeo_core::fs::Fs,
     root: &Path,
     dir: &Path,
     profiles: Option<&dirsize::Profiles>,
@@ -68,7 +68,7 @@ fn table_can_count(
     dir.components().skip(2).all(|part| {
         path.push(part);
         fs.stat(&path)
-            .is_ok_and(|entry| arke_core::index::descends_into(&entry))
+            .is_ok_and(|entry| arkeo_core::index::descends_into(&entry))
     })
 }
 
@@ -110,7 +110,7 @@ fn drive_root(path: &Path) -> Option<PathBuf> {
 ///
 /// Logs which way the count was made and how long it took (info), so a report says it.
 fn count_folder(
-    fs: &dyn arke_core::fs::Fs,
+    fs: &dyn arkeo_core::fs::Fs,
     fast: &Fast,
     dir: &Path,
     cluster: u64,
@@ -144,7 +144,7 @@ fn count_folder(
     reason = "each way of counting, tried in order, read top to bottom"
 )]
 fn count_folder_by(
-    fs: &dyn arke_core::fs::Fs,
+    fs: &dyn arkeo_core::fs::Fs,
     fast: &Fast,
     dir: &Path,
     cluster: u64,
@@ -373,9 +373,9 @@ mod count_folder_tests {
     use super::*;
     use crate::properties::HashState;
     use crate::settings::TableTime;
-    use arke_core::entry::{Entry, EntryKind};
-    use arke_core::fake::FakeFs;
-    use arke_core::journal::{
+    use arkeo_core::entry::{Entry, EntryKind};
+    use arkeo_core::fake::FakeFs;
+    use arkeo_core::journal::{
         Cursor, FakeJournal, Journal, JournalCallback, LISTED_ROOT, ListSink, Listed,
     };
     use std::collections::BTreeMap;

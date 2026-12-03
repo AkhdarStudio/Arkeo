@@ -1,14 +1,14 @@
-//! Command line for the background service: `arke-indexd.exe <command>`, or
-//! `arke.exe --indexd <command>` in the single-exe build. Reads the NTFS USN journal and hands
-//! changes to Arke as paths. Installing it is opt-in.
+//! Command line for the background service: `arkeo-indexd.exe <command>`, or
+//! `arkeo.exe --indexd <command>` in the single-exe build. Reads the NTFS USN journal and hands
+//! changes to Arkeo as paths. Installing it is opt-in.
 //!
 //! ```text
-//! arke-indexd install --user <SID>   install, or add a user (admin)
-//! arke-indexd uninstall              remove (admin)
-//! arke-indexd run --allow <SID>...   started by the service control manager, not by hand
-//! arke-indexd console --allow <SID> [--pipe <name>]   run in the foreground (development)
-//! arke-indexd probe C:\ [seconds]    show journal state and print new changes (development, admin)
-//! arke-indexd mft C:\                read the MFT, print entry count and timing (read-only; admin)
+//! arkeo-indexd install --user <SID>   install, or add a user (admin)
+//! arkeo-indexd uninstall              remove (admin)
+//! arkeo-indexd run --allow <SID>...   started by the service control manager, not by hand
+//! arkeo-indexd console --allow <SID> [--pipe <name>]   run in the foreground (development)
+//! arkeo-indexd probe C:\ [seconds]    show journal state and print new changes (development, admin)
+//! arkeo-indexd mft C:\                read the MFT, print entry count and timing (read-only; admin)
 //! ```
 
 use std::io::Write;
@@ -26,7 +26,7 @@ fn out(line: &str) {
 }
 
 fn fail(msg: &str) -> ExitCode {
-    let _ = writeln!(std::io::stderr(), "arke-indexd: {msg}");
+    let _ = writeln!(std::io::stderr(), "arkeo-indexd: {msg}");
     log::error!("{msg}");
     ExitCode::FAILURE
 }
@@ -40,7 +40,7 @@ fn values<'a>(args: &'a [String], name: &str) -> Vec<&'a str> {
 }
 
 /// Arguments placed before the command in the service command line for the single-exe build
-/// (`arke.exe --indexd run ...`).
+/// (`arkeo.exe --indexd run ...`).
 static PREFIX: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
 pub(crate) fn prefix() -> Option<&'static str> {
@@ -48,14 +48,14 @@ pub(crate) fn prefix() -> Option<&'static str> {
 }
 
 /// Runs one command. `prefix` is `--indexd` for the single exe (written into the service command
-/// line on install), `None` for the standalone `arke-indexd.exe`.
+/// line on install), `None` for the standalone `arkeo-indexd.exe`.
 pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
     if let Some(prefix) = prefix {
         let _ = PREFIX.set(prefix);
     }
     let Some(command) = args.first() else {
         return fail(
-            "usage: arke-indexd install --user <SID> | uninstall | console | probe <drive>",
+            "usage: arkeo-indexd install --user <SID> | uninstall | console | probe <drive>",
         );
     };
     match command.as_str() {
@@ -120,7 +120,7 @@ pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
     }
 }
 
-/// Reads the MFT once, builds the listing with Arke's rules and prints stats only (writes nothing).
+/// Reads the MFT once, builds the listing with Arkeo's rules and prints stats only (writes nothing).
 fn mft_probe(args: &[String]) -> ExitCode {
     let root = args.get(1).filter(|a| !a.starts_with("--"));
     let root = PathBuf::from(root.map_or(r"C:\", String::as_str));

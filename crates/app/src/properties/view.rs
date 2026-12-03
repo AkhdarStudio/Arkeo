@@ -1,7 +1,7 @@
 //! Drawing the window: the title bar, the item at the top with its quick actions, the cards
 //! in one or two columns, and the footer.
 
-use arke_core::filetype::{FileKind, file_kind};
+use arkeo_core::filetype::{FileKind, file_kind};
 use gpui::{
     AnyElement, App, ClickEvent, Context, FocusHandle, Focusable, IntoElement, ObjectFit, Render,
     Window, WindowControlArea, div, img, prelude::*, px, svg,
@@ -99,16 +99,16 @@ impl Properties {
                 .w_full()
                 .min_w_0()
                 .h(theme::h_ctl())
-                .px(theme::s_8())
+                .px(theme::s_12())
                 .flex()
                 .items_center()
-                .rounded(theme::r_8())
-                .bg(theme::surface())
+                .rounded(theme::R_FULL)
+                .bg(theme::input_surface())
                 .border_1()
                 .border_color(if self.name_error.is_some() {
                     theme::danger()
                 } else {
-                    theme::line_strong()
+                    theme::line()
                 })
                 .text_size(theme::fs_15())
                 // The field is named "Name" for screen readers (`text_input.rs`).

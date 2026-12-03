@@ -1,5 +1,5 @@
-//! The folders pinned to Quick Access in File Explorer, read for Arke's favorites
-//! (`quick_access.rs`, #45). Read only: Arke never changes them.
+//! The folders pinned to Quick Access in File Explorer, read for Arkeo's favorites
+//! (`quick_access.rs`, #45). Read only: Arkeo never changes them.
 
 use std::path::PathBuf;
 

@@ -1,4 +1,4 @@
-//! The platform layer: what the rest of Arke asks of the operating system, under names that don't
+//! The platform layer: what the rest of Arkeo asks of the operating system, under names that don't
 //! say which one.
 //!
 //! Three kinds of seams:
@@ -8,12 +8,12 @@
 //!   drive roots...): plain functions, built once per operating system with the same signatures.
 //! - Facades for the larger pieces shared code drives, with their neutral types and the
 //!   functions re-exported per operating system the same way: [`takeover`] ("Open folders in
-//!   Arke"), [`tray`] (the notification area icon), [`http`] (update checks and downloads) and
+//!   Arkeo"), [`tray`] (the notification area icon), [`http`] (update checks and downloads) and
 //!   [`context_menu`] (the system's menu, read in the menu host process).
 //!
-//! Where the code is: the operating system's own code lives in the arke-platform crate
+//! Where the code is: the operating system's own code lives in the arkeo-platform crate
 //! (`crates/platform`), which never depends on the app: its neutral types ([`types`], [`error`],
-//! [`menu_handler`], [`paths`]) and, per system, a module of its own (`arke_platform::windows`).
+//! [`menu_handler`], [`paths`]) and, per system, a module of its own (`arkeo_platform::windows`).
 //! What stays here is the glue that needs the app: the `Shell` impl, the facades, and the parts
 //! of each system that use settings, the instance protocol, remote places, translated text or
 //! GPUI (`windows.rs` and `windows/`). What the crate needs of the app is passed in (the
@@ -29,8 +29,8 @@ pub(crate) mod http;
 pub(crate) mod sys;
 pub(crate) mod takeover;
 pub(crate) mod tray;
-// The neutral parts, from the arke-platform crate.
-pub(crate) use arke_platform::{disc, error, menu_handler, paths, types};
+// The neutral parts, from the arkeo-platform crate.
+pub(crate) use arkeo_platform::{disc, error, menu_handler, paths, types};
 #[cfg(windows)]
 pub(crate) mod windows;
 
@@ -49,7 +49,7 @@ pub(crate) use windows::virtual_drop::VirtualDrop;
 #[cfg(all(windows, test))]
 pub(crate) use ::windows::Win32::System::Com::IDataObject as DropData;
 
-pub(crate) use arke_platform::{DriveEvent, spawn_thread};
+pub(crate) use arkeo_platform::{DriveEvent, spawn_thread};
 
 /// What a drop of files dragged in from another program does to them, which its cursor shows
 /// ([`sys::show_drop_effect`]).

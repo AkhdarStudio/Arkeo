@@ -1,5 +1,5 @@
 //! Renaming a mapped network drive, network place or saved remote location in place, in the
-//! sidebar or on Home. The name is kept in Arke's settings (`place_names.rs`) and nothing in
+//! sidebar or on Home. The name is kept in Arkeo's settings (`place_names.rs`) and nothing in
 //! Windows changes.
 
 use std::path::{Path, PathBuf};

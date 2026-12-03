@@ -20,10 +20,10 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::format::format_count;
-use arke_core::index_query as iq;
-use arke_core::index_query::Facet;
-use arke_core::{Entry, EntryKind, SearchHit, SearchResults};
+use arkeo_core::format::format_count;
+use arkeo_core::index_query as iq;
+use arkeo_core::index_query::Facet;
+use arkeo_core::{Entry, EntryKind, SearchHit, SearchResults};
 use gpui::{
     AnyElement, App, ClickEvent, Context, FocusHandle, Focusable, KeyBinding, KeyDownEvent,
     MouseButton, MouseDownEvent, Pixels, SharedString, Window, actions, anchored, deferred, div,
@@ -241,7 +241,7 @@ impl Scope {
 
 /// Convert index hits to search results: empty root, full path in `rel` (`root.join(rel)` is the
 /// path). Similar hits, when looked for, come after the exact ones (#396).
-fn to_results(found: Found, generation: arke_core::service::Gen) -> SearchResults {
+fn to_results(found: Found, generation: arkeo_core::service::Gen) -> SearchResults {
     let similar = found.similar.as_ref().map_or(0, Vec::len);
     let hits: Vec<Arc<SearchHit>> = found
         .exact
@@ -367,7 +367,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let dir = arke_core::remote::canonical(dir);
+        let dir = arkeo_core::remote::canonical(dir);
         let here = self.current_path() == Some(dir.as_path());
         self.search.within = (!here).then_some(dir);
         // Walk again from the new root.
@@ -615,7 +615,7 @@ impl Explorer {
             input.replace_text(typed.clone(), cx);
             input.select_range(end..end, cx);
         });
-        self.query = arke_core::index_query::join_conditions(&self.filter_terms, &typed);
+        self.query = arkeo_core::index_query::join_conditions(&self.filter_terms, &typed);
         self.panel.menu = None;
         self.panel.strip_open = false;
         self.on_query_changed(cx);
@@ -993,7 +993,7 @@ impl Explorer {
                 .flex_none()
                 .items_center()
                 .gap(theme::s_4())
-                .rounded(theme::r_4())
+                .rounded(theme::R_FULL)
                 .cursor_pointer()
                 .when(here, |d| {
                     d.text_color(theme::text_muted())
@@ -1431,7 +1431,7 @@ fn panel_icon_button(
 #[cfg(test)]
 mod tests {
     use super::{Move, PanelItem, Scope, step};
-    use arke_core::index_query::Facet;
+    use arkeo_core::index_query::Facet;
 
     #[test]
     fn panel_moves_by_row_and_column_and_leaves_at_the_edges() {

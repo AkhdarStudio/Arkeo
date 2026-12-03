@@ -261,9 +261,9 @@ impl PreviewPane {
             let tx = self.events_tx.clone();
             spawn_thread("zoom-image", move || {
                 let image = fs
-                    .read(&path, arke_core::filetype::MAX_THUMBNAIL_SOURCE)
+                    .read(&path, arkeo_core::filetype::MAX_THUMBNAIL_SOURCE)
                     .ok()
-                    .and_then(|bytes| arke_core::thumbs::decode_photo(&bytes, ZOOM_SIDE).ok())
+                    .and_then(|bytes| arkeo_core::thumbs::decode_photo(&bytes, ZOOM_SIDE).ok())
                     .and_then(|photo| crate::media::to_render_image(photo.image));
                 let _ = tx.send(AppEvent::ZoomImage { generation, image });
             });

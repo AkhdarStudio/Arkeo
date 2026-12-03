@@ -14,7 +14,7 @@ const HASH_BUFFERS: usize = 3;
 /// SHA-256 of a file, in lowercase hex; `Ok(None)` when cancelled. `progress` gets the percent
 /// read whenever it changes. Background thread.
 pub(super) fn hash_file(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn arkeo_core::Fs,
     path: &Path,
     total: u64,
     cancel: &AtomicBool,
@@ -94,7 +94,7 @@ fn hash_reader<R: std::io::Read + Send>(
         if cancel.load(Ordering::Relaxed) {
             return Ok(None);
         }
-        Ok(Some(arke_core::format::hex(&hasher.finalize())))
+        Ok(Some(arkeo_core::format::hex(&hasher.finalize())))
     })
 }
 
@@ -104,7 +104,7 @@ mod hash_tests {
     use std::io::{Cursor, Read};
 
     fn expected(data: &[u8]) -> String {
-        arke_core::format::hex(&Sha256::digest(data))
+        arkeo_core::format::hex(&Sha256::digest(data))
     }
 
     fn hash(data: &[u8]) -> String {

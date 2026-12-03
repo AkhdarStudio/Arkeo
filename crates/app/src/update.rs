@@ -3,10 +3,10 @@
 //!
 //! - Channels: stable sees stable only; RC sees RC and stable; nightly sees everything. Versions
 //!   compare by SemVer (`0.2.0-nightly.20261110` < `0.2.0-rc.1` < `0.2.0`).
-//! - Downloads go to `%LOCALAPPDATA%\Arke\updates` and are installed only with a valid signature
-//!   from Arke's update key (`update_sig.rs`); the notes shown about an update are signed too.
-//! - Swap: a running exe can be renamed on Windows, so `arke.exe` -> `arke.exe.old` and the new one
-//!   becomes `arke.exe`, rolled back on failure. Then start the new one
+//! - Downloads go to `%LOCALAPPDATA%\Arkeo\updates` and are installed only with a valid signature
+//!   from Arkeo's update key (`update_sig.rs`); the notes shown about an update are signed too.
+//! - Swap: a running exe can be renamed on Windows, so `arkeo.exe` -> `arkeo.exe.old` and the new one
+//!   becomes `arkeo.exe`, rolled back on failure. Then start the new one
 //!   (`--after-update <old pid>`, which waits for this process to exit before taking over
 //!   residency) and exit; `.old` is deleted on next start.
 //! - Network and file work run on background threads; the UI only reads [`UpdateState`].
@@ -122,7 +122,7 @@ pub(crate) enum UpdateError {
     /// The download does not match its published SHA-256.
     #[error("{}", t!("update.bad_hash"))]
     BadHash,
-    /// The download has no signature from Arke's update key, or one for another file or version
+    /// The download has no signature from Arkeo's update key, or one for another file or version
     /// (`update_sig.rs`): not installed.
     #[error("{}", t!("update.bad_signature"))]
     BadSignature,
@@ -151,7 +151,7 @@ pub(crate) struct Release {
     pub(crate) page: String,
 }
 
-/// Suffix of this build's release asset: `arke-<version>.exe` is x64, `arke-<version>-arm64.exe`
+/// Suffix of this build's release asset: `arkeo-<version>.exe` is x64, `arkeo-<version>-arm64.exe`
 /// is ARM64 (the names `cargo xtask build` gives them).
 pub(crate) const ARCH_SUFFIX: &str = if cfg!(target_arch = "aarch64") {
     "-arm64"
@@ -161,11 +161,11 @@ pub(crate) const ARCH_SUFFIX: &str = if cfg!(target_arch = "aarch64") {
 
 /// Whether `name` is the exe for `version` built for the architecture with `suffix`.
 fn is_exe_for(name: &str, version: &str, suffix: &str) -> bool {
-    name.eq_ignore_ascii_case(&format!("arke-{version}{suffix}.exe"))
+    name.eq_ignore_ascii_case(&format!("arkeo-{version}{suffix}.exe"))
 }
 
-/// Added to the asset name for the installer (`installer/arke.iss`): `arke-<version>-setup.exe`,
-/// `arke-<version>-arm64-setup.exe`.
+/// Added to the asset name for the installer (`installer/arkeo.iss`): `arkeo-<version>-setup.exe`,
+/// `arkeo-<version>-arm64-setup.exe`.
 const SETUP_SUFFIX: &str = "-setup";
 
 /// Pick from the GitHub releases list the newest one visible on this channel, newer than `current`,
@@ -277,9 +277,9 @@ pub(crate) fn check(channel: Channel) -> Result<Option<Release>, UpdateError> {
     Ok(found.map(|release| with_signed_notes(release, repo)))
 }
 
-/// Release asset name of the notes Arke shows about `version` (`cargo xtask publish` signs it).
+/// Release asset name of the notes Arkeo shows about `version` (`cargo xtask publish` signs it).
 fn notes_asset(version: &str) -> String {
-    format!("arke-{version}-notes.md")
+    format!("arkeo-{version}-notes.md")
 }
 
 /// `release` with the notes from the signed notes file instead of the release's text, which
@@ -372,7 +372,7 @@ fn pick_from_feed_for(
             continue;
         }
         let number = tag.strip_prefix('v').unwrap_or(tag);
-        let exe_name = format!("arke-{number}{suffix}.exe");
+        let exe_name = format!("arkeo-{number}{suffix}.exe");
         let exe_url = format!("https://github.com/{repo}/releases/download/{tag}/{exe_name}");
         let content = entry
             .split_once("<content type=\"html\">")
@@ -504,7 +504,7 @@ pub(crate) fn download_to(
                 })?;
             }
         }
-        // Nothing is installed without Arke's signature for this very file and version.
+        // Nothing is installed without Arkeo's signature for this very file and version.
         let signature = if direct {
             signature_direct(&release.sig_url)?
         } else {
@@ -533,7 +533,7 @@ pub(crate) fn download_to(
             .next()
             .unwrap_or_default()
             .to_lowercase();
-        let actual = arke_core::format::hex(&Sha256::digest(&bytes));
+        let actual = arkeo_core::format::hex(&Sha256::digest(&bytes));
         if actual != expected {
             let _ = std::fs::remove_file(&part);
             return Err(UpdateError::BadHash);
@@ -544,8 +544,8 @@ pub(crate) fn download_to(
     Ok(target)
 }
 
-/// Replace the running exe (background thread): `arke.exe` -> `arke.exe.old`, the new one becomes
-/// `arke.exe`. Returns the new exe's path.
+/// Replace the running exe (background thread): `arkeo.exe` -> `arkeo.exe.old`, the new one becomes
+/// `arkeo.exe`. Returns the new exe's path.
 pub(crate) fn install(new_exe: &Path) -> Result<PathBuf, UpdateError> {
     // The installer replaces the exe itself when it runs (`restart`).
     if is_setup(new_exe) {
@@ -558,7 +558,7 @@ pub(crate) fn install(new_exe: &Path) -> Result<PathBuf, UpdateError> {
 
 /// Puts `new_exe` where `exe` is, keeping the old one as `.old`. The slow copy goes to a file next
 /// to it first, so what's left between the two renames is a moment, not the copy: this also runs
-/// while Windows shuts down, which may end Arke at any point.
+/// while Windows shuts down, which may end Arkeo at any point.
 fn swap_in(new_exe: &Path, exe: &Path) -> Result<(), UpdateError> {
     let mut staged = exe.as_os_str().to_owned();
     staged.push(".new");
@@ -586,7 +586,7 @@ fn old_path(exe: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
-/// At startup (background thread): delete `arke.exe.old` and what the updates folder holds for
+/// At startup (background thread): delete `arkeo.exe.old` and what the updates folder holds for
 /// this version or older (the update that ran, or one overtaken). Returns a download for a newer
 /// version, waiting to be installed (downloaded in the background before a restart).
 pub(crate) fn clean_up_old() -> Option<PathBuf> {
@@ -607,7 +607,7 @@ pub(crate) fn asset_suffix() -> String {
 }
 
 /// The version a finished download in the updates folder is for, if it is one for this copy
-/// (`arke-<version><suffix>.exe`).
+/// (`arkeo-<version><suffix>.exe`).
 pub(crate) fn downloaded_version(name: &str, suffix: &str) -> Option<Version> {
     downloaded_number(name, suffix).and_then(Version::parse)
 }
@@ -615,10 +615,10 @@ pub(crate) fn downloaded_version(name: &str, suffix: &str) -> Option<Version> {
 /// [`downloaded_version`] as written in the name (`0.4.0-rc.2`).
 pub(crate) fn downloaded_number<'a>(name: &'a str, suffix: &str) -> Option<&'a str> {
     let version = name
-        .strip_prefix("arke-")?
+        .strip_prefix("arkeo-")?
         .strip_suffix(".exe")?
         .strip_suffix(suffix)?;
-    // `arke-0.4.0-setup.exe` is no single exe of a version `0.4.0-setup`.
+    // `arkeo-0.4.0-setup.exe` is no single exe of a version `0.4.0-setup`.
     if version.ends_with(SETUP_SUFFIX) || version.ends_with("-arm64") {
         return None;
     }
@@ -698,7 +698,7 @@ pub(crate) fn wait_for_previous(args: &[String]) {
 
 // ───────────────────────── Package managers ─────────────────────────
 
-/// Package manager that installed this copy. It owns the exe, so Arke must not replace it.
+/// Package manager that installed this copy. It owns the exe, so Arkeo must not replace it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PackageManager {
     Scoop,
@@ -713,19 +713,19 @@ impl PackageManager {
         }
     }
 
-    /// Command that updates Arke through this package manager.
+    /// Command that updates Arkeo through this package manager.
     pub(crate) const fn update_command(self) -> &'static str {
         match self {
-            Self::Scoop => "scoop update arke",
-            Self::Winget => "winget upgrade Koimsurai.Arke",
+            Self::Scoop => "scoop update arkeo",
+            Self::Winget => "winget upgrade AkhdarStudio.Arkeo",
         }
     }
 
-    /// Command that removes Arke through this package manager.
+    /// Command that removes Arkeo through this package manager.
     pub(crate) const fn uninstall_command(self) -> &'static str {
         match self {
-            Self::Scoop => "scoop uninstall arke",
-            Self::Winget => "winget uninstall Koimsurai.Arke",
+            Self::Scoop => "scoop uninstall arkeo",
+            Self::Winget => "winget uninstall AkhdarStudio.Arkeo",
         }
     }
 }
@@ -933,7 +933,7 @@ pub(crate) fn restart(exe: &Path, cx: &mut App) {
         .spawn();
     match spawned {
         Ok(_) => crate::update_quiet::quit(crate::update_quiet::QuitReason::Update, cx),
-        // The exe was already swapped: put the old one back, or Arke's next start (or the next
+        // The exe was already swapped: put the old one back, or Arkeo's next start (or the next
         // folder opened) would run what can't start.
         Err(e) => {
             let message = match roll_back(exe) {
@@ -960,11 +960,11 @@ pub(crate) fn release_setup() {
     SETUP_RUNNING.store(false, std::sync::atomic::Ordering::SeqCst);
 }
 
-/// Run the installer without its wizard. Arke stays open: the installer closes it once it starts
-/// installing (`arke --quit`, then Windows) and starts the new version when done. Windows first
-/// asks for approval when Arke is installed for all users; if that's declined the installer exits
-/// without changing anything, and Arke, still open, says the update didn't happen. Quitting right
-/// away would leave the user with no Arke and nothing to say why.
+/// Run the installer without its wizard. Arkeo stays open: the installer closes it once it starts
+/// installing (`arkeo --quit`, then Windows) and starts the new version when done. Windows first
+/// asks for approval when Arkeo is installed for all users; if that's declined the installer exits
+/// without changing anything, and Arkeo, still open, says the update didn't happen. Quitting right
+/// away would leave the user with no Arkeo and nothing to say why.
 fn run_setup(exe: &Path, cx: &mut App) {
     use crate::update_quiet::Host as _;
     use std::sync::atomic::Ordering;
@@ -985,17 +985,17 @@ fn run_setup(exe: &Path, cx: &mut App) {
     }
 }
 
-/// The installer's flags for an update: no wizard, no questions (`installer/arke.iss`).
+/// The installer's flags for an update: no wizard, no questions (`installer/arkeo.iss`).
 pub(crate) const SETUP_SILENT: [&str; 3] = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"];
 /// With [`SETUP_SILENT`] for a per-user install: no RedirectionGuard. Inno Setup would pass it on
-/// to the Arke it starts, which then couldn't open junctions a standard user made (#406), and a
+/// to the Arkeo it starts, which then couldn't open junctions a standard user made (#406), and a
 /// Setup that runs as the user without approval has nothing for it to guard. An all-users install's
-/// Setup runs elevated and keeps it (Inno Setup 6.7.4 doesn't pass it on to the Arke it starts as
+/// Setup runs elevated and keeps it (Inno Setup 6.7.4 doesn't pass it on to the Arkeo it starts as
 /// the user).
 pub(crate) const SETUP_NO_REDIRECTION_GUARD: &str = "/NOREDIRECTIONGUARD";
 
 /// What [`run_setup`] and a background update pass the installer: [`SETUP_SILENT`], and
-/// [`SETUP_NO_REDIRECTION_GUARD`] when Arke is installed for this user (`per_user`).
+/// [`SETUP_NO_REDIRECTION_GUARD`] when Arkeo is installed for this user (`per_user`).
 pub(crate) fn setup_flags(per_user: bool) -> Vec<&'static str> {
     let mut flags = SETUP_SILENT.to_vec();
     if per_user {
@@ -1003,7 +1003,7 @@ pub(crate) fn setup_flags(per_user: bool) -> Vec<&'static str> {
     }
     flags
 }
-/// The installer starts Arke again when it is done, with the tabs that were open.
+/// The installer starts Arkeo again when it is done, with the tabs that were open.
 pub(crate) const SETUP_LAUNCH: &str = "/LAUNCH";
 /// With [`SETUP_LAUNCH`]: in the background instead, no window (`--background`).
 pub(crate) const SETUP_BACKGROUND: &str = "/BACKGROUND";
@@ -1117,7 +1117,7 @@ pub(crate) fn channel_changed(channel: Channel, cx: &mut App) {
 }
 
 /// Least time between two automatic checks. A release can follow another within hours (0.10.0
-/// and 0.10.1 came out the same day), so Arke looks about once an hour, as VS Code does; just
+/// and 0.10.1 came out the same day), so Arkeo looks about once an hour, as VS Code does; just
 /// under the hour, so the hourly timer in `lib.rs` isn't skipped by a few seconds' drift. When
 /// many people share one address the API limit falls back to the releases feed (`check`).
 const CHECK_EVERY_SECS: u64 = 50 * 60;
@@ -1182,22 +1182,22 @@ mod tests {
             package_manager_for(Path::new(p), &roots)
         };
         assert_eq!(
-            pm(r"C:\Users\me\scoop\apps\arke\current\arke.exe", &[]),
+            pm(r"C:\Users\me\scoop\apps\arkeo\current\arkeo.exe", &[]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
-            pm(r"D:\Tools\apps\arke\0.2.0\arke.exe", &[r"D:\Tools\"]),
+            pm(r"D:\Tools\apps\arkeo\0.2.0\arkeo.exe", &[r"D:\Tools\"]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
             pm(
-                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\arke.exe",
+                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\AkhdarStudio.Arkeo_x\arkeo.exe",
                 &[]
             ),
             Some(PackageManager::Winget)
         );
-        assert_eq!(pm(r"C:\Users\me\Downloads\arke.exe", &[r"D:\Tools"]), None);
-        assert_eq!(pm(r"D:\Tools-old\apps\arke.exe", &[r"D:\Tools"]), None);
+        assert_eq!(pm(r"C:\Users\me\Downloads\arkeo.exe", &[r"D:\Tools"]), None);
+        assert_eq!(pm(r"D:\Tools-old\apps\arkeo.exe", &[r"D:\Tools"]), None);
     }
 
     fn v(s: &str) -> Version {
@@ -1240,14 +1240,14 @@ mod tests {
     fn picks_the_newest_release_the_channel_can_see() {
         let json = r#"[
           {"tag_name":"v0.3.0-nightly.20261112","draft":false,"body":"n","html_url":"p3",
-           "assets":[{"name":"arke-0.3.0-nightly.20261112.exe","browser_download_url":"u3","size":3},
-                     {"name":"arke-0.3.0-nightly.20261112.exe.sha256","browser_download_url":"s3"}]},
+           "assets":[{"name":"arkeo-0.3.0-nightly.20261112.exe","browser_download_url":"u3","size":3},
+                     {"name":"arkeo-0.3.0-nightly.20261112.exe.sha256","browser_download_url":"s3"}]},
           {"tag_name":"v0.2.0-rc.1","draft":false,"body":"r","html_url":"p2",
-           "assets":[{"name":"arke-0.2.0-rc.1.exe","browser_download_url":"u2","size":2}]},
+           "assets":[{"name":"arkeo-0.2.0-rc.1.exe","browser_download_url":"u2","size":2}]},
           {"tag_name":"v0.2.0","draft":true,"body":"","html_url":"",
-           "assets":[{"name":"arke-0.2.0.exe","browser_download_url":"x","size":1}]},
+           "assets":[{"name":"arkeo-0.2.0.exe","browser_download_url":"x","size":1}]},
           {"tag_name":"v0.1.5","draft":false,"body":"s","html_url":"p1",
-           "assets":[{"name":"arke-0.1.5.exe","browser_download_url":"u1","size":1}]}
+           "assets":[{"name":"arkeo-0.1.5.exe","browser_download_url":"u1","size":1}]}
         ]"#;
         let current = v("0.1.0");
         let nightly = pick(json, Channel::Nightly, &current).unwrap();
@@ -1277,7 +1277,7 @@ mod tests {
             format!(
                 "<entry>\n<id>tag:github.com,2008:Repository/1/{tag}</id>\n\
                  <link rel=\"alternate\" type=\"text/html\" \
-                 href=\"https://github.com/o/r/releases/tag/{tag}\"/>\n<title>Arke {tag}</title>\n\
+                 href=\"https://github.com/o/r/releases/tag/{tag}\"/>\n<title>Arkeo {tag}</title>\n\
                  <content type=\"html\">{content}</content>\n</entry>\n"
             )
         };
@@ -1296,14 +1296,14 @@ mod tests {
 
         let stable = pick_from_feed_for(&feed, "o/r", Channel::Stable, &current, "").unwrap();
         assert_eq!(stable.version, "0.6.1");
-        assert_eq!(stable.exe_name, "arke-0.6.1.exe");
+        assert_eq!(stable.exe_name, "arkeo-0.6.1.exe");
         assert_eq!(
             stable.exe_url,
-            "https://github.com/o/r/releases/download/v0.6.1/arke-0.6.1.exe"
+            "https://github.com/o/r/releases/download/v0.6.1/arkeo-0.6.1.exe"
         );
         assert_eq!(
             stable.sha_url.as_deref(),
-            Some("https://github.com/o/r/releases/download/v0.6.1/arke-0.6.1.exe.sha256")
+            Some("https://github.com/o/r/releases/download/v0.6.1/arkeo-0.6.1.exe.sha256")
         );
         assert_eq!(stable.page, "https://github.com/o/r/releases/tag/v0.6.1");
         assert_eq!(
@@ -1315,7 +1315,7 @@ mod tests {
         assert_eq!(rc.version, "0.6.2-rc.1");
         assert_eq!(
             rc.exe_url,
-            "https://github.com/o/r/releases/download/v0.6.2-rc.1/arke-0.6.2-rc.1-arm64-setup.exe"
+            "https://github.com/o/r/releases/download/v0.6.2-rc.1/arkeo-0.6.2-rc.1-arm64-setup.exe"
         );
         assert!(pick_from_feed_for(&feed, "o/r", Channel::Stable, &v("0.6.1"), "").is_none());
         assert!(pick_from_feed_for("<html>", "o/r", Channel::Stable, &current, "").is_none());
@@ -1375,19 +1375,21 @@ mod tests {
         );
     }
 
-    /// Against the real releases: `cargo nextest run -p arke-app --run-ignored only live_`.
+    /// Against the real releases: `cargo nextest run -p arkeo-app --run-ignored only live_`.
     /// The feed picks what the API picks, with the same files.
     #[test]
     #[ignore = "network"]
     fn live_channels() {
         let json = crate::platform::http::get_text(
-            "https://api.github.com/repos/Koimsurai/Arke/releases?per_page=30",
+            "https://api.github.com/repos/AkhdarStudio/Arkeo/releases?per_page=30",
             &["Accept: application/vnd.github+json"],
         )
         .unwrap();
-        let feed =
-            crate::platform::http::get_text("https://github.com/Koimsurai/Arke/releases.atom", &[])
-                .unwrap();
+        let feed = crate::platform::http::get_text(
+            "https://github.com/AkhdarStudio/Arkeo/releases.atom",
+            &[],
+        )
+        .unwrap();
         for (current, channel) in [
             (v("0.3.0"), Channel::Stable),
             (v("0.3.0"), Channel::Rc),
@@ -1395,7 +1397,8 @@ mod tests {
         ] {
             let api = pick_for(&json, channel, &current, "-setup").unwrap();
             let from_feed =
-                pick_from_feed_for(&feed, "Koimsurai/Arke", channel, &current, "-setup").unwrap();
+                pick_from_feed_for(&feed, "AkhdarStudio/Arkeo", channel, &current, "-setup")
+                    .unwrap();
             assert_eq!(
                 (&from_feed.version, &from_feed.exe_url, &from_feed.sha_url),
                 (&api.version, &api.exe_url, &api.sha_url),
@@ -1404,24 +1407,31 @@ mod tests {
             assert!(!from_feed.notes.is_empty());
         }
         assert!(pick(&json, Channel::Stable, &v("0.3.0")).is_none_or(|r| !r.version.contains('-')));
-        let latest =
-            pick_from_feed_for(&feed, "Koimsurai/Arke", Channel::Stable, &v("0.5.2"), "").unwrap();
+        let latest = pick_from_feed_for(
+            &feed,
+            "AkhdarStudio/Arkeo",
+            Channel::Stable,
+            &v("0.5.2"),
+            "",
+        )
+        .unwrap();
         let sha = crate::platform::http::get_text(latest.sha_url.as_deref().unwrap(), &[]).unwrap();
         assert_eq!(sha.split_whitespace().next().map(str::len), Some(64));
         assert!(latest.notes.starts_with("### ") && latest.notes.contains("\n\n### "));
     }
 
     /// #249 against the real releases, through an HTTP proxy as the download route
-    /// (`ARKE_TEST_PROXY=127.0.0.1:18080`): the 0.8.1 installer comes through the route whole.
+    /// (`ARKEO_TEST_PROXY=127.0.0.1:18080`): the 0.8.1 installer comes through the route whole.
     /// 0.8.1 predates update signatures, so its `.sha256` stands in for them here.
     #[test]
     #[ignore = "network"]
     fn live_download_through_a_proxy() {
-        let proxy = std::env::var("ARKE_TEST_PROXY").expect("ARKE_TEST_PROXY=host:port");
+        let proxy = std::env::var("ARKEO_TEST_PROXY").expect("ARKEO_TEST_PROXY=host:port");
         crate::update_route::set(&proxy);
-        let url = "https://github.com/Koimsurai/Arke/releases/download/v0.8.1/arke-0.8.1-setup.exe";
+        let url =
+            "https://github.com/AkhdarStudio/Arkeo/releases/download/v0.8.1/arkeo-0.8.1-setup.exe";
         let tmp_dir = tempfile::tempdir().unwrap();
-        let path = tmp_dir.path().join("arke-live-route.exe");
+        let path = tmp_dir.path().join("arkeo-live-route.exe");
         let mut file = std::fs::OpenOptions::new()
             .create(true)
             .truncate(true)
@@ -1445,7 +1455,7 @@ mod tests {
         .unwrap();
         let bytes = std::fs::read(&path).unwrap();
         crate::update_route::set("");
-        let actual = arke_core::format::hex(&Sha256::digest(&bytes));
+        let actual = arkeo_core::format::hex(&Sha256::digest(&bytes));
         assert_eq!(
             sha.split_whitespace().next().map(str::to_ascii_lowercase),
             Some(actual),
@@ -1458,12 +1468,12 @@ mod tests {
     fn picks_the_exe_for_this_architecture() {
         let json = r#"[
           {"tag_name":"v0.3.0","draft":false,"body":"","html_url":"p",
-           "assets":[{"name":"arke-0.3.0-arm64.exe","browser_download_url":"a","size":2},
-                     {"name":"arke-0.3.0-arm64.exe.sha256","browser_download_url":"as"},
-                     {"name":"arke-0.3.0.exe","browser_download_url":"x","size":1},
-                     {"name":"arke-0.3.0.exe.sha256","browser_download_url":"xs"}]},
+           "assets":[{"name":"arkeo-0.3.0-arm64.exe","browser_download_url":"a","size":2},
+                     {"name":"arkeo-0.3.0-arm64.exe.sha256","browser_download_url":"as"},
+                     {"name":"arkeo-0.3.0.exe","browser_download_url":"x","size":1},
+                     {"name":"arkeo-0.3.0.exe.sha256","browser_download_url":"xs"}]},
           {"tag_name":"v0.2.0","draft":false,"body":"","html_url":"p",
-           "assets":[{"name":"arke-0.2.0.exe","browser_download_url":"old","size":1}]}
+           "assets":[{"name":"arkeo-0.2.0.exe","browser_download_url":"old","size":1}]}
         ]"#;
         let current = v("0.1.0");
         let x64 = pick_for(json, Channel::Stable, &current, "").unwrap();
@@ -1480,7 +1490,7 @@ mod tests {
         assert!(pick_for(json, Channel::Stable, &v("0.3.0"), "-arm64").is_none());
         assert_eq!(
             pick_for(
-                &json.replace("arke-0.3.0-arm64", "gone"),
+                &json.replace("arkeo-0.3.0-arm64", "gone"),
                 Channel::Stable,
                 &current,
                 "-arm64"
@@ -1494,12 +1504,12 @@ mod tests {
     fn an_installed_copy_updates_through_the_installer() {
         let json = r#"[
           {"tag_name":"v0.4.0","draft":false,"body":"","html_url":"p",
-           "assets":[{"name":"arke-0.4.0.exe","browser_download_url":"x","size":1},
-                     {"name":"arke-0.4.0-setup.exe","browser_download_url":"s","size":3},
-                     {"name":"arke-0.4.0-setup.exe.sha256","browser_download_url":"ss"},
-                     {"name":"arke-0.4.0-arm64-setup.exe","browser_download_url":"as","size":4}]},
+           "assets":[{"name":"arkeo-0.4.0.exe","browser_download_url":"x","size":1},
+                     {"name":"arkeo-0.4.0-setup.exe","browser_download_url":"s","size":3},
+                     {"name":"arkeo-0.4.0-setup.exe.sha256","browser_download_url":"ss"},
+                     {"name":"arkeo-0.4.0-arm64-setup.exe","browser_download_url":"as","size":4}]},
           {"tag_name":"v0.3.0","draft":false,"body":"","html_url":"p",
-           "assets":[{"name":"arke-0.3.0.exe","browser_download_url":"old","size":1}]}
+           "assets":[{"name":"arkeo-0.3.0.exe","browser_download_url":"old","size":1}]}
         ]"#;
         let current = v("0.2.0");
         let setup = pick_for(json, Channel::Stable, &current, "-setup").unwrap();
@@ -1509,22 +1519,22 @@ mod tests {
                 setup.sha_url.as_deref(),
                 setup.exe_name.as_str()
             ),
-            ("s", Some("ss"), "arke-0.4.0-setup.exe")
+            ("s", Some("ss"), "arkeo-0.4.0-setup.exe")
         );
         let arm = pick_for(json, Channel::Stable, &current, "-arm64-setup").unwrap();
         assert_eq!(arm.exe_url, "as");
         // Releases from before the installer have none: an installed copy waits for one.
         assert!(pick_for(json, Channel::Stable, &v("0.4.0"), "-setup").is_none());
-        assert!(is_setup(Path::new(r"C:\u\arke-0.4.0-setup.exe")));
-        assert!(is_setup(Path::new(r"C:\u\arke-0.4.0-arm64-setup.exe")));
-        assert!(!is_setup(Path::new(r"C:\u\arke-0.4.0.exe")));
+        assert!(is_setup(Path::new(r"C:\u\arkeo-0.4.0-setup.exe")));
+        assert!(is_setup(Path::new(r"C:\u\arkeo-0.4.0-arm64-setup.exe")));
+        assert!(!is_setup(Path::new(r"C:\u\arkeo-0.4.0.exe")));
     }
 
     #[test]
     fn a_new_exe_that_cant_start_is_rolled_back() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
+        let exe = dir.join("arkeo.exe");
         // What `install` leaves: the new exe in place, the running one beside it as .old.
         std::fs::write(&exe, b"new").unwrap();
         std::fs::write(old_path(&exe), b"old").unwrap();
@@ -1540,20 +1550,20 @@ mod tests {
     #[test]
     fn reads_the_version_of_a_finished_download() {
         let at = |name: &str, suffix: &str| downloaded_version(name, suffix).map(|v| v.core);
-        assert_eq!(at("arke-0.4.0.exe", ""), Some((0, 4, 0)));
+        assert_eq!(at("arkeo-0.4.0.exe", ""), Some((0, 4, 0)));
         assert_eq!(
-            at("arke-0.4.0-rc.2-arm64-setup.exe", "-arm64-setup"),
+            at("arkeo-0.4.0-rc.2-arm64-setup.exe", "-arm64-setup"),
             Some((0, 4, 0))
         );
         assert_eq!(
-            downloaded_version("arke-0.4.0-rc.2.exe", "").map(|v| v.channel()),
+            downloaded_version("arkeo-0.4.0-rc.2.exe", "").map(|v| v.channel()),
             Some(Channel::Rc)
         );
         // Another copy's kind of download isn't this one's.
-        assert_eq!(at("arke-0.4.0-setup.exe", ""), None);
-        assert_eq!(at("arke-0.4.0-arm64.exe", ""), None);
-        assert_eq!(at("arke-0.4.0.exe", "-setup"), None);
-        assert_eq!(at("arke-0.4.0.part", ""), None);
+        assert_eq!(at("arkeo-0.4.0-setup.exe", ""), None);
+        assert_eq!(at("arkeo-0.4.0-arm64.exe", ""), None);
+        assert_eq!(at("arkeo-0.4.0.exe", "-setup"), None);
+        assert_eq!(at("arkeo-0.4.0.part", ""), None);
         assert_eq!(at("notes.txt", ""), None);
     }
 
@@ -1564,24 +1574,24 @@ mod tests {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
         for name in [
-            "arke-0.3.0.exe",
-            "arke-0.4.0.exe",
-            "arke-0.5.0.exe",
-            "arke-0.6.0.exe",
-            "arke-0.7.0.part",
-            "arke-0.2.0.part",
-            "arke-0.6.0-setup.exe",
+            "arkeo-0.3.0.exe",
+            "arkeo-0.4.0.exe",
+            "arkeo-0.5.0.exe",
+            "arkeo-0.6.0.exe",
+            "arkeo-0.7.0.part",
+            "arkeo-0.2.0.part",
+            "arkeo-0.6.0-setup.exe",
         ] {
             std::fs::write(dir.join(name), b"x").unwrap();
         }
         let kept = keep_pending(&dir, &v("0.4.0"), "");
-        assert_eq!(kept, Some(dir.join("arke-0.6.0.exe")));
+        assert_eq!(kept, Some(dir.join("arkeo-0.6.0.exe")));
         let mut left: Vec<String> = std::fs::read_dir(&dir)
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
         left.sort();
-        assert_eq!(left, ["arke-0.6.0.exe", "arke-0.7.0.part"]);
+        assert_eq!(left, ["arkeo-0.6.0.exe", "arkeo-0.7.0.part"]);
         assert_eq!(keep_pending(&dir, &v("0.7.0"), ""), None, "all went in");
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
     }
@@ -1591,21 +1601,21 @@ mod tests {
     fn swaps_the_exe_keeping_the_old_one() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
-        let new = dir.join("arke-0.5.0.exe");
+        let exe = dir.join("arkeo.exe");
+        let new = dir.join("arkeo-0.5.0.exe");
         std::fs::write(&exe, b"old").unwrap();
         std::fs::write(&new, b"new").unwrap();
         swap_in(&new, &exe).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), b"new");
         assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"old");
-        assert!(!new.exists() && !dir.join("arke.exe.new").exists());
+        assert!(!new.exists() && !dir.join("arkeo.exe.new").exists());
     }
 
     #[test]
     fn tells_installed_copies_by_the_uninstaller_next_to_them() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
+        let exe = dir.join("arkeo.exe");
         std::fs::write(&exe, b"").unwrap();
         assert!(!setup_install_at(&exe));
         std::fs::write(dir.join(SETUP_UNINSTALLER), b"").unwrap();

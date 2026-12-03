@@ -3,7 +3,7 @@
 //! refuses.
 
 use super::*;
-use arke_core::failure::FailReason;
+use arkeo_core::failure::FailReason;
 use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -23,7 +23,7 @@ struct Sandbox(
 
 impl Sandbox {
     fn new(tag: &str) -> Self {
-        let guard = crate::windows::long_tempdir(&format!("arke-fileop-test-{tag}-"));
+        let guard = crate::windows::long_tempdir(&format!("arkeo-fileop-test-{tag}-"));
         Self(guard.path().to_path_buf(), guard)
     }
 
@@ -78,7 +78,7 @@ impl Drop for Sandbox {
         if self.0.starts_with(crate::windows::long_temp_dir()) {
             self.purge_own_recycled();
             // Verbatim: tests leave names and lengths only `\\?\` paths reach.
-            let _ = fs::remove_dir_all(arke_core::path::verbatim(&self.0));
+            let _ = fs::remove_dir_all(arkeo_core::path::verbatim(&self.0));
         }
     }
 }
@@ -307,7 +307,7 @@ fn recycle_bin_lists_purges_and_restores_temp_files() {
                 && item.from.components().any(|c| {
                     c.as_os_str()
                         .to_string_lossy()
-                        .starts_with("arke-fileop-test-bin-")
+                        .starts_with("arkeo-fileop-test-bin-")
                 })
         })
         .collect();
@@ -426,7 +426,7 @@ fn permanent_delete_does_not_wait_for_a_windows_prompt() {
     assert!(progress.done.load(std::sync::atomic::Ordering::Relaxed) >= 1);
 }
 
-/// Runs an operation the way the app does (Arke's progress, no Windows error UI), failing the
+/// Runs an operation the way the app does (Arkeo's progress, no Windows error UI), failing the
 /// test instead of hanging if Windows shows a dialog.
 fn tracked(op: FileOp) -> (Result<OpOutcome, PlatformError>, Option<Undo>) {
     tracked_with(op, &Arc::new(crate::types::OpProgress::default()))
@@ -468,7 +468,7 @@ fn placed(source: &Path, folder: &Path, landing: Landing) -> Placed {
 /// What the conflict dialog settles reaches the engine as it was decided, and Windows asks
 /// nothing: a folder merges into the folder of its name, item by item; inside it, a file the
 /// user chose to replace is replaced, one kept as both lands under its new name, and a
-/// skipped one stays as it is. A name taken after Arke looked is refused, not written over.
+/// skipped one stays as it is. A name taken after Arkeo looked is refused, not written over.
 /// A merging move removes the folder it emptied, and its undo brings it back.
 #[test]
 fn settled_operations_merge_replace_keep_both_and_refuse_late_names() {
@@ -519,11 +519,11 @@ fn settled_operations_merge_replace_keep_both_and_refuse_late_names() {
     assert!(
         !made
             .iter()
-            .any(|p| arke_core::path::key(p) == arke_core::path::key(&into)),
+            .any(|p| arkeo_core::path::key(p) == arkeo_core::path::key(&into)),
         "the folder merged into is not the copy's to remove: {made:?}"
     );
 
-    // Taken after Arke looked: refused and reported, and what is there stays.
+    // Taken after Arkeo looked: refused and reported, and what is there stays.
     let late = sb.file(r"src\late.txt", "new late");
     let there = sb.file(r"dest\late.txt", "old late");
     let (result, _) = settled(SettledOp::unchecked(FileOp::Copy {
@@ -637,18 +637,18 @@ fn a_large_settled_paste_never_waits_on_a_question() {
 /// path, with `abcdefg.zip` in it.
 fn deep_folder(sb: &Sandbox) -> (PathBuf, PathBuf) {
     let deep =
-        sb.0.join("a".repeat(arke_core::path::NAME_MAX))
+        sb.0.join("a".repeat(arkeo_core::path::NAME_MAX))
             .join("b".repeat(100));
-    fs::create_dir_all(arke_core::path::verbatim(&deep)).unwrap();
+    fs::create_dir_all(arkeo_core::path::verbatim(&deep)).unwrap();
     let file = deep.join("abcdefg.zip");
-    fs::write(arke_core::path::verbatim(&file), "zip").unwrap();
-    assert!(arke_core::path::over_max_path(&file));
+    fs::write(arkeo_core::path::verbatim(&file), "zip").unwrap();
+    assert!(arkeo_core::path::over_max_path(&file));
     (deep, file)
 }
 
 /// The names in `folder`, read by its `\\?\` path.
 fn names_in(folder: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(arke_core::path::verbatim(folder))
+    let mut names: Vec<String> = fs::read_dir(arkeo_core::path::verbatim(folder))
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
@@ -684,7 +684,7 @@ fn long_paths_rename_undo_create_and_copy() {
         "the real name, not an 8.3 one"
     );
 
-    let longest = "c".repeat(arke_core::path::NAME_MAX);
+    let longest = "c".repeat(arkeo_core::path::NAME_MAX);
     let (result, _) = tracked(FileOp::NewFolder {
         parent: deep.clone(),
         name: longest.clone(),
@@ -693,7 +693,7 @@ fn long_paths_rename_undo_create_and_copy() {
     assert!(names_in(&deep).contains(&longest));
     let (result, _) = tracked(FileOp::NewFolder {
         parent: deep.clone(),
-        name: "d".repeat(arke_core::path::NAME_MAX + 1),
+        name: "d".repeat(arkeo_core::path::NAME_MAX + 1),
     });
     assert!(
         matches!(&result, Err(PlatformError::Items { failed }) if failed.len() == 1),
@@ -739,7 +739,7 @@ fn long_paths_on_a_share_rename_and_reach_the_shell() {
         PathBuf::from(format!(r"\\localhost\{drive}$\{rest}")).join(tail)
     };
     let (deep_unc, file_unc) = (share(&deep), share(&file));
-    if fs::metadata(arke_core::path::verbatim(&file_unc)).is_err() {
+    if fs::metadata(arkeo_core::path::verbatim(&file_unc)).is_err() {
         return;
     }
     let _com = Com::init().unwrap();
@@ -897,7 +897,7 @@ fn delete_progress_counts_each_given_item_once() {
     let (a, b) = (sb.0.join("a"), sb.0.join("b"));
     let top = TopItems::new(&[a.clone(), b.clone()], &[]);
     assert!(!top.first_finish(&a.join("node_modules")));
-    assert!(top.first_finish(&arke_core::path::verbatim(&a)));
+    assert!(top.first_finish(&arkeo_core::path::verbatim(&a)));
     assert!(!top.first_finish(&a));
     assert!(top.first_finish(&PathBuf::from(b.to_string_lossy().to_uppercase())));
     assert!(!top.first_finish(&sb.0.join("c")));
@@ -954,7 +954,7 @@ fn conflicting_items_count_only_once_settled() {
 
 /// The engine asks nothing about a copy or move (nor run as administrator) and replaces
 /// whatever has an item's name, so before each item the progress sink stops the operation when
-/// the name was taken after Arke settled the conflicts, and lets through only free names, the
+/// the name was taken after Arkeo settled the conflicts, and lets through only free names, the
 /// item itself and a file the user chose to replace while it is still the one they saw. A
 /// cancel stops it before the next item the same way. The sink is called as the engine calls
 /// it.
@@ -1002,7 +1002,7 @@ fn the_sink_stops_before_overwriting_and_on_cancel() {
     assert_eq!(code(recased), Ok(()), "only the case changes");
     // SAFETY: nobody wraps the Recorder made above on this thread; as_impl returns it.
     let recorded = unsafe { windows::core::AsImpl::<Recorder>::as_impl(&nobody) };
-    let key = |p: &Path| arke_core::path::key(p);
+    let key = |p: &Path| arkeo_core::path::key(p);
     let refused: Vec<String> = failures(recorded.failed.take())
         .iter()
         .map(|f| key(&f.path))
@@ -1056,7 +1056,7 @@ fn recycle_keeps_going_and_names_what_failed() {
     let locked = sb.file(r"m\locked.txt", "l");
     let c = sb.file(r"m\c.txt", "c");
     let dotted = sb.0.join(r"m\dotted.");
-    fs::write(arke_core::path::verbatim(&dotted), "d").unwrap();
+    fs::write(arkeo_core::path::verbatim(&dotted), "d").unwrap();
     let gone = sb.0.join(r"m\gone.txt");
     let holder = crate::windows::inuse::test_support::lock_in_other_process(&locked);
     let pid = holder.0.id();
@@ -1109,7 +1109,7 @@ fn recycling_a_folder_with_unrecyclable_names_says_why() {
     let top = sb.0.join("weird");
     fs::create_dir_all(&top).unwrap();
     for name in ["con", "x."] {
-        fs::write(arke_core::path::verbatim(&top.join(name)), "x").unwrap();
+        fs::write(arkeo_core::path::verbatim(&top.join(name)), "x").unwrap();
     }
     let (result, undo) = tracked(FileOp::Delete {
         paths: vec![top.clone()],
@@ -1143,9 +1143,9 @@ fn long_paths_recycle_and_undo_by_their_real_names() {
     while deep.as_os_str().len() < 280 {
         deep = deep.join("a_fairly_long_folder_name_0123456789");
     }
-    fs::create_dir_all(arke_core::path::verbatim(&deep)).unwrap();
+    fs::create_dir_all(arkeo_core::path::verbatim(&deep)).unwrap();
     let file = deep.join("deep_file_with_a_long_name.txt");
-    fs::write(arke_core::path::verbatim(&file), "x").unwrap();
+    fs::write(arkeo_core::path::verbatim(&file), "x").unwrap();
     let (result, undo) = tracked(FileOp::Delete {
         paths: vec![file.clone()],
         recycle: true,
@@ -1160,7 +1160,7 @@ fn long_paths_recycle_and_undo_by_their_real_names() {
         super::undo(&undo, None, true).map_err(|e| e.to_string()),
         Ok(OpOutcome::Done)
     );
-    assert!(fs::metadata(arke_core::path::verbatim(&file)).is_ok());
+    assert!(fs::metadata(arkeo_core::path::verbatim(&file)).is_ok());
 }
 
 #[test]
@@ -1178,7 +1178,7 @@ fn missing_source_is_an_error_not_a_panic() {
 }
 
 /// Timing for #9, not a check. Run with
-/// `cargo nextest run -p arke-app --run-ignored only bulk_delete_timing --no-capture`.
+/// `cargo nextest run -p arkeo-app --run-ignored only bulk_delete_timing --no-capture`.
 /// Uses this test's own temp folders; what it puts in the Recycle Bin is purged at the end.
 #[test]
 #[ignore = "benchmark: writes 3 x 20,000 files to %TEMP% and uses the Recycle Bin"]
@@ -1211,7 +1211,7 @@ fn bulk_delete_timing() {
         &progress,
     );
     eprintln!(
-        "recycle, IFileOperation as Arke runs it: {:?} ({:?})",
+        "recycle, IFileOperation as Arkeo runs it: {:?} ({:?})",
         started.elapsed(),
         result.map_err(|e| e.to_string())
     );
@@ -1253,7 +1253,7 @@ fn bulk_delete_timing() {
                 && item.from.components().any(|c| {
                     c.as_os_str()
                         .to_string_lossy()
-                        .starts_with("arke-fileop-test-bench-")
+                        .starts_with("arkeo-fileop-test-bench-")
                 })
         })
         .collect();
@@ -1270,7 +1270,7 @@ fn bulk_delete_timing() {
         if leftover
             .file_name()
             .to_string_lossy()
-            .starts_with("arke-fileop-test-bench-")
+            .starts_with("arkeo-fileop-test-bench-")
         {
             let _ = fs::remove_dir_all(leftover.path());
         }

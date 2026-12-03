@@ -3,11 +3,11 @@
 //! An archive manager (7-Zip, NanaZip and others built on 7-Zip; WinRAR) can't know where a drop
 //! lands, so it extracts what was dragged to a temp folder and lists those files. 7-Zip deletes
 //! that folder as soon as the drop returns; it doesn't support a drop finishing later
-//! (`IDataObjectAsyncCapability`). Arke's transfers run in the background after the drop, so
+//! (`IDataObjectAsyncCapability`). Arkeo's transfers run in the background after the drop, so
 //! they found the files gone.
 //!
-//! So dropped files under the temp folder are hard-linked into a folder of Arke's own,
-//! `%TEMP%\Arke drops\<n>`, before the drop returns: the same drive, so nothing is copied and
+//! So dropped files under the temp folder are hard-linked into a folder of Arkeo's own,
+//! `%TEMP%\Arkeo drops\<n>`, before the drop returns: the same drive, so nothing is copied and
 //! it's instant whatever the size. The transfer then moves them from there, and the source can
 //! delete its own copies whenever it likes. Where links aren't possible (a drive without them),
 //! the file is copied instead. Files elsewhere are left as they are.
@@ -19,7 +19,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use arke_core::path::is_within;
+use arkeo_core::path::is_within;
 
 /// Numbers the held-drop folders within this process.
 static NEXT: AtomicU64 = AtomicU64::new(1);
@@ -39,12 +39,12 @@ pub(crate) fn in_temp_folder<'a>(paths: impl IntoIterator<Item = &'a PathBuf>) -
     paths.into_iter().any(|p| is_within(p, &temp))
 }
 
-/// `%TEMP%\Arke drops`.
+/// `%TEMP%\Arkeo drops`.
 fn drops_root(temp: &Path) -> PathBuf {
-    temp.join("Arke drops")
+    temp.join("Arkeo drops")
 }
 
-/// A new, empty folder of Arke's own in the temp folder to hold a drop in. Clears the ones
+/// A new, empty folder of Arkeo's own in the temp folder to hold a drop in. Clears the ones
 /// finished transfers emptied.
 pub(crate) fn new_drop_folder() -> std::io::Result<PathBuf> {
     let root = drops_root(&std::env::temp_dir());
@@ -137,7 +137,7 @@ fn remove_tree(path: &Path) -> std::io::Result<()> {
 }
 
 /// How long another process's empty held-drop folder is left alone: it may be about to be
-/// filled (a drop in another Arke, or a test run beside this one).
+/// filled (a drop in another Arkeo, or a test run beside this one).
 const OTHERS_GRACE: std::time::Duration = std::time::Duration::from_secs(600);
 
 /// Removes held-drop folders that finished transfers left empty (with empty folders inside).
@@ -183,7 +183,7 @@ mod tests {
 
     fn scratch(name: &str) -> (PathBuf, tempfile::TempDir) {
         let guard = tempfile::Builder::new()
-            .prefix(&format!("arke-hold-test-{name}-"))
+            .prefix(&format!("arkeo-hold-test-{name}-"))
             .tempdir()
             .unwrap();
         (guard.path().to_path_buf(), guard)
@@ -195,7 +195,7 @@ mod tests {
     fn temp_files_are_held_and_others_left() {
         let (base, _guard) = scratch("held");
         let temp = base.join("temp");
-        let root = temp.join("Arke drops");
+        let root = temp.join("Arkeo drops");
         let extracted = temp.join("7zE1234");
         std::fs::create_dir_all(extracted.join("folder").join("deep")).unwrap();
         std::fs::write(extracted.join("a.txt"), b"alpha").unwrap();
@@ -234,12 +234,12 @@ mod tests {
         assert!(again[0].exists());
     }
 
-    /// Nothing in the temp folder: nothing happens, not even the folder of Arke's own.
+    /// Nothing in the temp folder: nothing happens, not even the folder of Arkeo's own.
     #[test]
     fn drops_from_elsewhere_are_untouched() {
         let (base, _guard) = scratch("elsewhere");
         let temp = base.join("temp");
-        let root = temp.join("Arke drops");
+        let root = temp.join("Arkeo drops");
         let file = base.join("e.txt");
         std::fs::write(&file, b"x").unwrap();
         let (paths, any) = hold_in(vec![file.clone()], &temp, &root);

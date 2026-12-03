@@ -232,10 +232,10 @@ impl PreviewPane {
                             .child(
                                 t!(
                                     "preview.page_of",
-                                    page = arke_core::format::format_count(
+                                    page = arkeo_core::format::format_count(
                                         middle.min(pages.saturating_sub(1)) as usize + 1
                                     ),
-                                    pages = arke_core::format::format_count(pages as usize)
+                                    pages = arkeo_core::format::format_count(pages as usize)
                                 )
                                 .into_owned(),
                             ),

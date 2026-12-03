@@ -1313,7 +1313,7 @@ mod tests {
 
     #[test]
     fn sparse_and_compressed_files_fall_back_to_the_estimate() {
-        let missing = Path::new(r"Z:\arke-no-such-folder");
+        let missing = Path::new(r"Z:\arkeo-no-such-folder");
         let mut usage = Usage::default();
         // Flagged, but the real size can't be read: rounded up to clusters as before.
         let sparse = Entry::new("a", EntryKind::File, 5000, None, 0x200);

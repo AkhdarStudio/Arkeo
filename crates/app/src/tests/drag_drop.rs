@@ -1,4 +1,4 @@
-//! GPUI tests: dragging and dropping, inside Arke and out to Windows.
+//! GPUI tests: dragging and dropping, inside Arkeo and out to Windows.
 
 use super::*;
 
@@ -30,7 +30,7 @@ fn dragging_files_out_of_the_window_hands_them_to_windows(cx: &mut TestAppContex
     cx.run_until_parked();
     assert!(
         shell.dragged_out.lock().is_empty(),
-        "still inside the window: Arke's own drag"
+        "still inside the window: Arkeo's own drag"
     );
     // The drag image is built in the background.
     wait_for_drag_image(cx);
@@ -54,14 +54,14 @@ fn dragging_files_out_of_the_window_hands_them_to_windows(cx: &mut TestAppContex
         [Some((PathBuf::from(r"C:\o\b.txt"), 1))],
         "image should show the item under the cursor"
     );
-    cx.update(|_, cx| assert!(!cx.has_active_drag(), "Arke's own drag should have ended"));
+    cx.update(|_, cx| assert!(!cx.has_active_drag(), "Arkeo's own drag should have ended"));
 }
 
-/// A drag over another program's window on top of Arke (a launcher toolbar, an always-on-top
-/// window) goes to Windows drag and drop even inside Arke's bounds, so the drop lands there
+/// A drag over another program's window on top of Arkeo (a launcher toolbar, an always-on-top
+/// window) goes to Windows drag and drop even inside Arkeo's bounds, so the drop lands there
 /// instead of moving the files into the pane underneath (#128).
 #[gpui::test]
-fn dragging_over_a_window_on_top_of_arke_hands_off_to_windows(cx: &mut TestAppContext) {
+fn dragging_over_a_window_on_top_of_arkeo_hands_off_to_windows(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1), file("b.txt", 1)]);
@@ -93,14 +93,14 @@ fn dragging_over_a_window_on_top_of_arke_hands_off_to_windows(cx: &mut TestAppCo
         *shell.dragged_out.lock(),
         [vec![PathBuf::from(r"C:\o\b.txt")]]
     );
-    cx.update(|_, cx| assert!(!cx.has_active_drag(), "Arke's own drag should have ended"));
-    assert!(shell.ops().is_empty(), "nothing moved inside Arke");
+    cx.update(|_, cx| assert!(!cx.has_active_drag(), "Arkeo's own drag should have ended"));
+    assert!(shell.ops().is_empty(), "nothing moved inside Arkeo");
 }
 
 /// #326: Alt+Tab in the middle of a drag. Another program takes the mouse, and the window is told
 /// the press is over (our GPUI patch sends a release far outside): the files go to Windows drag
 /// and drop, which goes on across the switch. It is marked as handed over after a lost press, so
-/// it drops only once Windows has seen the button down (Arke can't tell from the background).
+/// it drops only once Windows has seen the button down (Arkeo can't tell from the background).
 /// A press lost before any drag started hands nothing over.
 #[gpui::test]
 fn alt_tab_mid_drag_hands_the_files_to_windows(cx: &mut TestAppContext) {
@@ -149,14 +149,14 @@ fn alt_tab_mid_drag_hands_the_files_to_windows(cx: &mut TestAppContext) {
         assert!(!cx.has_active_drag());
         assert!(!cx.has_global::<crate::explorer::DraggingOutside>());
     });
-    assert!(shell.ops().is_empty(), "nothing moved inside Arke");
+    assert!(shell.ops().is_empty(), "nothing moved inside Arkeo");
 }
 
-/// Dragging out and back in: Windows drag is cancelled and Arke's own drag resumes. Dropping on a
+/// Dragging out and back in: Windows drag is cancelled and Arkeo's own drag resumes. Dropping on a
 /// folder still moves (not the copy GPUI always reports), and dragging out again hands off to
 /// Windows again.
 #[gpui::test]
-fn dragging_back_into_the_window_resumes_arkes_own_drag(cx: &mut TestAppContext) {
+fn dragging_back_into_the_window_resumes_arkeos_own_drag(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\r", vec![dir("sub"), file("a.txt", 1)]);
@@ -189,7 +189,7 @@ fn dragging_back_into_the_window_resumes_arkes_own_drag(cx: &mut TestAppContext)
     cx.update(|_, cx| {
         assert!(
             cx.has_active_drag(),
-            "dragged back in: Arke's own drag should continue"
+            "dragged back in: Arkeo's own drag should continue"
         );
         assert!(
             cx.has_global::<crate::explorer::PendingDragOut>(),
@@ -680,7 +680,10 @@ fn right_button_drag_asks_what_to_do_on_drop(cx: &mut TestAppContext) {
     );
     cx.run_until_parked();
     cx.update(|_, cx| {
-        assert!(cx.has_active_drag(), "the right button started Arke's drag");
+        assert!(
+            cx.has_active_drag(),
+            "the right button started Arkeo's drag"
+        );
         assert!(cx.has_global::<crate::explorer::RightDrag>());
     });
     cx.simulate_mouse_move(on_sub, Some(MouseButton::Right), Modifiers::none());
@@ -1187,7 +1190,7 @@ fn files_dropped_on_a_program_open_with_it(cx: &mut TestAppContext) {
 }
 
 /// The drop menu on a folder also lists what the folder's drag-and-drop handlers add (an
-/// archiver's "Extract here"), after Arke's own items and a separator, as File Explorer's does.
+/// archiver's "Extract here"), after Arkeo's own items and a separator, as File Explorer's does.
 /// The handler is read for the dropped paths and the folder, and its item runs in its own menu.
 #[gpui::test]
 fn the_drop_menu_lists_the_folders_drop_handlers(cx: &mut TestAppContext) {
@@ -1258,5 +1261,5 @@ fn the_drop_menu_lists_the_folders_drop_handlers(cx: &mut TestAppContext) {
         !shell.shell_invoked.lock().is_empty()
     });
     assert_eq!(*shell.shell_invoked.lock(), [(200, 3)]);
-    assert!(shell.ops().is_empty(), "nothing moved or copied by Arke");
+    assert!(shell.ops().is_empty(), "nothing moved or copied by Arkeo");
 }

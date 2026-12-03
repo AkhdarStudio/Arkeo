@@ -307,7 +307,7 @@ fn right_click_on_the_empty_search_box_gives_a_working_edit_menu(cx: &mut TestAp
     cx.run_until_parked();
     let panel = view
         .update(cx, |v, _| {
-            v.panel_geometry_for_test(arke_core::index_query::Facet::Type)
+            v.panel_geometry_for_test(arkeo_core::index_query::Facet::Type)
                 .0
         })
         .expect("search panel drawn");

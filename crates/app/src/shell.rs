@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use arke_core::failure::FailReason;
+use arkeo_core::failure::FailReason;
 use rust_i18n::t;
 
 pub(crate) use crate::platform::menu_handler;
@@ -100,7 +100,7 @@ pub(crate) fn runs_itself(path: &Path) -> bool {
     })
 }
 
-/// The localized reason a share could not be connected, disconnected or mapped, for Arke's dialog
+/// The localized reason a share could not be connected, disconnected or mapped, for Arkeo's dialog
 /// and notices.
 pub(crate) fn net_error_text(error: &NetError) -> String {
     match error {
@@ -227,7 +227,7 @@ pub(crate) enum ShellError {
     Net(#[from] NetError),
     /// A remote location (SFTP, WebDAV) failed.
     #[error(transparent)]
-    Remote(#[from] arke_remote::RemoteError),
+    Remote(#[from] arkeo_remote::RemoteError),
     /// A Windows-only feature asked for on a remote location.
     #[error("{}", t!("error.not_on_remote"))]
     NotOnRemote,
@@ -300,7 +300,7 @@ pub(crate) fn items_failed_in(failed: &[ItemFailure], roots: &[PathBuf]) -> Stri
             if !is_internal_name(&one.name())
                 && !roots
                     .iter()
-                    .any(|r| r != &one.path && arke_core::path::is_within(&one.path, r)) =>
+                    .any(|r| r != &one.path && arkeo_core::path::is_within(&one.path, r)) =>
         {
             failure_text(one)
         }
@@ -416,7 +416,7 @@ pub(crate) fn failures_summary(failed: &[ItemFailure], roots: &[PathBuf]) -> Fai
     for f in failed {
         let name = roots
             .iter()
-            .find(|r| arke_core::path::is_within(&f.path, r))
+            .find(|r| arkeo_core::path::is_within(&f.path, r))
             .map_or_else(
                 || f.name(),
                 |r| {
@@ -505,7 +505,7 @@ impl From<windows::core::Error> for ShellError {
     }
 }
 
-/// A platform call's failure, with the text Arke shows for it.
+/// A platform call's failure, with the text Arkeo shows for it.
 impl From<PlatformError> for ShellError {
     fn from(e: PlatformError) -> Self {
         match e {
@@ -670,9 +670,9 @@ pub(crate) fn redo_of(op: &FileOp, undo: &Undo) -> Option<FileOp> {
 /// How a drag into another program (Windows drag and drop) ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum DragOutEnd {
-    /// Dropped in another program, or cancelled. Arke's drag ends too.
+    /// Dropped in another program, or cancelled. Arkeo's drag ends too.
     Finished,
-    /// Dragged back into an Arke window. Windows drag and drop is cancelled and Arke's own drag resumes
+    /// Dragged back into an Arkeo window. Windows drag and drop is cancelled and Arkeo's own drag resumes
     /// (the drop still picks move or copy as usual).
     Returned,
 }
@@ -717,7 +717,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         FileDetails::default()
     }
     /// Folders pinned to Quick Access in Windows' File Explorer, in Explorer's order. `None` when
-    /// they could not be read; `Some` of an empty list when none are pinned. Read only: Arke never
+    /// they could not be read; `Some` of an empty list when none are pinned. Read only: Arkeo never
     /// changes Windows' Quick Access. Background thread.
     fn quick_access_pinned(&self) -> Option<Vec<PathBuf>> {
         None
@@ -770,7 +770,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// Opens a file with its default program. Background thread (runs shell extensions and other third-party code).
     /// `sort` is the order of the folder view it is opened from: viewers that step through the folder (Photos'
     /// previous and next) follow it, as when opened from File Explorer. `None` outside a folder view.
-    fn open(&self, path: &Path, sort: Option<arke_core::SortSpec>) -> Result<(), ShellError>;
+    fn open(&self, path: &Path, sort: Option<arkeo_core::SortSpec>) -> Result<(), ShellError>;
     /// Opens several files with their default programs, handing the files that share a program to
     /// it in one call, as File Explorer does for Enter on a selection (#747): a player gets them
     /// as one playlist in one window instead of one window each. Returns the files that failed,
@@ -778,7 +778,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     fn open_many(
         &self,
         paths: &[PathBuf],
-        sort: Option<arke_core::SortSpec>,
+        sort: Option<arkeo_core::SortSpec>,
     ) -> Vec<(PathBuf, ShellError)> {
         paths
             .iter()
@@ -805,7 +805,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     ) -> (Result<OpOutcome, ShellError>, Option<Undo>) {
         (self.file_op(op, owner), None)
     }
-    /// Like `file_op_undoable` without the Windows progress window: progress goes to `progress` for Arke to draw,
+    /// Like `file_op_undoable` without the Windows progress window: progress goes to `progress` for Arkeo to draw,
     /// and setting `progress.cancel` stops it. A copy or move goes under its items' own names: one whose name is
     /// taken is refused, never replaced, and Windows shows no conflict dialog (`SettledOp::unchecked`). Background
     /// thread.
@@ -818,7 +818,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         let _ = progress;
         self.file_op_undoable(op, owner)
     }
-    /// Runs a copy or move whose name conflicts Arke has settled with the user (`explorer/conflicts.rs`): every
+    /// Runs a copy or move whose name conflicts Arkeo has settled with the user (`explorer/conflicts.rs`): every
     /// item lands where `op` says, nothing asks, and a target taken by anything the user didn't choose to replace
     /// is refused and reported (`FailReason::NameTaken`), never written over. Otherwise as `file_op_tracked`.
     /// Background thread.
@@ -829,7 +829,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         progress: &std::sync::Arc<OpProgress>,
     ) -> (Result<OpOutcome, ShellError>, Option<Undo>);
     /// Whether an operation on `paths` that was refused for lack of permission could go through
-    /// as administrator (#586): Arke doesn't run as administrator already, and they are all on
+    /// as administrator (#586): Arkeo doesn't run as administrator already, and they are all on
     /// this computer (a network share or server has permissions of its own, and programs run as
     /// administrator don't see mapped drives). Reads no file, so it is fine on the UI thread.
     fn can_elevate(&self, paths: &[PathBuf]) -> bool {
@@ -838,7 +838,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Runs `op` as administrator: the system asks for permission (UAC), and that is the only
     /// window. Progress goes to `progress`, and setting `progress.cancel` stops it before the next
-    /// item. Arke has settled every name conflict (`op` says where each item lands); an item whose
+    /// item. Arkeo has settled every name conflict (`op` says where each item lands); an item whose
     /// name is taken after that stops the operation rather than replacing anything. Nothing is
     /// returned to undo: putting items back would need the permission again. Background thread.
     fn file_op_elevated(
@@ -853,10 +853,10 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// Drags files into another program via Windows drag and drop; returns on drop or cancel with how it ended.
     /// Call on the UI thread while the left button is down (the drag loop needs a thread with a window). No file system access.
     /// `image` is the cursor image from [`Shell::drag_image`]; if it is not ready only the cursor shows.
-    /// `after_lost_press`: another program took the mouse in the middle of Arke's drag (Alt+Tab,
-    /// #326). Arke, now in the background, can't read whether the button is still down, so the
+    /// `after_lost_press`: another program took the mouse in the middle of Arkeo's drag (Alt+Tab,
+    /// #326). Arkeo, now in the background, can't read whether the button is still down, so the
     /// drag drops only once Windows has seen the button down (otherwise it is cancelled), and
-    /// coming back over Arke doesn't hand it back (Arke's own drag is over).
+    /// coming back over Arkeo doesn't hand it back (Arkeo's own drag is over).
     /// `offers` is what the program the drag ends in may do with them (the drop policy's
     /// [`crate::explorer::drop_policy::Op::HandOut`]).
     fn drag_out(
@@ -871,7 +871,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Whether another program's window is on top of `owner` at the cursor, such as a launcher
     /// toolbar or an always-on-top window: a drag over it belongs to Windows drag and drop even
-    /// inside Arke's bounds (#128). UI thread, no file system access.
+    /// inside Arkeo's bounds (#128). UI thread, no file system access.
     fn covered_at_cursor(&self, owner: Option<WindowRef>) -> bool {
         let _ = owner;
         false
@@ -885,7 +885,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// Builds the drag image. `base` is an existing thumbnail; falls back to the system icon. Background thread.
     fn drag_image(
         &self,
-        base: Option<arke_core::thumbs::Thumbnail>,
+        base: Option<arkeo_core::thumbs::Thumbnail>,
         request: &DragImageRequest,
     ) -> Option<DragImage> {
         let _ = (base, request);
@@ -1004,13 +1004,13 @@ pub(crate) trait Shell: Send + Sync + 'static {
         true
     }
     /// System icon (only requested for `.exe`, `.lnk`, `.ico`). Background thread (COM, may read the file).
-    fn file_icon(&self, path: &Path, size: u32) -> Option<arke_core::thumbs::Thumbnail>;
+    fn file_icon(&self, path: &Path, size: u32) -> Option<arkeo_core::thumbs::Thumbnail>;
 
     /// The icon Windows has for files of type `ext` (lowercase, no dot) from the program
     /// registered for it; `None` when none is registered (the theme icon stays). Reads no file.
     /// `px` is the physical size it will be drawn at (the system's own frame for it is used when
     /// it has one; 0 for the largest available). Background thread.
-    fn type_icon(&self, _ext: &str, _px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn type_icon(&self, _ext: &str, _px: u32) -> Option<arkeo_core::thumbs::Thumbnail> {
         None
     }
 
@@ -1021,7 +1021,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+    ) -> Result<Option<arkeo_core::thumbs::Thumbnail>, ShellError> {
         let _ = (path, max_side);
         Ok(None)
     }
@@ -1032,7 +1032,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     fn media_details(
         &self,
         path: &Path,
-    ) -> Result<Option<arke_core::media_info::MediaDetails>, ShellError> {
+    ) -> Result<Option<arkeo_core::media_info::MediaDetails>, ShellError> {
         let _ = path;
         Ok(None)
     }
@@ -1055,14 +1055,14 @@ pub(crate) trait Shell: Send + Sync + 'static {
         path: &Path,
         index: i32,
         px: u32,
-    ) -> Option<arke_core::thumbs::Thumbnail> {
+    ) -> Option<arkeo_core::thumbs::Thumbnail> {
         let _ = (path, index, px);
         None
     }
 
-    /// "More options": reads the Windows context menu entries (including third-party shell extensions) for Arke to draw.
+    /// "More options": reads the Windows context menu entries (including third-party shell extensions) for Arkeo to draw.
     /// With `background`, `paths` is one folder and the menu is its empty-space menu (New, Open in Terminal, ...).
-    /// Shell extensions are loaded in a separate process (`shell_host.rs`), never in Arke itself. Background thread.
+    /// Shell extensions are loaded in a separate process (`shell_host.rs`), never in Arkeo itself. Background thread.
     /// The menu object stays alive there; later calls invoke an entry or release it by `session`.
     /// `extended`: Shift was held, so commands registered to show only then are included (#272).
     fn shell_menu(
@@ -1077,7 +1077,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         true
     }
     /// Invokes entry `id` from [`Shell::shell_menu`]; the menu is released afterwards. `client_point` is where the
-    /// right click happened (physical pixels in Arke's client area); some commands open windows there. Background thread.
+    /// right click happened (physical pixels in Arkeo's client area); some commands open windows there. Background thread.
     fn invoke_shell_menu(
         &self,
         session: u64,
@@ -1122,7 +1122,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(Vec::new())
     }
     /// One extension's menu, read on its own beside the whole menu, and how long that took.
-    /// `group` is the Arke menu asking: older menus' extension menus are released. Invoked and
+    /// `group` is the Arkeo menu asking: older menus' extension menus are released. Invoked and
     /// released like [`Shell::shell_menu`]'s. Background thread.
     fn shell_menu_handler(
         &self,
@@ -1143,7 +1143,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(Vec::new())
     }
     /// One drag-and-drop handler's menu for `paths` let go on `folder`, and how long that took.
-    /// `group` is the Arke menu asking, as for [`Shell::shell_menu_handler`]; its items are
+    /// `group` is the Arkeo menu asking, as for [`Shell::shell_menu_handler`]; its items are
     /// invoked and released the same way. Background thread.
     fn shell_drop_handler(
         &self,
@@ -1196,7 +1196,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// Which physical drive `path` is on, for the operation queue: jobs on the same key run one
     /// after another. The default is the volume (`E:`, or `\\server\share` for network shares). Background thread.
     fn drive_key(&self, path: &Path) -> String {
-        arke_core::watches::volume_key(path).unwrap_or_default()
+        arkeo_core::watches::volume_key(path).unwrap_or_default()
     }
     /// Whether the drive can be ejected (USB, memory card, optical, external disk). Fast enough to call while opening a menu.
     fn is_ejectable(&self, root: &Path) -> bool {
@@ -1233,7 +1233,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Err(ShellError::Unsupported)
     }
     /// Windows "Choose another app" dialog, as Explorer opens it, with "Always" (saved by
-    /// Windows itself, never by Arke). Background thread.
+    /// Windows itself, never by Arkeo). Background thread.
     fn choose_app(&self, path: &Path, owner: Option<WindowRef>) -> Result<(), ShellError> {
         let _ = (path, owner);
         Err(ShellError::Unsupported)
@@ -1284,7 +1284,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
 
     /// Network location checks (probing servers, mapped drives). `None` disables probing and network folder tracking (tests).
-    fn net_probe(&self) -> Option<std::sync::Arc<dyn arke_core::net::NetProbe>> {
+    fn net_probe(&self) -> Option<std::sync::Arc<dyn arkeo_core::net::NetProbe>> {
         None
     }
     /// Connects to a share (log in, or map a drive letter). On failure returns a user-facing reason. Background thread.
@@ -1304,18 +1304,18 @@ pub(crate) trait Shell: Send + Sync + 'static {
         let _ = on;
         Ok(())
     }
-    /// Adds or removes Arke's Start menu shortcut (a file in the user's Start menu folder, no
+    /// Adds or removes Arkeo's Start menu shortcut (a file in the user's Start menu folder, no
     /// registry). Background thread.
     fn set_start_menu(&self, on: bool) -> Result<(), ShellError> {
         let _ = on;
         Ok(())
     }
-    /// The ID Arke's windows go by on the taskbar (Windows: the AppUserModelID), `None` where
+    /// The ID Arkeo's windows go by on the taskbar (Windows: the AppUserModelID), `None` where
     /// there is none.
     fn taskbar_app_id(&self) -> Option<String> {
         None
     }
-    /// Gives Arke's pinned shortcuts [`Self::taskbar_app_id`] (Windows: those made before Arke
+    /// Gives Arkeo's pinned shortcuts [`Self::taskbar_app_id`] (Windows: those made before Arkeo
     /// had it, #589), so they share the taskbar button of its windows; how many changed.
     /// Background thread.
     fn update_pinned_shortcuts(&self) -> Result<usize, ShellError> {
@@ -1332,7 +1332,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(false)
     }
     /// Windows "Open" dialog for one existing file, owned by `owner`; `None` on cancel. Shown in
-    /// a separate process so its shell extensions never load into Arke (`platform/src/windows/picker.rs`).
+    /// a separate process so its shell extensions never load into Arkeo (`platform/src/windows/picker.rs`).
     /// Blocks until the dialog closes; background thread.
     fn pick_file(
         &self,
@@ -1351,12 +1351,12 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// The first page of a PDF as a thumbnail fitted within `max_side`, for file lists. Where
     /// the shell can, it renders in a separate process so a malformed file can't stall or crash
-    /// Arke; the default renders in this one. Background thread. `Ok(None)`: no thumbnail.
+    /// Arkeo; the default renders in this one. Background thread. `Ok(None)`: no thumbnail.
     fn pdf_thumbnail(
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+    ) -> Result<Option<arkeo_core::thumbs::Thumbnail>, ShellError> {
         Ok(self
             .render_pdf(path, 0, (max_side, max_side))
             .ok()

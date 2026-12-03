@@ -58,7 +58,7 @@ pub(super) fn alerts(cx: &mut VisualTestContext) -> Vec<String> {
         .collect()
 }
 
-/// Map network drive: Arke's dialog collects folder, letter and credentials and connects in the
+/// Map network drive: Arkeo's dialog collects folder, letter and credentials and connects in the
 /// background. Failures show in the dialog for editing; it closes only on success. The password
 /// never appears in debug output.
 #[gpui::test]
@@ -192,7 +192,7 @@ fn remote_shell_passes_local_calls_through_and_keeps_servers_out() {
 /// goes back to the server with the share selected.
 #[gpui::test]
 fn server_lists_its_shares_and_up_returns_to_it(cx: &mut TestAppContext) {
-    use arke_core::net::{STYPE_DISKTREE, Share};
+    use arkeo_core::net::{STYPE_DISKTREE, Share};
     let fs = FakeFs::new();
     fs.insert_many(r"\\nas\team", 2);
     let shell = Arc::new(FakeShell::default());

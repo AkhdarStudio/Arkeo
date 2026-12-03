@@ -54,7 +54,7 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::wide;
+use arkeo_core::wide;
 use windows::Win32::Globalization::{
     GetUserDefaultLocaleName, GetUserDefaultUILanguage, LCIDToLocaleName,
 };
@@ -165,7 +165,7 @@ pub fn run_elevated(exe: &Path, args: &str) -> Result<u32, ElevateError> {
     use windows::Win32::UI::Shell::SEE_MASK_NOCLOSEPROCESS;
     use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
     use windows::core::Owned;
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!arkeo_core::fs::is_ui_thread());
     let verb = wide("runas");
     let file = wide(exe.as_os_str());
     let params = wide(args);
@@ -269,7 +269,7 @@ pub fn set_dark_frame(window: WindowRef, dark: bool) {
     use windows::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
     let hwnd = window.raw();
     let value = windows::core::BOOL::from(dark);
-    // SAFETY: hwnd is Arke's own live window; value is valid and correctly sized for the call.
+    // SAFETY: hwnd is Arkeo's own live window; value is valid and correctly sized for the call.
     let set = unsafe {
         DwmSetWindowAttribute(
             HWND(hwnd as *mut _),
@@ -301,8 +301,8 @@ pub fn windows_version() -> Option<(u32, u32, u32)> {
 
 /// The HTTP transport WebDAV uses: WinHTTP. `None` when it can't be had (logged): without
 /// winhttp.dll (a stripped Windows) opening it would be a failed delayed load.
-pub fn webdav_transport() -> Option<Arc<dyn arke_remote::dav::Transport>> {
-    match dll::system_dll("winhttp.dll").then(arke_remote::http::WinHttp::new) {
+pub fn webdav_transport() -> Option<Arc<dyn arkeo_remote::dav::Transport>> {
+    match dll::system_dll("winhttp.dll").then(arkeo_remote::http::WinHttp::new) {
         Some(Ok(http)) => Some(Arc::new(http)),
         Some(Err(err)) => {
             log::error!("WinHTTP unavailable, WebDAV disabled: {err}");
@@ -365,10 +365,10 @@ pub fn raw_command_line() -> String {
     unsafe { line.to_string() }.unwrap_or_default()
 }
 
-/// The class of Arke's normal windows (`third_party/gpui-pre-windows`).
-const WINDOW_CLASS: &str = "ArkeWindow";
+/// The class of Arkeo's normal windows (`third_party/gpui-pre-windows`).
+const WINDOW_CLASS: &str = "ArkeoWindow";
 
-/// This process's `ArkeWindow`s (their HWNDs), front to back.
+/// This process's `ArkeoWindow`s (their HWNDs), front to back.
 pub fn windows_front_to_back() -> Vec<isize> {
     use windows::Win32::Foundation::{HWND, LPARAM};
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -430,18 +430,18 @@ pub fn supports_mica() -> bool {
     status.is_ok() && info.dwMajorVersion >= 10 && info.dwBuildNumber >= 22000
 }
 
-/// UI language: `ARKE_LANG` wins, otherwise the user locale. Traditional Chinese locales
+/// UI language: `ARKEO_LANG` wins, otherwise the user locale. Traditional Chinese locales
 /// (TW, HK, MO, Hant) map to zh-TW, other Chinese ones (CN, SG, Hans, plain zh) to zh-CN,
 /// Japanese, German, Spanish and Portuguese ones to ja, de, es and pt-BR, everything else to
 /// English.
 pub fn ui_locale() -> String {
-    if let Ok(lang) = std::env::var("ARKE_LANG") {
+    if let Ok(lang) = std::env::var("ARKEO_LANG") {
         return lang;
     }
     system_locale().to_owned()
 }
 
-/// UI language Windows itself is set to (`zh-TW`, `zh-CN`, `ja`, `de`, `es`, `pt-BR` or `en`), ignoring `ARKE_LANG` and the
+/// UI language Windows itself is set to (`zh-TW`, `zh-CN`, `ja`, `de`, `es`, `pt-BR` or `en`), ignoring `ARKEO_LANG` and the
 /// Language setting.
 pub(crate) fn system_locale() -> &'static str {
     locale_for(&user_locale_name())
@@ -480,8 +480,8 @@ pub fn text_locale(ui: &str, system: &str) -> Option<&'static str> {
     (!same).then_some(own)
 }
 
-/// The language Windows shows its own texts in (File Explorer's type names), as one of Arke's
-/// locales; `None` when Arke has no translation for it. Not the regional format of
+/// The language Windows shows its own texts in (File Explorer's type names), as one of Arkeo's
+/// locales; `None` when Arkeo has no translation for it. Not the regional format of
 /// [`system_locale`].
 pub fn system_display_locale() -> Option<&'static str> {
     let mut buf = [0u16; 85];
@@ -493,7 +493,7 @@ pub fn system_display_locale() -> Option<&'static str> {
     display_locale_for(&String::from_utf16_lossy(&buf[..len - 1]))
 }
 
-/// [`locale_for`], but `None` for a language Arke has no locale for (it would read as English).
+/// [`locale_for`], but `None` for a language Arkeo has no locale for (it would read as English).
 fn display_locale_for(name: &str) -> Option<&'static str> {
     let locale = locale_for(name);
     (locale != "en" || is_language(&name.to_ascii_lowercase(), "en")).then_some(locale)

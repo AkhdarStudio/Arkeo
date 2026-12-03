@@ -281,7 +281,7 @@ pub(crate) fn external_folders(paths: &[PathBuf], cx: &App) -> Folders {
 /// A drag from another program is over a place that may add its folders to the favorites: finds
 /// out which of its `paths` are folders, in the background, once per drag (the answer is kept
 /// until the drag ends, [`clear`]). A drag too long to check stays unknown, and adds nothing.
-pub(crate) fn check_folders(paths: Vec<PathBuf>, fs: Arc<dyn arke_core::Fs>, cx: &mut App) {
+pub(crate) fn check_folders(paths: Vec<PathBuf>, fs: Arc<dyn arkeo_core::Fs>, cx: &mut App) {
     if paths.len() > CHECK_CAP {
         return;
     }
@@ -322,7 +322,7 @@ pub(crate) fn check_folders(paths: Vec<PathBuf>, fs: Arc<dyn arke_core::Fs>, cx:
 }
 
 /// The folders among `paths` (a drive root counts), in order. Reads metadata: off the UI thread.
-fn folders_among(fs: &dyn arke_core::Fs, paths: &[PathBuf]) -> Vec<PathBuf> {
+fn folders_among(fs: &dyn arkeo_core::Fs, paths: &[PathBuf]) -> Vec<PathBuf> {
     paths
         .iter()
         .filter(|p| p.parent().is_none() || fs.stat(p).is_ok_and(|e| e.is_dir_like()))

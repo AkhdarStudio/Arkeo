@@ -55,7 +55,7 @@ const BLOCK_SIZE: usize = 64 * 1024;
 /// Declares the functions used, loaded by name from the DLL.
 macro_rules! api {
     ($($field:ident: fn($($arg:ty),*) -> $ret:ty = $symbol:literal;)*) => {
-        /// The libarchive functions Arke uses, resolved from archiveint.dll.
+        /// The libarchive functions Arkeo uses, resolved from archiveint.dll.
         pub(super) struct Api {
             $($field: unsafe extern "C" fn($($arg),*) -> $ret,)*
         }

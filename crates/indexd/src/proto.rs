@@ -1,29 +1,29 @@
-//! Protocol between Arke and `arke-indexd`.
+//! Protocol between Arkeo and `arkeo-indexd`.
 //!
 //! Byte-mode named pipe; each message is prefixed with a 4-byte little-endian length. Paths are
 //! sent as UTF-16 since Windows file names may not be valid UTF-8. The first message is always
 //! [`Request::Hello`], and a version mismatch drops the connection.
 //!
 //! Later requests ([`Request::List`]) get new tags without a version bump: an older service
-//! doesn't understand them and disconnects, and Arke falls back to its old path.
+//! doesn't understand them and disconnects, and Arkeo falls back to its old path.
 
 use std::ffi::OsString;
 use std::io::{self, Read, Write};
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::PathBuf;
 
-use arke_core::journal::{Change, Cursor, Listed};
+use arkeo_core::journal::{Change, Cursor, Listed};
 
 /// Protocol version exchanged in [`Request::Hello`] / [`Reply::Hello`]; both sides must match.
 pub const VERSION: u32 = 1;
 /// Pipe the installed service listens on.
-pub const PIPE_NAME: &str = r"\\.\pipe\arke-indexd";
+pub const PIPE_NAME: &str = r"\\.\pipe\arkeo-indexd";
 /// Windows service name (SCM).
-pub const SERVICE_NAME: &str = "ArkeIndex";
+pub const SERVICE_NAME: &str = "ArkeoIndex";
 /// Maximum message length.
 pub const MAX_FRAME: usize = 16 * 1024 * 1024;
 
-/// Message from Arke to the service.
+/// Message from Arkeo to the service.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Request {
     /// First message on every connection.
@@ -49,14 +49,14 @@ pub enum Request {
     List {
         /// Volume root to list.
         root: PathBuf,
-        /// Read the MFT at very low I/O priority (Arke already has an older index to show, so
+        /// Read the MFT at very low I/O priority (Arkeo already has an older index to show, so
         /// the rescan can yield to whatever the user is doing). Sent as a trailing byte only
         /// when set, so a plain request is the same bytes an older service expects.
         background: bool,
     },
 }
 
-/// Message from the service to Arke.
+/// Message from the service to Arkeo.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reply {
     /// Answer to [`Request::Hello`].
@@ -431,7 +431,7 @@ mod tests {
             Reply::Ping,
             Reply::Listing(vec![
                 Listed {
-                    parent: arke_core::journal::LISTED_ROOT,
+                    parent: arkeo_core::journal::LISTED_ROOT,
                     name: "季報告.pdf".into(),
                     attributes: 0x20,
                     size: u64::MAX,

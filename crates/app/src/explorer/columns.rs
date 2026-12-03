@@ -23,8 +23,8 @@ use std::path::{Component, Path, PathBuf, Prefix};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use arke_core::filetype::FileKind;
-use arke_core::{DeltaOutcome, DirModel, DirService, Entry, IoEvent, NavKind, service};
+use arkeo_core::filetype::FileKind;
+use arkeo_core::{DeltaOutcome, DirModel, DirService, Entry, IoEvent, NavKind, service};
 use gpui::{
     AnyElement, ClickEvent, Context, Div, Entity, MouseDownEvent, Pixels, ScrollStrategy,
     SharedString, UniformListScrollHandle, Window, div, prelude::*, px, svg, uniform_list,
@@ -102,7 +102,7 @@ pub(super) fn is_drive_root(path: &Path) -> bool {
 /// What the parent column lists for the folder `here`: its parent (a share root's is its
 /// server, listed as its shares), or the drives for a drive root, which has none.
 fn parent_level(here: &Path) -> Option<ParentLevel> {
-    match arke_core::path::parent(here) {
+    match arkeo_core::path::parent(here) {
         Some(parent) => Some(ParentLevel::Folder(parent)),
         None => is_drive_root(here).then_some(ParentLevel::Drives),
     }
@@ -264,7 +264,7 @@ impl Explorer {
     pub(super) fn handle_parent_io(&mut self, id: u64, event: IoEvent, cx: &mut Context<Self>) {
         let opts = self.tree_list_options();
         let here = self.current_path().map(Path::to_path_buf);
-        let here_name = here.as_deref().and_then(arke_core::path::leaf_name);
+        let here_name = here.as_deref().and_then(arkeo_core::path::leaf_name);
         let Some(column) = self.column_view.parent.as_mut() else {
             return;
         };
@@ -780,7 +780,7 @@ impl Explorer {
 
     /// Whether a middle column row ends with a folder arrow.
     fn column_row_tail_shown(entry: &Entry) -> bool {
-        entry.is_dir_like() && arke_core::filetype::file_kind(entry) == FileKind::Folder
+        entry.is_dir_like() && arkeo_core::filetype::file_kind(entry) == FileKind::Folder
     }
 
     /// The parent column's divider, over its right border (drawn above the current column, whose
@@ -858,7 +858,7 @@ pub(super) fn accept_drops<E: InteractiveElement>(
 
 /// The parent column when its folder couldn't be listed: why, like the list's own error page.
 fn parent_failed(column: Div, dir: &Path, reason: &str) -> AnyElement {
-    let name = arke_core::path::leaf_name(dir).unwrap_or_else(|| dir.display().to_string());
+    let name = arkeo_core::path::leaf_name(dir).unwrap_or_else(|| dir.display().to_string());
     let icon = svg()
         .path(Icon::Close.path())
         .size(theme::s_24())
@@ -949,7 +949,7 @@ impl Explorer {
             .as_ref()
             .and_then(|c| c.listing.as_ref())
             .and_then(|l| l.model.entries.get(ix))
-            .map_or(FileKind::Other, arke_core::filetype::file_kind)
+            .map_or(FileKind::Other, arkeo_core::filetype::file_kind)
     }
 }
 

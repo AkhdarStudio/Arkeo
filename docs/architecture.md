@@ -8,20 +8,20 @@ it that way. [CONTRIBUTING.md](../CONTRIBUTING.md) has the ground rules for the 
 
 | Crate | What it holds | Depends on |
 | --- | --- | --- |
-| `arke-formats` | File formats Arke reads: Office Open XML, Markdown, EXIF, text encodings, highlighting, design files' thumbnails | nothing of Arke |
-| `arke-notes` | The changeset format and the changelogs (app and xtask) | nothing of Arke |
-| `arke-core` | The directory model, sorting, filtering, the index, archives, `wide()` | formats |
-| `arke-remote` | SFTP, WebDAV and phones behind the `Fs` trait | core |
-| `arke-ui` | The design system and GPUI widgets: theme, icons, motion, text input, popups | core |
-| `arke-platform` | What the app asks of the operating system, behind neutral types | core, remote |
-| `arke-indexd` | The optional search service (NTFS MFT and USN journal) | core |
-| `arke-app` | The app: windows, tabs, panes, settings, and the glue to the platform layer | all of the above |
+| `arkeo-formats` | File formats Arkeo reads: Office Open XML, Markdown, EXIF, text encodings, highlighting, design files' thumbnails | nothing of Arkeo |
+| `arkeo-notes` | The changeset format and the changelogs (app and xtask) | nothing of Arkeo |
+| `arkeo-core` | The directory model, sorting, filtering, the index, archives, `wide()` | formats |
+| `arkeo-remote` | SFTP, WebDAV and phones behind the `Fs` trait | core |
+| `arkeo-ui` | The design system and GPUI widgets: theme, icons, motion, text input, popups | core |
+| `arkeo-platform` | What the app asks of the operating system, behind neutral types | core, remote |
+| `arkeo-indexd` | The optional search service (NTFS MFT and USN journal) | core |
+| `arkeo-app` | The app: windows, tabs, panes, settings, and the glue to the platform layer | all of the above |
 
-`arke-app` is a library (`arke_app`); `arke.exe` is a `main.rs` that calls `arke_app::run`, so
+`arkeo-app` is a library (`arkeo_app`); `arkeo.exe` is a `main.rs` that calls `arkeo_app::run`, so
 tests and benchmarks use the same code.
 
-Dependencies only point down the table. Nothing depends on `arke-app`, and only `arke-app` and
-`arke-ui` depend on GPUI. Cargo enforces both: a crate can't name what it doesn't depend on.
+Dependencies only point down the table. Nothing depends on `arkeo-app`, and only `arkeo-app` and
+`arkeo-ui` depend on GPUI. Cargo enforces both: a crate can't name what it doesn't depend on.
 
 GPUI and its Windows platform are patched copies of the crates.io packages in `third_party/`;
 the changes are kept as patch files there, and `cargo xtask gpui-patches check` compares the
@@ -29,8 +29,8 @@ copies with them ([third_party/README.md](../third_party/README.md)).
 
 ## The platform layer
 
-Everything that calls the operating system lives in `arke-platform`, one module per system
-(`arke_platform::windows`; Linux and macOS get theirs beside it). Its root modules (`types`,
+Everything that calls the operating system lives in `arkeo-platform`, one module per system
+(`arkeo_platform::windows`; Linux and macOS get theirs beside it). Its root modules (`types`,
 `error`, `paths`, `http`, `takeover`, `tray`, `menu_handler`) hold the neutral types every
 system shares.
 
@@ -48,20 +48,20 @@ passes it in. The text users see for a platform error is the app's: `PlatformErr
 `ShellError`, whose messages are in the app's locales.
 
 Code that only exists on Windows by nature (the uninstaller, the legacy tools) is declared under
-`#[cfg(windows)]` and may call `arke_platform::windows` directly. Everything else goes through the
+`#[cfg(windows)]` and may call `arkeo_platform::windows` directly. Everything else goes through the
 facades, so a port adds modules instead of editing shared code.
 
 ## Shared helpers
 
 Use these instead of writing another copy:
 
-- `arke_core::wide(s)`: a NUL-terminated UTF-16 string for the Windows API.
-- `arke_platform::spawn_thread(name, f)`: a named background thread whose spawn failure is logged.
-- `arke_platform::paths`: Arke's folders under `%APPDATA%` and `%LOCALAPPDATA%`.
+- `arkeo_core::wide(s)`: a NUL-terminated UTF-16 string for the Windows API.
+- `arkeo_platform::spawn_thread(name, f)`: a named background thread whose spawn failure is logged.
+- `arkeo_platform::paths`: Arkeo's folders under `%APPDATA%` and `%LOCALAPPDATA%`.
 
 ## Components
 
-`arke_ui::components` holds the controls every page draws the same way: `Button` (outlined,
+`arkeo_ui::components` holds the controls every page draws the same way: `Button` (outlined,
 accent, quiet, subtle, danger; row and dialog sizes), `IconButton` (20, 24, 26 and 32 px),
 `Toggle` (a toolbar button that stays pressed), `Switch`, `Checkbox`, `Link`, `Card` (a settings
 or Properties card), `MenuRow`, `Dropdown` with its `DropdownOption`s (the list a select opens),
@@ -101,5 +101,5 @@ it can't be used; the others take `wash` under the pointer and `wash_strong` whi
   the theme; controls come from the components (a function named like a control draws one, or
   is on the list of those that stay local, with its reason); no source names one particular
   third-party program.
-- **CI:** the portable crates (`arke-core`, `arke-formats`, `arke-notes`, `arke-remote`,
-  `arke-platform`) are also checked on Linux, so Windows-only code can't slip into them unnoticed.
+- **CI:** the portable crates (`arkeo-core`, `arkeo-formats`, `arkeo-notes`, `arkeo-remote`,
+  `arkeo-platform`) are also checked on Linux, so Windows-only code can't slip into them unnoticed.

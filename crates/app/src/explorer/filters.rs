@@ -4,7 +4,7 @@
 //! Each filter is a dropdown button showing its value ("Type: Images"); it opens a menu with a
 //! check on the current choice, and a set filter is a token with an × to remove it. The buttons
 //! are a view of the box text: picking writes the term (`type:image`, `size:>1mb`, `dm:thisweek`,
-//! `content:"…"`) through `arke_core::index_query::set_facet`, and every render reads the state
+//! `content:"…"`) through `arkeo_core::index_query::set_facet`, and every render reads the state
 //! back from the text, so typing a term sets its button and removing the button removes the term.
 //!
 //! Content search in "this folder" reads the folder's files on a background thread and streams
@@ -18,12 +18,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use arke_core::content::{ContentMatcher, worth_reading};
-use arke_core::filter::filter_by_query;
-use arke_core::index_query::{
+use arkeo_core::content::{ContentMatcher, worth_reading};
+use arkeo_core::filter::filter_by_query;
+use arkeo_core::index_query::{
     self as iq, DatePreset, Facet, FacetState, Query, SizePreset, TypeFilter,
 };
-use arke_core::{Entry, Gen, SortSpec};
+use arkeo_core::{Entry, Gen, SortSpec};
 use gpui::{
     AnimationExt as _, AnyElement, Bounds, ClickEvent, Context, Focusable as _, MouseButton,
     MouseDownEvent, Pixels, Task, Window, canvas, div, prelude::*, svg,
@@ -285,7 +285,7 @@ fn choices<T: Copy + PartialEq>(
 
 impl Explorer {
     /// Replaces the box text the way a filter does and reruns the search, keeping the panel open.
-    /// `arke.exe --search <text>`: a whole computer search for `text`, the box filled in and focused.
+    /// `arkeo.exe --search <text>`: a whole computer search for `text`, the box filled in and focused.
     pub(crate) fn search_computer(
         &mut self,
         text: String,
@@ -778,8 +778,8 @@ impl Explorer {
         Some(if self.content_searching() {
             t!(
                 "info.content_reading",
-                read = arke_core::format::format_count(read),
-                total = arke_core::format::format_count(total)
+                read = arkeo_core::format::format_count(read),
+                total = arkeo_core::format::format_count(total)
             )
             .into_owned()
         } else {
@@ -803,7 +803,7 @@ impl Explorer {
             return;
         };
         // On a server every file would be downloaded: no matches, and say why.
-        if arke_core::remote::is_remote(&dir) {
+        if arkeo_core::remote::is_remote(&dir) {
             self.filter.content = None;
             self.filter.inflight = None;
             self.filter.result = Some(Filtered {
@@ -889,7 +889,7 @@ impl Explorer {
 /// file server each file waits on a round trip: several are read at once. Matches carry their
 /// place in the folder, so the list keeps the folder's order.
 fn read_candidates(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn arkeo_core::Fs,
     matcher: &ContentMatcher,
     dir: &std::path::Path,
     candidates: &[Entry],
@@ -897,7 +897,7 @@ fn read_candidates(
     read: &AtomicUsize,
     tx: &flume::Sender<Found>,
 ) {
-    let readers = if arke_core::fs::is_network_path(dir) {
+    let readers = if arkeo_core::fs::is_network_path(dir) {
         NET_READERS
     } else {
         1

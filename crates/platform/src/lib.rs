@@ -1,12 +1,12 @@
-//! Arke's operating system layer: what the app asks of the system, without the app.
+//! Arkeo's operating system layer: what the app asks of the system, without the app.
 //!
 //! The neutral part, built for every system: the data the app and this layer hand each other
-//! ([`types`], [`menu_handler`]), what calls fail with ([`error`], [`http`]), where Arke keeps
+//! ([`types`], [`menu_handler`]), what calls fail with ([`error`], [`http`]), where Arkeo keeps
 //! its files ([`paths`]), and the requests the system sends ([`takeover`], [`tray`]). The user-facing
 //! text for all of it is the app's. Each system's own part sits in a module of its own, of which
 //! only `windows` exists so far.
 //!
-//! This crate never depends on the app (arke-app) or on GPUI: what it needs of them (settings,
+//! This crate never depends on the app (arkeo-app) or on GPUI: what it needs of them (settings,
 //! translated words, the version, GPUI's drag and drop hooks) is passed in.
 
 // Tests may unwrap and panic.

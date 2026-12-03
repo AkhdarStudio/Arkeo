@@ -14,7 +14,7 @@
 
 use std::sync::Arc;
 
-use arke_core::filter::{FieldMatch, filter_fields};
+use arkeo_core::filter::{FieldMatch, filter_fields};
 use gpui::{
     AnyElement, App, ClickEvent, Context, Entity, EventEmitter, Focusable as _, KeyBinding,
     SharedString, Subscription, Task, WeakEntity, Window, actions, div, prelude::*, svg,
@@ -208,7 +208,7 @@ impl SearchBox {
             .flex_none()
             .items_center()
             .gap(theme::s_4())
-            .rounded(theme::r_4())
+            .rounded(theme::R_FULL)
             .text_size(theme::fs_12())
             .when(elsewhere, |d| {
                 d.bg(theme::signal_wash()).text_color(theme::text())

@@ -1,9 +1,9 @@
-//! "Open folders in Arke": what the system's file manager would have shown, handed to Arke
+//! "Open folders in Arkeo": what the system's file manager would have shown, handed to Arkeo
 //! (Windows: `windows/takeover.rs` and the app's folder handler).
 
-use arke_core::takeover::Target;
+use arkeo_core::takeover::Target;
 
-/// A folder to show in Arke.
+/// A folder to show in Arkeo.
 pub struct OpenRequest {
     /// The folder, the Recycle Bin or Home.
     pub target: Target,
@@ -15,11 +15,11 @@ pub struct OpenRequest {
     /// tab it opens is marked, and a File Explorer window on the same target that comes anyway
     /// (the launcher had handed it over already) shows in that tab while it still shows it.
     pub early: bool,
-    /// From the early path, on the network: nobody looked whether the folder is there. Arke checks
+    /// From the early path, on the network: nobody looked whether the folder is there. Arkeo checks
     /// it off the UI thread first, answers `false` when it is not a folder it can list (File
     /// Explorer then gets it back), and opens nothing once `reply` is no longer awaited (no answer
     /// in time: File Explorer has it already).
     pub unchecked: bool,
-    /// Answered `true` once Arke has a window for it; Explorer's window is closed only then.
+    /// Answered `true` once Arkeo has a window for it; Explorer's window is closed only then.
     pub reply: flume::Sender<bool>,
 }

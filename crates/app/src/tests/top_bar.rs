@@ -350,7 +350,7 @@ fn the_pane_row_has_no_query_description(cx: &mut TestAppContext) {
 /// last one, × removes one, Esc clears the box. The query stays one text.
 #[gpui::test]
 fn conditions_are_tokens_in_the_search_box(cx: &mut TestAppContext) {
-    use arke_core::index_query::Facet;
+    use arkeo_core::index_query::Facet;
     let (_ws, view, cx) = open_deep(cx, 1600.);
     let query = |cx: &mut VisualTestContext| view.update(cx, |v, _| v.query.clone());
     let terms = |cx: &mut VisualTestContext| view.update(cx, |v, _| v.filter_terms_for_test());
@@ -406,7 +406,7 @@ fn conditions_are_tokens_in_the_search_box(cx: &mut TestAppContext) {
 /// one shows each.
 #[gpui::test]
 fn conditions_collapse_to_a_count_in_a_narrow_box(cx: &mut TestAppContext) {
-    use arke_core::index_query::Facet;
+    use arkeo_core::index_query::Facet;
     for (width, counted) in [(1600., false), (700., true)] {
         let (_ws, view, cx) = open_deep(cx, width);
         cx.dispatch_action(FocusFilter);
@@ -699,7 +699,7 @@ fn the_buttons_fold_by_the_width_alone(cx: &mut TestAppContext) {
         crate::settings::SettingsStore::global(cx)
             .update(cx, |s, cx| s.update(|st| st.preview_pane = true, cx));
     });
-    let levels = arke_core::path::breadcrumbs(std::path::Path::new(ISSUE)).len();
+    let levels = arkeo_core::path::breadcrumbs(std::path::Path::new(ISSUE)).len();
     // Everything drawn; some buttons in "⋯"; only "⋯".
     let mut seen = [false; 3];
     let mut collapsed = false;
@@ -1217,7 +1217,7 @@ fn a_narrow_pane_folds_the_selection_actions_into_a_menu(cx: &mut TestAppContext
         });
         if count > 0 {
             let selected =
-                t!("sel.count", count = arke_core::format::format_count(count)).into_owned();
+                t!("sel.count", count = arkeo_core::format::format_count(count)).into_owned();
             assert!(
                 text.as_deref().is_some_and(|t| t.contains(&selected)),
                 "the chip says {selected:?}: {text:?}"

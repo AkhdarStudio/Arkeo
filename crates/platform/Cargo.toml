@@ -1,6 +1,6 @@
 [package]
-name = "arke-platform"
-description = "Arke's operating system layer: what the app asks of the system (file operations, the shell's menus, drives, the Recycle Bin, ...), behind neutral types"
+name = "arkeo-platform"
+description = "Arkeo's operating system layer: what the app asks of the system (file operations, the shell's menus, drives, the Recycle Bin, ...), behind neutral types"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,8 +12,8 @@ publish.workspace = true
 doctest = false
 
 [dependencies]
-arke-core.workspace = true
-arke-remote.workspace = true
+arkeo-core.workspace = true
+arkeo-remote.workspace = true
 flume.workspace = true
 image.workspace = true
 log.workspace = true
@@ -46,7 +46,7 @@ features = [
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Foundation",
     "Win32_Globalization",
-    # Video in Quick Look: the video host's device on Arke's adapter and the textures it shares
+    # Video in Quick Look: the video host's device on Arkeo's adapter and the textures it shares
     # (windows/video.rs)
     "Win32_Graphics_Direct3D",
     "Win32_Graphics_Direct3D11",
@@ -110,13 +110,13 @@ features = [
     "Wdk_Storage_FileSystem",
     # RtlGetVersion, to detect Windows 11 for Mica
     "Wdk_System_SystemServices",
-    # Launcher command lines and parents for "Open folders in Arke" (NtQueryInformationProcess)
+    # Launcher command lines and parents for "Open folders in Arkeo" (NtQueryInformationProcess)
     "Wdk_System_Threading",
-    # New windows of File Explorer's launcher, for "Open folders in Arke" (SetWinEventHook)
+    # New windows of File Explorer's launcher, for "Open folders in Arkeo" (SetWinEventHook)
     "Win32_UI_Accessibility",
     # System image list (IImageList) for drag images
     "Win32_UI_Controls",
-    # Re-enable Arke's window if the file dialog process dies while modal (EnableWindow)
+    # Re-enable Arkeo's window if the file dialog process dies while modal (EnableWindow)
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",
@@ -127,7 +127,7 @@ features = [
 [dev-dependencies]
 tempfile.workspace = true
 # The Recycle Bin usage tests read a fake file system (FakeFs)
-arke-core = { workspace = true, features = ["test-support"] }
+arkeo-core = { workspace = true, features = ["test-support"] }
 
 # Tests that list a process's threads (the menu host's leftover threads)
 [target.'cfg(windows)'.dev-dependencies.windows]

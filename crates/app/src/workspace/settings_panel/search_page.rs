@@ -97,7 +97,7 @@ fn service_control(cx: &App) -> AnyElement {
     if !(installed && outdated) {
         return toggle;
     }
-    // Installing again copies this Arke's program over the service's and keeps its settings.
+    // Installing again copies this Arkeo's program over the service's and keeps its settings.
     let update = text_button(
         "search-service-update",
         t!("settings.service_update"),
@@ -116,7 +116,7 @@ fn service_control(cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// The service row's description: what it does, or that it's from another version of Arke.
+/// The service row's description: what it does, or that it's from another version of Arkeo.
 fn service_desc(cx: &App) -> Cow<'static, str> {
     let outdated = crate::global_search::GlobalSearch::global(cx).and_then(|g| {
         let g = g.read(cx);
@@ -366,7 +366,7 @@ fn search_scope_rows(s: &crate::settings::Settings, drives: Vec<PathBuf>) -> Vec
         let on = !s
             .search_skipped_drives
             .iter()
-            .any(|d| arke_core::path::same(d, &root));
+            .any(|d| arkeo_core::path::same(d, &root));
         let target = root.clone();
         rows.push(row(
             Icon::Drive,
@@ -375,7 +375,7 @@ fn search_scope_rows(s: &crate::settings::Settings, drives: Vec<PathBuf>) -> Vec
             switch(id, on, move |st| {
                 let before = st.search_skipped_drives.len();
                 st.search_skipped_drives
-                    .retain(|d| !arke_core::path::same(d, &target));
+                    .retain(|d| !arkeo_core::path::same(d, &target));
                 if st.search_skipped_drives.len() == before {
                     st.search_skipped_drives.push(target.clone());
                 }
@@ -393,7 +393,7 @@ fn search_scope_rows(s: &crate::settings::Settings, drives: Vec<PathBuf>) -> Vec
             t!("settings.search_network_readd").into_owned(),
             move |st| {
                 st.search_excluded
-                    .retain(|p| !arke_core::path::same(p, &target));
+                    .retain(|p| !arkeo_core::path::same(p, &target));
             },
         ));
     }

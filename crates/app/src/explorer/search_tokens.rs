@@ -10,7 +10,7 @@
 //!   the box and its tokens.
 //! - A box too narrow for them all shows one token counting them.
 
-use arke_core::index_query as iq;
+use arkeo_core::index_query as iq;
 use gpui::{
     AnyElement, App, ClickEvent, Context, Pixels, SharedString, Window, div, prelude::*, svg,
 };

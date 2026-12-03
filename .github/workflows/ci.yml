@@ -119,8 +119,8 @@ jobs:
   # These crates keep their Windows code behind `#[cfg(windows)]`, so they must still build on
   # Linux: Windows-only code slipping into shared code turns this red long before a Linux or
   # macOS port would trip over it (docs/architecture.md). Not checked yet: the app (its build
-  # script stops on other systems), arke-ui (GPUI needs the desktop libraries there) and
-  # arke-indexd (NTFS only).
+  # script stops on other systems), arkeo-ui (GPUI needs the desktop libraries there) and
+  # arkeo-indexd (NTFS only).
   portable:
     name: portable crates (linux)
     needs: changes
@@ -136,8 +136,8 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: check
         run: >
-          cargo check --locked -p arke-core -p arke-formats -p arke-notes -p arke-remote
-          -p arke-platform
+          cargo check --locked -p arkeo-core -p arkeo-formats -p arkeo-notes -p arkeo-remote
+          -p arkeo-platform
 
   # The `#[ignore]` tests don't run in `test`. These do: the fast Recycle Bin writes the
   # undocumented `$I` records itself, so a Windows update that changes them must turn this red.

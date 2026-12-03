@@ -139,7 +139,7 @@ impl Explorer {
         let base = self
             .display_path()
             .map_or_else(|| PathBuf::from("C:\\"), Path::to_path_buf);
-        if let Some(target) = arke_core::path::resolve_input(&base, &expanded) {
+        if let Some(target) = arkeo_core::path::resolve_input(&base, &expanded) {
             // Typed in a pinned tab: it may be a file, which shouldn't get a tab of its own.
             if self.locked_elsewhere(&target) {
                 self.locked_nav(target, Vec::new(), cx);
@@ -153,7 +153,7 @@ impl Explorer {
     /// `\`, `/`, `:`, `%`, `~`, no leading `.`) and no subfolder here has that name.
     fn command_in_path_bar(&self, text: &str) -> Option<String> {
         // A path pasted from "Copy as path" comes in quotes; it's still a path.
-        let text = arke_core::path::unquote(text);
+        let text = arkeo_core::path::unquote(text);
         let first = text.split_whitespace().next()?;
         // A quoted first word is a full program path with spaces; run it as a command.
         let pathy = !first.starts_with('"')

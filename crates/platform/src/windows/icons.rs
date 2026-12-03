@@ -7,7 +7,7 @@
 
 use std::path::{Component, Path, Prefix};
 
-use arke_core::thumbs::Thumbnail;
+use arkeo_core::thumbs::Thumbnail;
 use windows::Win32::Foundation::SIZE;
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, GetDC, GetDIBits, GetObjectW,
@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::{GetIconInfo, HICON, ICONINFO};
 use windows::core::{Owned, PCWSTR};
 
 use crate::windows::fileops::Com;
-use arke_core::wide;
+use arkeo_core::wide;
 
 /// `GetDriveTypeW` results (WinBase.h).
 const DRIVE_REMOVABLE: u32 = 2;
@@ -120,7 +120,7 @@ pub fn resource_icon(path: &Path, index: i32, px: u32) -> Option<Thumbnail> {
 
 /// Windows' thumbnail of a file (for videos: a frame), fitted within `size`. `None` if Windows
 /// has none (no thumbnail provider or codec for it). Loads thumbnail providers, which Windows runs
-/// in its own surrogate process; Arke calls this only in its thumbnail host (`thumb_host.rs`).
+/// in its own surrogate process; Arkeo calls this only in its thumbnail host (`thumb_host.rs`).
 pub fn video_thumbnail(path: &Path, size: u32) -> Option<Thumbnail> {
     let _com = Com::init().ok()?;
     let w = wide(path.as_os_str());

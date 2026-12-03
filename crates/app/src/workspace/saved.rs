@@ -4,7 +4,7 @@
 //! - **Synchronized browsing** (Ctrl+Shift+S): going into a subfolder or up in the active pane
 //!   repeats the same relative move in the other pane, when that folder exists there.
 //! - **Compare folders** (Ctrl+Shift+D): marks items that only one side has or that differ in size
-//!   or modified time (`arke_core::compare`, run off the UI thread). Stops when either pane goes
+//!   or modified time (`arkeo_core::compare`, run off the UI thread). Stops when either pane goes
 //!   to another folder; refreshes when a listing changes.
 //! - **Saved workspaces**: the open tabs, with their splits and folders, saved under a name
 //!   (`saved_workspaces.rs`). Opening one replaces the open tabs; pinned tabs stay.
@@ -12,8 +12,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::NavKind;
-use arke_core::path::{PathMove, apply_move, path_move};
+use arkeo_core::NavKind;
+use arkeo_core::path::{PathMove, apply_move, path_move};
 use gpui::{
     App, ClickEvent, Context, Entity, EventEmitter, Focusable, SharedString, Subscription, Task,
     Window, div, prelude::*, svg,
@@ -116,7 +116,7 @@ impl Workspace {
         let Some(pane) = tab.panes.get_mut(pane_ix) else {
             return;
         };
-        // The mark of "Open folders in Arke" (#285) holds only while this side stays on its folder.
+        // The mark of "Open folders in Arkeo" (#285) holds only while this side stays on its folder.
         if pane
             .early
             .as_ref()
@@ -228,7 +228,7 @@ impl Workspace {
         }
         let work = cx
             .background_executor()
-            .spawn(async move { arke_core::compare::compare(&left, &right) });
+            .spawn(async move { arkeo_core::compare::compare(&left, &right) });
         let task = cx.spawn(async move |this, cx| {
             let result = work.await;
             let _ = this.update(cx, |this, cx| {
@@ -429,7 +429,7 @@ impl Workspace {
 /// `base` followed by `names`, each matched case-insensitively against the folders actually
 /// there (so the path keeps the other side's own spelling). `None` if one is missing.
 fn find_subfolder(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn arkeo_core::Fs,
     base: &Path,
     names: &[std::ffi::OsString],
 ) -> Option<PathBuf> {

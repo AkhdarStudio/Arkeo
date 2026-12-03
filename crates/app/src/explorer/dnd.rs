@@ -31,8 +31,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use arke_core::filetype::{FileKind, MAX_THUMBNAIL_SOURCE, can_thumbnail, wants_system_icon};
-use arke_core::thumbs::{THUMBNAIL_SIZE, Thumbnail, decode_thumbnail};
+use arkeo_core::filetype::{FileKind, MAX_THUMBNAIL_SOURCE, can_thumbnail, wants_system_icon};
+use arkeo_core::thumbs::{THUMBNAIL_SIZE, Thumbnail, decode_thumbnail};
 use gpui::{
     AnyElement, App, Bounds, Context, DispatchPhase, DragMoveEvent, Entity, ExternalPaths,
     InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent,
@@ -353,7 +353,7 @@ impl DragPreview {
         let count = paths.len();
         let first = paths.first().cloned();
         let shelf = dragged.shelf.is_some();
-        if paths.iter().any(|p| arke_core::remote::is_remote(p)) {
+        if paths.iter().any(|p| arkeo_core::remote::is_remote(p)) {
             if let Some(source) = dragged.source.upgrade() {
                 Self::stage_remote(paths, id, shelf, &source.read(cx).services.clone(), cx);
             }
@@ -386,7 +386,7 @@ impl DragPreview {
     /// Other programs get remote items as virtual files, read from the server as they take
     /// them (#529). Their names and sizes are listed first, in the background, and the drag can
     /// leave the window once they are (the drag's data object, on the UI thread, never waits on
-    /// the server). Nothing is downloaded. Drops inside Arke don't wait for this; they transfer
+    /// the server). Nothing is downloaded. Drops inside Arkeo don't wait for this; they transfer
     /// from the server directly.
     fn stage_remote(
         paths: Vec<PathBuf>,
@@ -395,8 +395,8 @@ impl DragPreview {
         services: &super::Services,
         cx: &mut App,
     ) {
-        if !paths.iter().all(|p| arke_core::remote::is_remote(p)) {
-            // Local and remote items in one drag: only Arke takes them.
+        if !paths.iter().all(|p| arkeo_core::remote::is_remote(p)) {
+            // Local and remote items in one drag: only Arkeo takes them.
             return;
         }
         let (tx, rx) = flume::bounded(1);
@@ -725,7 +725,7 @@ impl Render for DragPreview {
 /// Volume or share root: the first path component, lowercased. Each server and each phone is a
 /// volume of its own (its origin).
 pub(crate) fn volume(path: &Path) -> Option<String> {
-    if let Some(url) = arke_core::remote::RemoteUrl::from_path(path) {
+    if let Some(url) = arkeo_core::remote::RemoteUrl::from_path(path) {
         return Some(url.origin());
     }
     match path.components().next()? {
@@ -745,7 +745,7 @@ pub(crate) fn common_volume(paths: &[PathBuf]) -> Option<String> {
 
 /// What kind of place the folder at `path` is, for the drop policy.
 pub(crate) fn dest_kind(path: &Path) -> DestKind {
-    if let Some(url) = arke_core::remote::RemoteUrl::from_path(path) {
+    if let Some(url) = arkeo_core::remote::RemoteUrl::from_path(path) {
         return if url.scheme.is_mtp() {
             DestKind::Phone
         } else {
@@ -968,7 +968,7 @@ impl FileDrag {
         if target == Target::Program {
             // A program opens files on disk, and not itself.
             return !self.paths.is_empty()
-                && !self.paths.iter().any(|p| arke_core::remote::is_remote(p))
+                && !self.paths.iter().any(|p| arkeo_core::remote::is_remote(p))
                 && !self.paths.iter().any(|p| dest.starts_with(p));
         }
         // Virtual files and a drop for the shell aren't anywhere yet: any folder takes them.
@@ -1372,7 +1372,7 @@ pub(crate) trait TakesDrops: InteractiveElement + Sized {
                 Box::new(move |_: &App| {
                     // Windows doesn't say which are folders; the shelf finds out. Files a
                     // program extracted to the temp folder for this drop are gone once it
-                    // returns: Arke holds them.
+                    // returns: Arkeo holds them.
                     let (paths, _) = hold_temp_drop(list);
                     paths.into_iter().map(|p| (p, false)).collect()
                 }),
@@ -1826,7 +1826,7 @@ pub(crate) struct PendingDrop {
     pub(crate) sources: Vec<PathBuf>,
     /// The folder it goes into; `None` on the Recycle Bin.
     pub(crate) dest: Option<PathBuf>,
-    /// The sources are files Arke holds for a program that extracted them to the temp folder
+    /// The sources are files Arkeo holds for a program that extracted them to the temp folder
     /// ([`hold_temp_drop`]): its own copies, moved in whatever is chosen.
     pub(crate) held: bool,
     /// Virtual files, read from their program while the drop was handled.
@@ -1893,7 +1893,7 @@ pub(crate) fn apply(
         Op::OpenWith => {
             if let Some(program) = dest {
                 // Files a program extracted to the temp folder for this drop are gone once it
-                // returns: Arke holds them for the program it starts.
+                // returns: Arkeo holds them for the program it starts.
                 let paths = if source == Source::External {
                     hold_temp_drop(paths).0
                 } else {
@@ -1925,7 +1925,7 @@ fn transfer_into(
         Source::Virtual => drop_virtual_into(dest, runner, cx),
         Source::External => {
             // Files a program extracted to the temp folder for this drop are gone once it
-            // returns: Arke holds them, and moves its own copies in.
+            // returns: Arkeo holds them, and moves its own copies in.
             let (paths, held) = hold_temp_drop(paths);
             if transfer == Transfer::Link && !held {
                 runner.update(cx, |e, cx| e.create_shortcuts(paths, dest, cx));
@@ -2099,7 +2099,7 @@ impl Explorer {
         }
         let (model, view) = (self.model.as_ref()?, self.view()?);
         let at = view.get(ix)?;
-        let dragged: Vec<&arke_core::Entry> = if self.selection.contains(&at.name) {
+        let dragged: Vec<&arkeo_core::Entry> = if self.selection.contains(&at.name) {
             view.iter()
                 .filter(|e| self.selection.contains(&e.name))
                 .collect()
@@ -2155,11 +2155,11 @@ impl Explorer {
     fn drag_kind(&self, ix: usize) -> FileKind {
         if self.search.mode {
             return self.search_hit(Some(ix)).map_or(FileKind::Other, |hit| {
-                arke_core::filetype::file_kind(&hit.entry)
+                arkeo_core::filetype::file_kind(&hit.entry)
             });
         }
         self.view()
-            .and_then(|v| v.get(ix).map(arke_core::filetype::file_kind))
+            .and_then(|v| v.get(ix).map(arkeo_core::filetype::file_kind))
             .unwrap_or(FileKind::Other)
     }
 

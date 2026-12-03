@@ -247,7 +247,7 @@ pub fn can_audio_thumbnail(entry: &Entry) -> bool {
         && kind_for_extension(entry.extension()) == FileKind::Audio
 }
 
-/// A design file that carries a picture of itself (#365), read by `arke_core::design` without
+/// A design file that carries a picture of itself (#365), read by `arkeo_core::design` without
 /// asking Windows' thumbnail handlers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DesignFile {
@@ -340,7 +340,7 @@ mod tests {
     }
 
     /// Office documents ask Windows for a thumbnail; not empty ones, cloud placeholders or PDFs
-    /// (which Arke renders itself).
+    /// (which Arkeo renders itself).
     #[test]
     fn office_documents_ask_windows() {
         assert!(can_office_thumbnail(&file("Report.DOCX", 1000)));

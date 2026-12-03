@@ -1,6 +1,6 @@
 //! Transition animations and their timing tokens.
 //!
-//! Every animation in Arke uses one of these durations and easings:
+//! Every animation in Arkeo uses one of these durations and easings:
 //!
 //! - [`FAST`] (120 ms): a control changing state in place (switch thumb, a chevron turning).
 //! - [`MENU`] (80 ms): a context menu, submenu, dropdown list or tooltip appearing. A short fade

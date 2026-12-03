@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::time::Instant;
 
-use arke_core::NavKind;
+use arkeo_core::NavKind;
 use gpui::{App, Context, Entity, Window};
 
 use super::{Startup, Tab, Workspace, saved};
@@ -155,7 +155,7 @@ impl Workspace {
                     self.show_recycle(true, window, cx);
                     let view = self.active_view().clone();
                     if view.update(cx, |e, _| {
-                        e.enter_page(arke_core::NavPage::RecycleBin, true)
+                        e.enter_page(arkeo_core::NavPage::RecycleBin, true)
                     }) {
                         self.note_navigation(view.entity_id(), cx);
                     }
@@ -299,7 +299,7 @@ impl Workspace {
     }
 }
 
-/// Whether another Arke window is open besides this one. Menus open in windows of their own
+/// Whether another Arkeo window is open besides this one. Menus open in windows of their own
 /// (`popup.rs`), so not every window counts.
 fn other_explorer_windows(cx: &App) -> bool {
     cx.windows()

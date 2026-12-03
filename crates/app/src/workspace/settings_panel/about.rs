@@ -1,5 +1,5 @@
 //! Settings › About: the version, the settings file, updates, What's New, the setup guide,
-//! reporting a problem, backing up the settings, and removing Arke. The page's own state is the
+//! reporting a problem, backing up the settings, and removing Arkeo. The page's own state is the
 //! update route's box, the report's scrolling, the backup's box and note, and the removal's
 //! confirmation.
 
@@ -132,7 +132,7 @@ fn about_header() -> AnyElement {
                     div()
                         .text_size(theme::fs_20())
                         .font_weight(theme::FW_STRONG)
-                        .child("Arke"),
+                        .child("Arkeo"),
                 )
                 .child(
                     div()
@@ -157,7 +157,7 @@ fn about_header() -> AnyElement {
         .into_any_element()
 }
 
-/// "Star Arke on GitHub": only opens the repository in the browser. Nothing is recorded and
+/// "Star Arkeo on GitHub": only opens the repository in the browser. Nothing is recorded and
 /// nothing depends on it.
 fn about_star() -> AnyElement {
     // A row of its own so the button keeps its width instead of filling the column.
@@ -198,7 +198,7 @@ fn about_legal() -> AnyElement {
         .into_any_element()
 }
 
-/// "Licenses": writes the embedded third-party notices and license texts to `%LOCALAPPDATA%\Arke`
+/// "Licenses": writes the embedded third-party notices and license texts to `%LOCALAPPDATA%\Arkeo`
 /// as a `.txt`, which every PC can open (Notepad by default), and opens it. On a background thread.
 fn open_licenses() {
     crate::explorer::spawn_thread("open-licenses", || {

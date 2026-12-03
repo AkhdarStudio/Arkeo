@@ -7,7 +7,7 @@
 //! query starting with `'` asks for exact matches only and gets no such row.
 //!
 //! - The hits keep the exact ones first and the similar ones last
-//!   ([`arke_core::SearchResults::similar`]), in any sort order.
+//!   ([`arkeo_core::SearchResults::similar`]), in any sort order.
 //! - The row is a list row, not a hit: the menus, opening and the count in the status bar only see
 //!   hits (so similar results left closed aren't counted). Rows and hits are converted for drawing
 //!   and scrolling only, as with group headers (`explorer/groups.rs`).
@@ -17,8 +17,8 @@
 
 use std::sync::Arc;
 
-use arke_core::index_query::{self as iq, NameMatch};
-use arke_core::{SearchHit, SearchSort};
+use arkeo_core::index_query::{self as iq, NameMatch};
+use arkeo_core::{SearchHit, SearchSort};
 use gpui::{
     AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, ScrollStrategy, SharedString,
     Window, div, prelude::*, px, svg,
@@ -49,8 +49,8 @@ pub(crate) fn sort_hits(
     sort: SearchSort,
 ) -> Vec<Arc<SearchHit>> {
     let split = hits.len().saturating_sub(similar);
-    let mut out = arke_core::sort_search_hits(&hits[..split], sort);
-    out.extend(arke_core::sort_search_hits(&hits[split..], sort));
+    let mut out = arkeo_core::sort_search_hits(&hits[..split], sort);
+    out.extend(arkeo_core::sort_search_hits(&hits[split..], sort));
     out
 }
 
@@ -138,7 +138,7 @@ impl Explorer {
 
     /// The finished exact search found nothing in the subfolders: look for similar names instead.
     /// Returns whether it did (the empty result is then not shown).
-    pub(super) fn fall_back_to_similar(&mut self, results: &arke_core::SearchResults) -> bool {
+    pub(super) fn fall_back_to_similar(&mut self, results: &arkeo_core::SearchResults) -> bool {
         if results.searching
             || !results.hits.is_empty()
             || self.search_names() != NameMatch::Exact

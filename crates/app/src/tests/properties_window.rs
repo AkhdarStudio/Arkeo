@@ -15,7 +15,7 @@ pub(super) fn at(secs: u64) -> SystemTime {
 
 pub(super) fn services(fs: &Arc<FakeFs>, shell: &Arc<FakeShell>) -> Services {
     Services {
-        fs: Arc::clone(fs) as Arc<dyn arke_core::fs::Fs>,
+        fs: Arc::clone(fs) as Arc<dyn arkeo_core::fs::Fs>,
         shell: Arc::clone(shell) as Arc<dyn Shell>,
         remotes: crate::remote_shell::test_remotes(),
     }
@@ -28,7 +28,7 @@ pub(super) fn props<'a>(
     shell: &Arc<FakeShell>,
     targets: &[(&str, bool)],
 ) -> (Entity<Properties>, &'a mut VisualTestContext) {
-    arke_core::fs::mark_ui_thread();
+    arkeo_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -782,7 +782,7 @@ fn plain_click_still_opens_in_single_click_mode(cx: &mut TestAppContext) {
     wait_shell_in(cx, "a.txt opened", || !shell.opened.lock().is_empty());
 }
 
-/// The folder background menu has Arke's own Properties, for the folder shown (as Alt+Enter with
+/// The folder background menu has Arkeo's own Properties, for the folder shown (as Alt+Enter with
 /// nothing selected); Windows' one under "Show more options" opened Explorer's dialog.
 #[gpui::test]
 fn the_background_menu_opens_the_folders_window(cx: &mut TestAppContext) {

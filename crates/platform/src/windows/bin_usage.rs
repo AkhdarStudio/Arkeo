@@ -7,7 +7,7 @@
 //! sleeps until the folder changes (no polling), and a delete only reads the number.
 //!
 //! The first sum opens every record, which real-time antivirus may scan. What it read is kept in
-//! `%LOCALAPPDATA%\Arke\bin-usage\`, matched to the records by name, creation time and length
+//! `%LOCALAPPDATA%\Arkeo\bin-usage\`, matched to the records by name, creation time and length
 //! (all in the folder listing, no file opened), so later starts read only the records added since.
 //! A record is written once and never changed, so those three tell it apart.
 
@@ -17,8 +17,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use arke_core::EntryKind;
-use arke_core::fs::{Fs, WatchEvent};
+use arkeo_core::EntryKind;
+use arkeo_core::fs::{Fs, WatchEvent};
 use parking_lot::{Condvar, Mutex};
 
 use crate::windows::fast_recycle::{HEAD_LEN, Head, VERSION, head};
@@ -29,11 +29,11 @@ const SAVE_AFTER_READS: usize = 64;
 /// The tracker for the real bins.
 pub(crate) fn tracker() -> &'static Tracker {
     static TRACKER: LazyLock<Tracker> =
-        LazyLock::new(|| Tracker::new(Arc::new(arke_core::RealFs), cache_dir()));
+        LazyLock::new(|| Tracker::new(Arc::new(arkeo_core::RealFs), cache_dir()));
     &TRACKER
 }
 
-/// `%LOCALAPPDATA%\Arke\bin-usage`; nothing is kept from tests.
+/// `%LOCALAPPDATA%\Arkeo\bin-usage`; nothing is kept from tests.
 fn cache_dir() -> Option<PathBuf> {
     // The app's tests leave the real records alone too.
     if cfg!(any(test, feature = "test-support")) {
@@ -519,7 +519,7 @@ impl Bin {
         }
         // Written whole and flushed, then put in place: a crash or power cut leaves the old file.
         let tmp = file.with_extension("tmp");
-        if let Err(e) = arke_core::fs::replace_file(file, &tmp, bytes) {
+        if let Err(e) = arkeo_core::fs::replace_file(file, &tmp, bytes) {
             log::warn!("recycle bin cache not saved: {e}");
         }
     }
@@ -627,8 +627,8 @@ impl<'a> Reader<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::Entry;
-    use arke_core::fake::FakeFs;
+    use arkeo_core::Entry;
+    use arkeo_core::fake::FakeFs;
     use std::time::Duration;
 
     fn bin() -> PathBuf {
