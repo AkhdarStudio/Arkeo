@@ -1315,9 +1315,8 @@ fn visual_glyphs(line: &ShapedLine) -> Vec<VisualGlyph> {
         let mut direction = None;
         let mut saw_non_space = false;
         for glyph in &run.glyphs {
-            let c = match line.text[glyph.index..].chars().next() {
-                Some(c) => c,
-                None => continue,
+            let Some(c) = line.text[glyph.index..].chars().next() else {
+                continue;
             };
             if c.is_whitespace() {
                 continue;
@@ -1347,12 +1346,26 @@ fn visual_glyphs(line: &ShapedLine) -> Vec<VisualGlyph> {
                 _ => base_rtl,
             }
         });
+        let start = glyphs.len();
         for glyph in &run.glyphs {
             glyphs.push(VisualGlyph {
                 index: glyph.index,
                 x: glyph.position.x,
                 rtl,
             });
+        }
+        // DirectWrite hands an RTL run's cluster bytes ascending in visual order (its cluster
+        // map is reversed), while the caret math expects them descending like the reference
+        // shaper. Flip an ascending RTL run so the caret and clicks land on the right byte.
+        let run_glyphs = &mut glyphs[start..];
+        if rtl
+            && let (Some(first), Some(last)) = (run_glyphs.first(), run_glyphs.last())
+            && first.index < last.index
+        {
+            let indices: Vec<usize> = run_glyphs.iter().map(|g| g.index).rev().collect();
+            for (glyph, index) in run_glyphs.iter_mut().zip(indices) {
+                glyph.index = index;
+            }
         }
     }
     // `right_edge` walks the array expecting left-to-right order, so establish it here rather
@@ -1446,6 +1459,47 @@ fn caret_x(line: &ShapedLine, index: usize) -> Pixels {
 /// The byte index of the caret boundary nearest x in the shaped line (see [`index_for_x_in`]).
 fn index_for_x(line: &ShapedLine, x: Pixels) -> usize {
     index_for_x_in(&visual_glyphs(line), line.width(), line.len(), x)
+}
+
+/// The selection and caret quads for the line drawn at `origin_x`. An empty selection draws the
+/// caret, clamped so a trailing space or a narrow box (the Ctrl+F bar) never pushes it out of the
+/// field; a non-empty one draws the selection with its edges ordered (in RTL the start is right).
+fn selection_and_cursor_quads(
+    line: &ShapedLine,
+    selected_range: &Range<usize>,
+    cursor_pos: Pixels,
+    origin_x: Pixels,
+    bounds: Bounds<Pixels>,
+) -> (Option<PaintQuad>, Option<PaintQuad>) {
+    if selected_range.is_empty() {
+        let caret_x = (origin_x + cursor_pos).clamp(
+            bounds.left(),
+            (bounds.right() - caret_width()).max(bounds.left()),
+        );
+        (
+            None,
+            Some(fill(
+                Bounds::new(
+                    point(caret_x, bounds.top()),
+                    size(caret_width(), bounds.bottom() - bounds.top()),
+                ),
+                theme::signal(),
+            )),
+        )
+    } else {
+        let from = caret_x(line, selected_range.start);
+        let to = caret_x(line, selected_range.end);
+        (
+            Some(fill(
+                Bounds::from_corners(
+                    point(origin_x + from.min(to), bounds.top()),
+                    point(origin_x + from.max(to), bounds.bottom()),
+                ),
+                theme::text_selection(),
+            )),
+            None,
+        )
+    }
 }
 
 struct TextElement {
@@ -1562,38 +1616,8 @@ impl Element for TextElement {
         let rtl = input.is_rtl();
         let cursor_pos = caret_x(&line, cursor);
         let (scroll_x, origin_x) = input.scroll_and_origin(rtl, cursor_pos, line.width(), bounds);
-        let (selection, cursor) = if selected_range.is_empty() {
-            // Never let the caret leave the field, even when a trailing space or a narrow box
-            // (the Ctrl+F bar) would otherwise push it past an edge.
-            let caret_x = (origin_x + cursor_pos).clamp(
-                bounds.left(),
-                (bounds.right() - caret_width()).max(bounds.left()),
-            );
-            (
-                None,
-                Some(fill(
-                    Bounds::new(
-                        point(caret_x, bounds.top()),
-                        size(caret_width(), bounds.bottom() - bounds.top()),
-                    ),
-                    theme::signal(),
-                )),
-            )
-        } else {
-            // In RTL the selection's start is to the right of its end; order the edges.
-            let from = caret_x(&line, selected_range.start);
-            let to = caret_x(&line, selected_range.end);
-            (
-                Some(fill(
-                    Bounds::from_corners(
-                        point(origin_x + from.min(to), bounds.top()),
-                        point(origin_x + from.max(to), bounds.bottom()),
-                    ),
-                    theme::text_selection(),
-                )),
-                None,
-            )
-        };
+        let (selection, cursor) =
+            selection_and_cursor_quads(&line, &selected_range, cursor_pos, origin_x, bounds);
         PrepaintState {
             line: Some(line),
             cursor,
@@ -2444,15 +2468,15 @@ mod rtl_tests {
         assert_eq!(index_for_x(&line, px(0.)), 7); // clicking the far left lands at the end
     }
 
-    // The shaper can hand an RTL run's glyphs over in logical order (byte indices ascending,
-    // x descending) instead of visual order. Reading the direction from the index order called
-    // that LTR and put the caret at the far right of the Arabic word instead of the far left.
+    // DirectWrite hands an RTL run's glyphs over in visual order (x ascending) but with the
+    // cluster bytes ascending too — its cluster map is reversed. The caret math expects the
+    // bytes descending, so visual_glyphs flips them; the caret still lands at the far left.
     #[test]
-    fn rtl_glyphs_in_logical_order_still_put_the_caret_at_the_left() {
+    fn rtl_glyphs_with_ascending_cluster_bytes_still_put_the_caret_at_the_left() {
         let line = shaped(
             "سطح",
             30.,
-            vec![vec![glyph(0, 20.), glyph(2, 10.), glyph(4, 0.)]],
+            vec![vec![glyph(0, 0.), glyph(2, 10.), glyph(4, 20.)]],
         );
         let glyphs = visual_glyphs(&line);
         assert!(glyphs.iter().all(|g| g.rtl), "the Arabic run is RTL");
