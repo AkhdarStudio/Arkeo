@@ -574,8 +574,8 @@ impl TextInput {
     fn open_menu_from_keyboard(&mut self, _: &OpenMenu, _: &mut Window, cx: &mut Context<Self>) {
         let position = match (self.last_bounds, self.last_layout.as_ref()) {
             (Some(bounds), Some(line)) => point(
-                bounds.left() + line.x_for_index(self.display_offset(self.cursor_offset()))
-                    - self.scroll_x,
+                self.line_origin_x(bounds)
+                    + caret_x(line, self.display_offset(self.cursor_offset())),
                 bounds.bottom(),
             ),
             (Some(bounds), None) => bounds.bottom_left(),
@@ -709,10 +709,10 @@ impl TextInput {
         if position.y < bounds.top() || position.y > bounds.bottom() {
             return false;
         }
-        let x = position.x - bounds.left() + self.scroll_x;
-        let from = line.x_for_index(self.display_offset(self.selected_range.start));
-        let to = line.x_for_index(self.display_offset(self.selected_range.end));
-        x >= from && x <= to
+        let x = position.x - self.line_origin_x(*bounds);
+        let from = caret_x(line, self.display_offset(self.selected_range.start));
+        let to = caret_x(line, self.display_offset(self.selected_range.end));
+        x >= from.min(to) && x <= from.max(to)
     }
 
     /// Right-click: keeps the selection when it lands on it, otherwise puts the caret there (like
@@ -883,6 +883,62 @@ impl TextInput {
         }
     }
 
+    /// Whether the field lays out right-to-left: the first strong character of the text (or of
+    /// the placeholder when empty) is Arabic, Hebrew, etc. English and other LTR text stay
+    /// left-to-right. Password fields are always LTR (their dots).
+    fn is_rtl(&self) -> bool {
+        if self.masked {
+            return false;
+        }
+        let text = if self.content.is_empty() {
+            &self.placeholder
+        } else {
+            &self.content
+        };
+        text_is_rtl(text)
+    }
+
+    /// Screen x of the shaped line's left edge as drawn last. LTR text starts at the field's left
+    /// and scrolls left to follow the caret; RTL text is right-aligned (its right edge at the
+    /// field's right) and the mirrored scroll shifts it right to keep the caret in view.
+    fn line_origin_x(&self, bounds: Bounds<Pixels>) -> Pixels {
+        let line_width = self.last_layout.as_ref().map_or(px(0.), ShapedLine::width);
+        if self.is_rtl() {
+            bounds.right() - line_width + self.scroll_x
+        } else {
+            bounds.left() - self.scroll_x
+        }
+    }
+
+    /// The field's horizontal scroll and the screen x of the line's left edge, for the caret at
+    /// `cursor_pos`. RTL mirrors the caret into a left-to-right coordinate so the same
+    /// scroll-follow keeps it in view (the logical end, where typing lands, is at the line's
+    /// left), and right-aligns the line; LTR scrolls left from the field's left edge.
+    fn scroll_and_origin(
+        &self,
+        rtl: bool,
+        cursor_pos: Pixels,
+        line_width: Pixels,
+        bounds: Bounds<Pixels>,
+    ) -> (Pixels, Pixels) {
+        let scroll_x = if self.content.is_empty() {
+            Pixels::ZERO
+        } else {
+            let caret = if rtl {
+                line_width - cursor_pos
+            } else {
+                cursor_pos
+            };
+            follow_caret(self.scroll_x, caret, line_width, bounds.size.width)
+        };
+        let origin_x = if rtl {
+            bounds.right() - line_width + scroll_x
+        } else {
+            bounds.left() - scroll_x
+        };
+        (scroll_x, origin_x)
+    }
+
     fn index_for_mouse_position(&self, position: Point<Pixels>) -> usize {
         if self.content.is_empty() {
             return 0;
@@ -897,8 +953,8 @@ impl TextInput {
         if position.y > bounds.bottom() {
             return self.content.len();
         }
-        let offset = self
-            .content_offset(line.closest_index_for_x(position.x - bounds.left() + self.scroll_x));
+        let offset =
+            self.content_offset(index_for_x(line, position.x - self.line_origin_x(*bounds)));
         // `line` is from the last frame. If the text changed since (Tab completing the path during
         // a drag), the offset may be past the end or inside a character of the new text.
         self.content.floor_char_boundary(offset)
@@ -1150,10 +1206,12 @@ impl EntityInputHandler for TextInput {
             return None;
         }
         let range = self.range_from_utf16(&range_utf16);
-        let left = bounds.left() - self.scroll_x;
+        let left = self.line_origin_x(bounds);
+        let from = caret_x(last_layout, range.start);
+        let to = caret_x(last_layout, range.end);
         Some(Bounds::from_corners(
-            point(left + last_layout.x_for_index(range.start), bounds.top()),
-            point(left + last_layout.x_for_index(range.end), bounds.bottom()),
+            point(left + from.min(to), bounds.top()),
+            point(left + from.max(to), bounds.bottom()),
         ))
     }
 
@@ -1175,12 +1233,14 @@ impl EntityInputHandler for TextInput {
         _window: &mut Window,
         _cx: &mut Context<Self>,
     ) -> Option<usize> {
-        let line_point = self.last_bounds?.localize(&point)?;
+        let bounds = self.last_bounds?;
+        let line_point = bounds.localize(&point)?;
         let last_layout = self.last_layout.as_ref()?;
         if last_layout.text != self.content {
             return None;
         }
-        let utf8_index = last_layout.closest_index_for_x(line_point.x + self.scroll_x);
+        let line_x = line_point.x + bounds.left() - self.line_origin_x(bounds);
+        let utf8_index = index_for_x(last_layout, line_x);
         Some(self.offset_to_utf16(utf8_index))
     }
 }
@@ -1203,6 +1263,151 @@ fn follow_caret(scroll: Pixels, caret: Pixels, text_width: Pixels, field_width: 
     scroll.clamp(Pixels::ZERO, (text_width - view).max(Pixels::ZERO))
 }
 
+/// Whether `c` is a right-to-left letter (Arabic, Hebrew and the other right-to-left scripts, by
+/// their Unicode blocks) or the right-to-left mark (U+200F). A first-strong heuristic for the
+/// field's automatic direction, not a full bidirectional algorithm.
+fn is_rtl_char(c: char) -> bool {
+    matches!(
+        u32::from(c),
+        0x0590..=0x08FF | 0x200F | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x1E900..=0x1E95F
+    )
+}
+
+/// Auto direction: the first strong character decides. An RTL letter (or the RTL mark) makes the
+/// text right-to-left; the first other letter (Latin and the like) makes it left-to-right. Digits,
+/// spaces and punctuation are skipped, so "123 الصور" is RTL and `C:\Users` is LTR.
+fn text_is_rtl(text: &str) -> bool {
+    for c in text.chars() {
+        if is_rtl_char(c) {
+            return true;
+        }
+        if c.is_alphabetic() {
+            return false;
+        }
+    }
+    false
+}
+
+/// A shaped glyph in visual (left-to-right) order: the first byte of its cluster, its left x, and
+/// whether its run is right-to-left.
+struct VisualGlyph {
+    index: usize,
+    x: Pixels,
+    rtl: bool,
+}
+
+/// The line's glyphs in visual order, tagging each with its run's direction. A run's glyphs are
+/// sorted left to right, so an RTL run's cluster bytes descend; a single-glyph run (one character
+/// typed) asks the character itself.
+fn visual_glyphs(line: &ShapedLine) -> Vec<VisualGlyph> {
+    let mut glyphs = Vec::new();
+    for run in &line.runs {
+        let rtl = match (run.glyphs.first(), run.glyphs.last()) {
+            (Some(first), Some(last)) if first.index != last.index => first.index > last.index,
+            (Some(first), _) => line.text[first.index..]
+                .chars()
+                .next()
+                .is_some_and(is_rtl_char),
+            _ => false,
+        };
+        for glyph in &run.glyphs {
+            glyphs.push(VisualGlyph {
+                index: glyph.index,
+                x: glyph.position.x,
+                rtl,
+            });
+        }
+    }
+    glyphs
+}
+
+/// A cluster's right edge: the next glyph in visual order with a different cluster byte (skipping
+/// combining marks that share it), or the line width for the rightmost cluster.
+fn right_edge(glyphs: &[VisualGlyph], at: usize, width: Pixels) -> Pixels {
+    let index = glyphs[at].index;
+    glyphs[at + 1..]
+        .iter()
+        .find(|g| g.index != index)
+        .map_or(width, |g| g.x)
+}
+
+/// The caret edge at a cluster's logical start: its right in RTL, its left in LTR.
+fn leading_edge(glyphs: &[VisualGlyph], at: usize, width: Pixels) -> Pixels {
+    if glyphs[at].rtl {
+        right_edge(glyphs, at, width)
+    } else {
+        glyphs[at].x
+    }
+}
+
+/// The caret edge at a cluster's logical end: its left in RTL, its right in LTR.
+fn trailing_edge(glyphs: &[VisualGlyph], at: usize, width: Pixels) -> Pixels {
+    if glyphs[at].rtl {
+        glyphs[at].x
+    } else {
+        right_edge(glyphs, at, width)
+    }
+}
+
+/// Caret x (line coordinates) at logical byte `index`, for LTR and RTL alike. The caret sits on
+/// the side of the adjacent cluster the text flows away from: an RTL cluster's leading edge is its
+/// right, an LTR cluster's its left. GPUI's `x_for_index` assumes ascending clusters and puts an
+/// RTL caret on the wrong side (the far right after the last Arabic letter, not the left).
+fn caret_x_in(glyphs: &[VisualGlyph], width: Pixels, index: usize) -> Pixels {
+    if glyphs.is_empty() {
+        return px(0.);
+    }
+    // The next cluster at or after `index` (the smallest cluster start >= index).
+    let next = glyphs
+        .iter()
+        .enumerate()
+        .filter(|(_, g)| g.index >= index)
+        .min_by_key(|(_, g)| g.index);
+    if let Some((at, _)) = next {
+        return leading_edge(glyphs, at, width);
+    }
+    // Past the last cluster: the trailing edge of the largest cluster.
+    let last = glyphs.iter().enumerate().max_by_key(|(_, g)| g.index);
+    if let Some((at, _)) = last {
+        return trailing_edge(glyphs, at, width);
+    }
+    px(0.)
+}
+
+/// The closest caret boundary to x: each cluster's leading edge, plus the line's trailing edge
+/// (byte `len`). Works for LTR and RTL.
+fn index_for_x_in(glyphs: &[VisualGlyph], width: Pixels, len: usize, x: Pixels) -> usize {
+    if glyphs.is_empty() {
+        return 0;
+    }
+    let mut best = 0;
+    let mut best_distance = f32::INFINITY;
+    let mut consider = |byte: usize, at: Pixels| {
+        let distance = (f32::from(at) - f32::from(x)).abs();
+        if distance < best_distance {
+            best_distance = distance;
+            best = byte;
+        }
+    };
+    for (at, glyph) in glyphs.iter().enumerate() {
+        consider(glyph.index, leading_edge(glyphs, at, width));
+    }
+    if let Some((at, _)) = glyphs.iter().enumerate().max_by_key(|(_, g)| g.index) {
+        consider(len, trailing_edge(glyphs, at, width));
+    }
+    best
+}
+
+/// Caret x in the shaped line at a logical byte index (see [`caret_x_in`]).
+fn caret_x(line: &ShapedLine, index: usize) -> Pixels {
+    caret_x_in(&visual_glyphs(line), line.width(), index)
+}
+
+/// The byte index of the caret boundary nearest x in the shaped line (see [`index_for_x_in`]).
+fn index_for_x(line: &ShapedLine, x: Pixels) -> usize {
+    index_for_x_in(&visual_glyphs(line), line.width(), line.len(), x)
+}
+
 struct TextElement {
     input: Entity<TextInput>,
 }
@@ -1212,6 +1417,8 @@ struct PrepaintState {
     cursor: Option<PaintQuad>,
     selection: Option<PaintQuad>,
     scroll_x: Pixels,
+    /// Screen x of the line's left edge (right-aligned for RTL text).
+    origin_x: Pixels,
 }
 
 impl Element for TextElement {
@@ -1312,30 +1519,29 @@ impl Element for TextElement {
             .text_system()
             .shape_line(display_text, font_size, &runs, None);
 
-        let cursor_pos = line.x_for_index(cursor);
-        let scroll_x = if input.content.is_empty() {
-            Pixels::ZERO
-        } else {
-            follow_caret(input.scroll_x, cursor_pos, line.width(), bounds.size.width)
-        };
-        let left = bounds.left() - scroll_x;
+        let rtl = input.is_rtl();
+        let cursor_pos = caret_x(&line, cursor);
+        let (scroll_x, origin_x) = input.scroll_and_origin(rtl, cursor_pos, line.width(), bounds);
         let (selection, cursor) = if selected_range.is_empty() {
             (
                 None,
                 Some(fill(
                     Bounds::new(
-                        point(left + cursor_pos, bounds.top()),
+                        point(origin_x + cursor_pos, bounds.top()),
                         size(caret_width(), bounds.bottom() - bounds.top()),
                     ),
                     theme::signal(),
                 )),
             )
         } else {
+            // In RTL the selection's start is to the right of its end; order the edges.
+            let from = caret_x(&line, selected_range.start);
+            let to = caret_x(&line, selected_range.end);
             (
                 Some(fill(
                     Bounds::from_corners(
-                        point(left + line.x_for_index(selected_range.start), bounds.top()),
-                        point(left + line.x_for_index(selected_range.end), bounds.bottom()),
+                        point(origin_x + from.min(to), bounds.top()),
+                        point(origin_x + from.max(to), bounds.bottom()),
                     ),
                     theme::text_selection(),
                 )),
@@ -1347,6 +1553,7 @@ impl Element for TextElement {
             cursor,
             selection,
             scroll_x,
+            origin_x,
         }
     }
 
@@ -1392,7 +1599,7 @@ impl Element for TextElement {
                 window.paint_quad(selection);
             }
             if let Err(err) = line.paint(
-                point(bounds.left() - scroll_x, bounds.top()),
+                point(prepaint.origin_x, bounds.top()),
                 window.line_height(),
                 gpui::TextAlign::Left,
                 None,
@@ -1486,12 +1693,12 @@ impl TextInput {
         self.undo.len()
     }
 
-    /// Window position of the left edge of the character at byte `offset`, as drawn last, in the
-    /// middle of the line.
+    /// Window position of the caret at byte `offset` (the character's left edge in LTR, its right
+    /// edge in RTL), as drawn last, in the middle of the line.
     pub fn point_at(&self, offset: usize) -> Option<Point<Pixels>> {
         let (bounds, line) = (self.last_bounds?, self.last_layout.as_ref()?);
         Some(point(
-            bounds.left() + line.x_for_index(self.display_offset(offset)) - self.scroll_x,
+            self.line_origin_x(bounds) + caret_x(line, self.display_offset(offset)),
             bounds.center().y,
         ))
     }
@@ -2036,4 +2243,111 @@ pub fn next_word(text: &str, offset: usize) -> usize {
         }
     }
     text.len()
+}
+
+#[cfg(test)]
+mod rtl_tests {
+    use super::*;
+
+    #[test]
+    fn auto_direction_follows_the_first_strong_character() {
+        assert!(text_is_rtl("الصور"));
+        assert!(text_is_rtl("سطح المكتب"));
+        assert!(text_is_rtl("שלום"));
+        assert!(text_is_rtl("123 الصور")); // digits are skipped
+        assert!(text_is_rtl("\u{200F}abc")); // the RTL mark forces RTL
+        assert!(!text_is_rtl("Desktop"));
+        assert!(!text_is_rtl(r"C:\Users\mohmd"));
+        assert!(!text_is_rtl("123 abc"));
+        assert!(!text_is_rtl("123")); // no strong character: LTR
+        assert!(!text_is_rtl(""));
+        assert!(!text_is_rtl("中文")); // CJK is LTR
+    }
+
+    // "ال" shaped right-to-left: lam (byte 2) at x=0, alef (byte 0) at x=10, line width 20.
+    fn rtl_line() -> Vec<VisualGlyph> {
+        vec![
+            VisualGlyph {
+                index: 2,
+                x: px(0.),
+                rtl: true,
+            },
+            VisualGlyph {
+                index: 0,
+                x: px(10.),
+                rtl: true,
+            },
+        ]
+    }
+
+    // "ab" shaped left-to-right: a (byte 0) at x=0, b (byte 1) at x=10, line width 20.
+    fn ltr_line() -> Vec<VisualGlyph> {
+        vec![
+            VisualGlyph {
+                index: 0,
+                x: px(0.),
+                rtl: false,
+            },
+            VisualGlyph {
+                index: 1,
+                x: px(10.),
+                rtl: false,
+            },
+        ]
+    }
+
+    #[test]
+    fn rtl_caret_moves_left_as_the_logical_index_grows() {
+        let glyphs = rtl_line();
+        assert_eq!(caret_x_in(&glyphs, px(20.), 0), px(20.)); // start: far right
+        assert_eq!(caret_x_in(&glyphs, px(20.), 2), px(10.)); // between the letters
+        assert_eq!(caret_x_in(&glyphs, px(20.), 4), px(0.)); // end: far left
+    }
+
+    #[test]
+    fn ltr_caret_is_unchanged() {
+        let glyphs = ltr_line();
+        assert_eq!(caret_x_in(&glyphs, px(20.), 0), px(0.));
+        assert_eq!(caret_x_in(&glyphs, px(20.), 1), px(10.));
+        assert_eq!(caret_x_in(&glyphs, px(20.), 2), px(20.));
+    }
+
+    #[test]
+    fn clicking_maps_to_the_nearest_boundary_in_both_directions() {
+        let rtl = rtl_line();
+        assert_eq!(index_for_x_in(&rtl, px(20.), 4, px(19.)), 0); // near the right: start
+        assert_eq!(index_for_x_in(&rtl, px(20.), 4, px(1.)), 4); // near the left: end
+        assert_eq!(index_for_x_in(&rtl, px(20.), 4, px(10.)), 2);
+        let ltr = ltr_line();
+        assert_eq!(index_for_x_in(&ltr, px(20.), 2, px(1.)), 0);
+        assert_eq!(index_for_x_in(&ltr, px(20.), 2, px(19.)), 2);
+        assert_eq!(index_for_x_in(&ltr, px(20.), 2, px(10.)), 1);
+    }
+
+    #[test]
+    fn an_empty_line_has_its_caret_at_zero() {
+        assert_eq!(caret_x_in(&[], px(0.), 0), px(0.));
+        assert_eq!(index_for_x_in(&[], px(0.), 0, px(5.)), 0);
+    }
+
+    /// The field picks up the direction of its content, falling back to the placeholder when
+    /// empty; a password field stays LTR.
+    #[gpui::test]
+    fn field_direction_follows_content_and_placeholder(cx: &mut gpui::TestAppContext) {
+        let (input, cx) = cx.add_window_view(|_, cx| TextInput::new("ابحث", cx));
+        cx.update(|_, cx| {
+            input.update(cx, |input, cx| {
+                assert!(
+                    input.is_rtl(),
+                    "the Arabic placeholder makes the empty field RTL"
+                );
+                input.set_text("Desktop", cx);
+                assert!(!input.is_rtl());
+                input.set_text("الصور", cx);
+                assert!(input.is_rtl());
+                input.set_masked(true, cx);
+                assert!(!input.is_rtl(), "password dots are LTR");
+            });
+        });
+    }
 }

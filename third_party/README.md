@@ -375,6 +375,23 @@ Zed's Windows platform crate (Apache-2.0), unchanged except for:
 
 Zed's GPUI (Apache-2.0), unchanged except for:
 
+- `src/text_system.rs` `TextSystem::shape_text` and `TextSystem::font_runs`: a decoration change
+  (a search highlight's color or weight, an IME composition's underline) no longer splits the
+  shaping run. Upstream merged two `TextRun`s into one `FontRun` only when their decorations
+  matched too, so a highlight cut the word into separately shaped pieces and broke Arabic
+  joining and lam-alef ligatures at every matched range ("ال صور" instead of "الصور" in the
+  Ctrl+T palette). Runs that resolve to the same font are now shaped as one unit; only a real
+  font change (a fallback, a different weight) splits. The decoration runs are still tracked
+  apart from shaping and color the matched bytes at paint time. Test:
+  `font_runs_merge_across_decoration_changes`. Worth offering upstream.
+- `src/text_system/line.rs` `paint_line` (and `decoration_color_at`): a glyph is colored by the
+  decoration run covering its byte, found with a binary search over the runs' end bytes, instead
+  of a forward cursor over them. With the shaping runs merged above, a right-to-left word is one
+  run whose glyphs are painted in descending byte order (visual order); the forward cursor would
+  paint them all with the last run's color and an Arabic search highlight would lose its matched
+  range. The cursor still drives underlines and strikethroughs; only the glyph color uses the
+  lookup, and left-to-right text is unchanged. Test: `decoration_color_covers_rtl_bytes`. Worth
+  offering upstream.
 - `src/text_system/line_layout.rs` `LineLayout::split_at` (and a test in `line.rs`): from
   zed-industries/zed#67281, with the right-to-left glyph runs in gpui-pre-windows. It assumed
   glyph byte indices ascend, but a right-to-left run is in visual order, so splitting such a
