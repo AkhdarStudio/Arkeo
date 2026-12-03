@@ -11,7 +11,7 @@
 //! - Recently listed network folders are remembered and shown first (`cached`) on revisit,
 //!   then replaced by fresh contents, so they stay visible if the server goes away.
 //! - SMB watching sometimes misses events, but we don't poll (it keeps NAS disks awake and
-//!   generates traffic). [`DirService::recheck`] (Arke regains focus) relists once, diffs
+//!   generates traffic). [`DirService::recheck`] (Arkeo regains focus) relists once, diffs
 //!   against the last listing and sends only the differences.
 //!
 //! Watching sleeps until something happens: a change, a recheck request, or the folder being
@@ -218,7 +218,7 @@ impl DirService {
     }
 
     /// If the current folder is on the network, relists it and sends differences (call when
-    /// Arke regains focus). Returns without touching the network; listing runs in the background.
+    /// Arkeo regains focus). Returns without touching the network; listing runs in the background.
     pub fn recheck(&self) {
         if let Some(tx) = self.recheck.lock().as_ref() {
             let _ = tx.try_send(());
@@ -1134,7 +1134,7 @@ mod tests {
         fs.release_all();
     }
 
-    /// No watch events for network folders and no polling: recheck (Arke regains focus) relists
+    /// No watch events for network folders and no polling: recheck (Arkeo regains focus) relists
     /// and sends both additions and removals.
     #[test]
     fn network_folders_are_rechecked_on_request() {

@@ -24,8 +24,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use arke_core::time::days_from_civil;
-use arke_core::{Entry, SortColumn};
+use arkeo_core::time::days_from_civil;
+use arkeo_core::{Entry, SortColumn};
 use gpui::{AnyElement, ClickEvent, Context, SharedString, div, prelude::*, px, svg};
 use rust_i18n::t;
 
@@ -288,7 +288,7 @@ impl Groups {
 }
 
 /// "Today" for date sections: local day number and the local offset from UTC in seconds.
-pub(crate) type Today = arke_core::DayBuckets;
+pub(crate) type Today = arkeo_core::DayBuckets;
 
 /// Today's day and the local offset, for date sections.
 pub(crate) fn day_buckets(shell: &dyn crate::shell::Shell) -> Today {
@@ -313,7 +313,7 @@ pub(crate) fn day_buckets(shell: &dyn crate::shell::Shell) -> Today {
 
 /// Date section label.
 fn date_group(t: Option<SystemTime>, today: Today) -> String {
-    use arke_core::DateSection as D;
+    use arkeo_core::DateSection as D;
     let key = match today.section(t) {
         D::Unknown => "group.unknown",
         D::Future => "group.future",
@@ -361,12 +361,12 @@ fn group_of(entry: &Entry, column: SortColumn, folders_apart: bool, today: Today
     let dir = entry.is_dir_like();
     if dir && (folders_apart || !matches!(column, SortColumn::Modified | SortColumn::Created)) {
         // Same localized "folder" label as the Type column.
-        return arke_core::format::type_label(entry);
+        return arkeo_core::format::type_label(entry);
     }
     match column {
         SortColumn::Name => name_group(entry),
         SortColumn::Modified => date_group(entry.modified, today),
-        SortColumn::Type => arke_core::format::type_label(entry),
+        SortColumn::Type => arkeo_core::format::type_label(entry),
         SortColumn::Size => size_group(entry),
         SortColumn::Created => date_group(entry.created, today),
         SortColumn::Extension => match entry.extension() {
@@ -877,7 +877,7 @@ impl Explorer {
                     .flex_none()
                     .text_size(theme::fs_12())
                     .text_color(theme::text_subtle())
-                    .child(arke_core::format::format_count(count)),
+                    .child(arkeo_core::format::format_count(count)),
             )
             .child(div().flex_1().h(px(1.)).mb(crate::theme::scaled_px(6.)).bg(theme::line()))
             .on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _: &gpui::MouseDownEvent, _, _| {
@@ -961,7 +961,7 @@ mod tests {
         assert_eq!(hit.len(), 1);
         assert_eq!(hit[0], 1..4);
     }
-    use arke_core::EntryKind;
+    use arkeo_core::EntryKind;
     use std::time::Duration;
 
     fn at(today: Today, days_ago: i64) -> SystemTime {
@@ -1020,7 +1020,7 @@ mod tests {
         assert_eq!(
             headers,
             [
-                (arke_core::format::type_label(&entries[0]), 1),
+                (arkeo_core::format::type_label(&entries[0]), 1),
                 ("A".into(), 2),
                 ("B".into(), 1),
                 (t!("group.other").into_owned(), 1)
@@ -1042,7 +1042,7 @@ mod tests {
             day: days_from_civil(2026, 11, 10),
             offset: 0,
         };
-        let spec = arke_core::SortSpec::by(SortColumn::Modified, false, true);
+        let spec = arkeo_core::SortSpec::by(SortColumn::Modified, false, true);
         let with_date = |name: &str, kind, ago| Entry::new(name, kind, 1, Some(at(today, ago)), 0);
         let entries = vec![
             with_date("new.txt", EntryKind::File, 0),

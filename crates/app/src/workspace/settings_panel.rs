@@ -135,7 +135,7 @@ pub(crate) struct SettingsPanel {
     /// The window it is in: its title bar's drag areas and tab strip are the window's.
     workspace: WeakEntity<Workspace>,
     /// The window's file system, which the background image's thumbnail is read from.
-    fs: Arc<dyn arke_core::Fs>,
+    fs: Arc<dyn arkeo_core::Fs>,
     pub(super) focus: FocusHandle,
     /// The categories, one tab stop: Up and Down pick the category (#322).
     nav_focus: FocusHandle,
@@ -185,7 +185,7 @@ pub(crate) struct SettingsPanel {
     backdrop: Option<appearance::BackdropThumb>,
     /// Whether the opacity slider is being dragged.
     slider_drag: Rc<Cell<bool>>,
-    /// "Remove Arke from this PC" confirmation, when open.
+    /// "Remove Arkeo from this PC" confirmation, when open.
     #[cfg(windows)]
     pub(super) uninstall: Option<super::uninstall_page::UninstallAsk>,
     /// The confirmation, cancelled and fading out.
@@ -319,7 +319,7 @@ const PAGES: [PageDef; 8] = [
     },
 ];
 
-/// Index of the About category; the "Import Arke settings" context menu opens it directly.
+/// Index of the About category; the "Import Arkeo settings" context menu opens it directly.
 pub(super) const ABOUT: usize = 7;
 
 /// A category's name in the UI language.
@@ -515,7 +515,7 @@ impl Workspace {
     }
 
     /// Closes Settings and shows `path`, selected, in the active tab (not in File Explorer:
-    /// someone who opens folders in Arke expects Arke here too).
+    /// someone who opens folders in Arkeo expects Arkeo here too).
     fn reveal_in_tab(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
         let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
             return;
@@ -524,7 +524,7 @@ impl Workspace {
         let name = Arc::from(name.to_string_lossy().as_ref());
         let dir = dir.to_path_buf();
         self.active_view().clone().update(cx, |v, cx| {
-            v.navigate_selecting(dir, arke_core::NavKind::New, Some(name), cx);
+            v.navigate_selecting(dir, arkeo_core::NavKind::New, Some(name), cx);
         });
     }
 
@@ -600,7 +600,7 @@ impl SettingsPanel {
     )]
     fn new(
         workspace: WeakEntity<Workspace>,
-        fs: Arc<dyn arke_core::Fs>,
+        fs: Arc<dyn arkeo_core::Fs>,
         dropdown_window: Rc<Cell<Option<gpui::AnyWindowHandle>>>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -1255,7 +1255,7 @@ impl SettingsPanel {
 mod tests {
     use super::*;
 
-    /// The About page's index is the one the "Import Arke settings" menu opens.
+    /// The About page's index is the one the "Import Arkeo settings" menu opens.
     #[test]
     fn about_is_the_page_the_import_opens() {
         assert_eq!(PAGES[ABOUT].title, "settings.about");

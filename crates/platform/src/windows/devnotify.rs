@@ -1,13 +1,13 @@
-//! Lets drives be ejected, locked or dismounted from outside Arke (the taskbar's "Safely Remove
-//! Hardware", another app, VeraCrypt, chkdsk) while Arke has folders on them open.
+//! Lets drives be ejected, locked or dismounted from outside Arkeo (the taskbar's "Safely Remove
+//! Hardware", another app, VeraCrypt, chkdsk) while Arkeo has folders on them open.
 //!
-//! Arke's directory watchers keep a handle on their folder, and Windows refuses to remove or lock
+//! Arkeo's directory watchers keep a handle on their folder, and Windows refuses to remove or lock
 //! a volume with open handles. A hidden window on its own thread holds a query-only handle to the
 //! root of every local drive and registers it for device notifications. Before a removal
 //! (`DBT_DEVICEQUERYREMOVE`) or a lock (`GUID_IO_VOLUME_LOCK`) goes ahead, Windows asks that
 //! window first: it closes its own handle and every watcher on the drive
-//! (`arke_core::watches::release_volume`, which waits until the handles are gone) before
-//! answering, and tells the UI to move tabs on that drive to the home folder like Arke's own
+//! (`arkeo_core::watches::release_volume`, which waits until the handles are gone) before
+//! answering, and tells the UI to move tabs on that drive to the home folder like Arkeo's own
 //! eject does. If the removal or lock is cancelled, everything is reopened and rescanned.
 //!
 //! The same window is registered for the shell's folder rename notices (`SHCNE_RENAMEFOLDER`), so
@@ -22,7 +22,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use arke_core::wide;
+use arkeo_core::wide;
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
@@ -268,7 +268,7 @@ impl Watcher {
                 Step::Release => {
                     // Closes our own handle (the registration stays, for the notices to come).
                     volume.handle = None;
-                    let closed = arke_core::watches::release_volume(&root(letter));
+                    let closed = arkeo_core::watches::release_volume(&root(letter));
                     log::info!("{letter}: closed {closed} watchers");
                 }
                 Step::LeaveTabs => {
@@ -277,7 +277,7 @@ impl Watcher {
                 Step::Rearm => {
                     // Unregisters; `open` below registers the new handle.
                     volume.notify = None;
-                    let opened = arke_core::watches::rearm_volume(&root(letter));
+                    let opened = arkeo_core::watches::rearm_volume(&root(letter));
                     log::info!("{letter}: reopened {opened} watchers");
                 }
                 Step::Forget => {}
@@ -305,7 +305,7 @@ impl Watcher {
     fn forget(&mut self, letter: char) {
         // Dropping the volume unregisters it and closes its handle.
         self.volumes.remove(&letter);
-        arke_core::watches::forget_volume(&root(letter));
+        arkeo_core::watches::forget_volume(&root(letter));
     }
 }
 
@@ -424,7 +424,7 @@ fn on_folder_renamed(wparam: WPARAM, lparam: LPARAM) {
 extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if msg == WM_DEVICECHANGE {
         on_device_change(wparam, lparam);
-        // TRUE: never deny a removal (BROADCAST_QUERY_DENY); Arke only gets out of the way.
+        // TRUE: never deny a removal (BROADCAST_QUERY_DENY); Arkeo only gets out of the way.
         return LRESULT(1);
     }
     if msg == WM_FOLDER_RENAMED {
@@ -447,7 +447,7 @@ pub fn start() -> flume::Receiver<DriveEvent> {
 }
 
 fn run(events: flume::Sender<DriveEvent>) -> windows::core::Result<()> {
-    let class = w!("ArkeDeviceNotify");
+    let class = w!("ArkeoDeviceNotify");
     // SAFETY: module handle of this exe; the class struct and its strings outlive the call.
     let instance = unsafe { GetModuleHandleW(None) }?;
     let wc = WNDCLASSW {
@@ -467,7 +467,7 @@ fn run(events: flume::Sender<DriveEvent>) -> windows::core::Result<()> {
         CreateWindowExW(
             WS_EX_TOOLWINDOW,
             class,
-            w!("Arke device notifications"),
+            w!("Arkeo device notifications"),
             WS_POPUP,
             0,
             0,

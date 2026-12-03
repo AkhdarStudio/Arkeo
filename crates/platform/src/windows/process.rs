@@ -1,5 +1,5 @@
-//! Arke's own processes: their priority and memory while they wait in the background (the
-//! resident Arke, the context menu host), and how the helper processes Arke starts are started.
+//! Arkeo's own processes: their priority and memory while they wait in the background (the
+//! resident Arkeo, the context menu host), and how the helper processes Arkeo starts are started.
 
 use std::os::windows::io::AsRawHandle as _;
 use std::os::windows::process::CommandExt as _;
@@ -24,7 +24,7 @@ const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
 /// No console at all for the new process, not even an inherited one.
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 
-/// `command` starts its process without a console window (a debug build of Arke is a console
+/// `command` starts its process without a console window (a debug build of Arkeo is a console
 /// program).
 pub fn without_console(command: &mut Command) -> &mut Command {
     command.creation_flags(CREATE_NO_WINDOW)
@@ -42,9 +42,9 @@ pub fn as_background_helper(command: &mut Command) -> &mut Command {
     command.creation_flags(CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS)
 }
 
-/// Lets the process `pid` bring its windows to the front while Arke owns the foreground.
+/// Lets the process `pid` bring its windows to the front while Arkeo owns the foreground.
 pub fn allow_foreground(pid: u32) {
-    // Ignored: only a hint to Windows. When it is refused, the helper's window opens behind Arke's
+    // Ignored: only a hint to Windows. When it is refused, the helper's window opens behind Arkeo's
     // instead of in front, and there is nothing else to try.
     // SAFETY: plain Win32 call taking the process's PID.
     let _ = unsafe { AllowSetForegroundWindow(pid) };
@@ -185,14 +185,14 @@ pub fn set_memory_priority_low(low: bool) {
     }
 }
 
-/// The job helper processes run in, created once and kept open until Arke exits (as a raw value:
+/// The job helper processes run in, created once and kept open until Arkeo exits (as a raw value:
 /// handles aren't Send).
 static JOB: OnceLock<Option<isize>> = OnceLock::new();
 
-/// Puts a helper process (the thumbnail host) in a job object that ends its processes when Arke's
-/// last handle to it closes, which happens when Arke exits however it exits. Without it a
-/// thumbnail host stuck in a decoder would outlive Arke.
-pub fn end_with_arke(child: &Child) {
+/// Puts a helper process (the thumbnail host) in a job object that ends its processes when Arkeo's
+/// last handle to it closes, which happens when Arkeo exits however it exits. Without it a
+/// thumbnail host stuck in a decoder would outlive Arkeo.
+pub fn end_with_arkeo(child: &Child) {
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -218,7 +218,7 @@ pub fn end_with_arke(child: &Child) {
         }
         .ok()?;
         let raw = (*job).0 as isize;
-        // Deliberately kept open for the process's lifetime: closing Arke's last handle to the job
+        // Deliberately kept open for the process's lifetime: closing Arkeo's last handle to the job
         // is what ends the helpers.
         std::mem::forget(job);
         Some(raw)
@@ -229,12 +229,12 @@ pub fn end_with_arke(child: &Child) {
             AssignProcessToJobObject(HANDLE(job as *mut _), HANDLE(child.as_raw_handle().cast()))
         };
         if let Err(err) = assigned {
-            log::info!("thumbnail host: not in a job ({err}); it may outlive Arke if stuck");
+            log::info!("thumbnail host: not in a job ({err}); it may outlive Arkeo if stuck");
         }
     }
 }
 
-/// Whether `child` is in the job [`end_with_arke`] puts helpers in (tests). `child` must still run.
+/// Whether `child` is in the job [`end_with_arkeo`] puts helpers in (tests). `child` must still run.
 #[cfg(any(test, feature = "test-support"))]
 #[expect(
     clippy::expect_used,

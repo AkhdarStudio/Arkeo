@@ -85,7 +85,7 @@ fn journal_opts(cache: &Path, journal: &Arc<FakeJournal>) -> IndexOptions {
 /// A folder of its own and the index file in it; the folder goes when the last is dropped.
 fn temp_cache(tag: &str) -> (PathBuf, PathBuf, tempfile::TempDir) {
     let tmp = tempfile::Builder::new()
-        .prefix(&format!("arke-journal-{tag}-"))
+        .prefix(&format!("arkeo-journal-{tag}-"))
         .tempdir()
         .unwrap();
     let dir = tmp.path().to_path_buf();

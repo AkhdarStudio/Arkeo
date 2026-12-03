@@ -75,14 +75,14 @@ pub(super) enum SidebarAction {
         pane: gpui::EntityId,
         back: bool,
         steps: usize,
-        loc: arke_core::Location,
+        loc: arkeo_core::Location,
     },
     /// The top row of a back or forward menu when the button goes to another tab first: one
     /// step across tabs, to pane `to` (showing `loc`).
     TimelineStep {
         back: bool,
         to: gpui::EntityId,
-        loc: arke_core::Location,
+        loc: arkeo_core::Location,
     },
     CloseTab(usize),
     DuplicateTab(usize),
@@ -99,7 +99,7 @@ pub(super) enum SidebarAction {
     DisconnectDrive(PathBuf),
     /// Eject a removable drive.
     EjectDrive(PathBuf),
-    /// Rename a mapped drive or network place in place (the name is Arke's own).
+    /// Rename a mapped drive or network place in place (the name is Arkeo's own).
     RenamePlace(PathBuf),
     /// Give a favorite a name of its own, shown on its tile or row (#259).
     RenameFavorite(PathBuf),
@@ -630,13 +630,13 @@ pub(super) fn display_name(path: &Path) -> String {
 }
 
 /// Name of a history entry: its folder's name, or the page's title.
-pub(super) fn location_name(loc: &arke_core::Location) -> String {
+pub(super) fn location_name(loc: &arkeo_core::Location) -> String {
     match loc {
-        arke_core::Location::Folder(path) => display_name(path),
-        arke_core::Location::Page(arke_core::NavPage::Home) => {
+        arkeo_core::Location::Folder(path) => display_name(path),
+        arkeo_core::Location::Page(arkeo_core::NavPage::Home) => {
             rust_i18n::t!("home.title").into_owned()
         }
-        arke_core::Location::Page(arke_core::NavPage::RecycleBin) => {
+        arkeo_core::Location::Page(arkeo_core::NavPage::RecycleBin) => {
             rust_i18n::t!("recycle.title").into_owned()
         }
     }
@@ -667,7 +667,7 @@ pub(super) const fn known_icon(kf: KnownFolder) -> Icon {
     }
 }
 
-/// Lets sidebar items take dropped files, from Arke or from Windows Explorer, as the drop policy
+/// Lets sidebar items take dropped files, from Arkeo or from Windows Explorer, as the drop policy
 /// says for `place`, with its countdown's bar.
 trait FileDropTarget: Sized {
     fn with_file_drop(self, place: DropPlace, cx: &App) -> Self;
@@ -938,7 +938,7 @@ pub(crate) fn reload_places_everywhere(cx: &mut App) {
     }
 }
 
-/// A remote folder changed outside Arke's own operations (a program moved cut items out of it,
+/// A remote folder changed outside Arkeo's own operations (a program moved cut items out of it,
 /// #529): the panes showing it, in every window, relist.
 pub(crate) fn reload_remote_everywhere(folder: &Path, cx: &mut App) {
     for window in cx.windows() {

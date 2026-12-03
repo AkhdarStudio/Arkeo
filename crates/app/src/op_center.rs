@@ -3,7 +3,7 @@
 //!
 //! The bottom-right toast only says "working" and "just finished"; this keeps the list. Each
 //! running job has progress, speed, time left and cancel; finished jobs keep their result (count,
-//! duration, failure reasons) for later. Memory only, gone when Arke quits.
+//! duration, failure reasons) for later. Memory only, gone when Arkeo quits.
 
 use std::collections::VecDeque;
 
@@ -241,7 +241,7 @@ impl Job {
             return None;
         }
         if let Some(bytes) = self.byte_rate() {
-            let size = arke_core::format::format_size(bytes.round() as u64);
+            let size = arkeo_core::format::format_size(bytes.round() as u64);
             return Some(t!("ops.rate_bytes", size = size).into_owned());
         }
         self.rate().map(|rate| {
@@ -437,7 +437,7 @@ fn title_parts(verb: &str, subject: Option<(&str, usize)>, locale: &str) -> Titl
             count = COUNT_MARK
         ),
     };
-    TitleParts::split(&filled, name, &arke_core::format::format_count(count))
+    TitleParts::split(&filled, name, &arkeo_core::format::format_count(count))
 }
 
 /// Items per second; `None` when too short (fewer than two samples) or nothing moved.

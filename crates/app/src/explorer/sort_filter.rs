@@ -5,10 +5,10 @@ use rust_i18n::t;
 use std::path::Path;
 use std::sync::Arc;
 
-use arke_core::filter::filter_by_query;
-use arke_core::index_query::{Clock, Query};
-use arke_core::service::resort;
-use arke_core::{Entry, SortColumn, SortSpec};
+use arkeo_core::filter::filter_by_query;
+use arkeo_core::index_query::{Clock, Query};
+use arkeo_core::service::resort;
+use arkeo_core::{Entry, SortColumn, SortSpec};
 #[cfg(test)]
 use gpui::App;
 use gpui::{Context, Entity, Focusable, ScrollStrategy, Window};
@@ -89,7 +89,7 @@ impl Explorer {
         let want_type = self
             .sort
             .uses(SortColumn::Type)
-            .then(arke_core::format::type_names_version);
+            .then(arkeo_core::format::type_names_version);
         let list_sort = self.list_sort();
         let key = (model.generation, model.version, list_sort, want, want_type);
         // Column and direction already match; only folder sizes (or type names) are out of date.

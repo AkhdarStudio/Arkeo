@@ -1,4 +1,4 @@
-//! Log file and crash records at `%LOCALAPPDATA%\Arke\arke.log`.
+//! Log file and crash records at `%LOCALAPPDATA%\Arkeo\arkeo.log`.
 //!
 //! Release builds have no console, so logs go to a file written by a background
 //! thread; the file restarts once it exceeds 512 KB. Panics are logged with the
@@ -8,9 +8,9 @@
 //!
 //! Before a panic or a hard crash ends the process, the writer thread gets a moment to write
 //! what is still queued: the process used to end with the last lines (the panic itself among
-//! them) still in the queue, and a report showed Arke vanish without a trace (#363).
+//! them) still in the queue, and a report showed Arkeo vanish without a trace (#363).
 //!
-//! Debug builds log to stderr. `ARKE_LOG_STDERR` forces stderr in release too.
+//! Debug builds log to stderr. `ARKEO_LOG_STDERR` forces stderr in release too.
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -21,7 +21,7 @@ static LOG_PATH: OnceLock<PathBuf> = OnceLock::new();
 const MAX_LOG: u64 = 512 * 1024;
 
 /// Set in the child process of the log file test.
-const TEST_CHILD: &str = "ARKE_TEST_LOG_CHILD";
+const TEST_CHILD: &str = "ARKEO_TEST_LOG_CHILD";
 
 /// The writer thread's name; it never waits for itself.
 const WRITER: &str = "log";
@@ -118,7 +118,7 @@ pub(crate) fn init() {
     }
     // Tests check the file path in a child process of their own.
     let release = !cfg!(debug_assertions) || (cfg!(test) && std::env::var_os(TEST_CHILD).is_some());
-    let to_file = release && std::env::var_os("ARKE_LOG_STDERR").is_none();
+    let to_file = release && std::env::var_os("ARKEO_LOG_STDERR").is_none();
     let path = crate::paths::log_file();
     if to_file && let Some(path) = path {
         let dir = path
@@ -265,13 +265,13 @@ mod tests {
             ])
             .env("LOCALAPPDATA", &dir)
             .env(TEST_CHILD, "1")
-            .env_remove("ARKE_LOG_STDERR")
+            .env_remove("ARKEO_LOG_STDERR")
             .env_remove("RUST_LOG")
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .status()
             .unwrap();
-        let text = std::fs::read_to_string(dir.join("Arke").join("arke.log")).unwrap_or_default();
+        let text = std::fs::read_to_string(dir.join("Arkeo").join("arkeo.log")).unwrap_or_default();
         assert!(!status.success(), "the child should end with the panic");
         assert!(
             text.contains("before the panic 1999"),

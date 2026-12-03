@@ -1,6 +1,6 @@
 //! The shelf in the sidebar (`shelf.rs` holds the items).
 //!
-//! - The Shelf row is there unless hidden (#323): drop files on it (from Arke or Windows) to add them, click it
+//! - The Shelf row is there unless hidden (#323): drop files on it (from Arkeo or Windows) to add them, click it
 //!   to show or hide the items. Its menu has "Copy here", "Move here", "Clear shelf" and "Hide".
 //! - Each item shows its name and folder; click goes to it, drag copies it out (Shift moves), the
 //!   x removes it. Missing items are dimmed.
@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::filetype::{FileKind, kind_for_extension};
+use arkeo_core::filetype::{FileKind, kind_for_extension};
 use gpui::{
     AnimationExt, AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, SharedString,
     Window, div, prelude::*, svg,
@@ -95,7 +95,7 @@ impl Workspace {
         };
         let (parent, name) = (parent.to_path_buf(), name.to_string_lossy().into_owned());
         self.active_view().update(cx, |e, cx| {
-            e.navigate_selecting(parent, arke_core::NavKind::New, Some(name.into()), cx);
+            e.navigate_selecting(parent, arkeo_core::NavKind::New, Some(name.into()), cx);
         });
         self.focus_active(window, cx);
     }
@@ -254,7 +254,7 @@ impl Sidebar {
                         .flex_none()
                         .text_size(theme::fs_12())
                         .text_color(theme::text_subtle())
-                        .child(arke_core::format::format_count(held.len())),
+                        .child(arkeo_core::format::format_count(held.len())),
                 )
             })
             // Explains itself until it's in use.

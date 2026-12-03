@@ -7,10 +7,10 @@
 //!
 //! # Principles
 //!
-//! 1. Keys and behavior match File Explorer, unless Arke has a reason written down here.
+//! 1. Keys and behavior match File Explorer, unless Arkeo has a reason written down here.
 //! 2. The same object behaves the same wherever it is shown (a folder in the list, the columns,
 //!    the path bar, the sidebar's tree or favorites, the rail, a tab, a Home card) and wherever
-//!    the drag came from (Arke's list, the shelf, another program, a touch screen).
+//!    the drag came from (Arkeo's list, the shelf, another program, a touch screen).
 //! 3. The feedback tells the truth: the highlight, the drag card's line and the cursor say what
 //!    the drop will do, and over a place that takes nothing they say so.
 //! 4. Esc cancels fully: nothing is dropped, and spring-loaded folders and live reorders go back
@@ -25,9 +25,9 @@
 //! - Ctrl copies, Shift moves, Ctrl+Shift makes shortcuts. Shortcuts can only be made in folders
 //!   Windows' shell has ([`DestKind::Local`], [`DestKind::Unc`]); on a server or a phone
 //!   Ctrl+Shift copies.
-//! - Alt, or a drag with the right button, asks with Arke's own menu ([`Op::Ask`]). Its first
+//! - Alt, or a drag with the right button, asks with Arkeo's own menu ([`Op::Ask`]). Its first
 //!   item (its `default`) is what the same drop would do with no key held. This holds for
-//!   every drag that ends in a folder: Arke's own, files from another program, virtual files and
+//!   every drag that ends in a folder: Arkeo's own, files from another program, virtual files and
 //!   shell drops alike, and for the Recycle Bin (see there).
 //!   Reason for not following File Explorer (where Alt makes shortcuts): dragging with the right
 //!   button is hard on a touchpad, and Alt is the way to the menu that works everywhere. Ctrl+Shift
@@ -35,7 +35,7 @@
 //! - A drag on a touch screen ([`Button::Touch`]) follows the same rules as the left button.
 //! - What another program lets be done with its files ([`Allowed`]) bounds all of this: what it
 //!   doesn't allow becomes a copy, and the menu doesn't offer it. Files that can only be copied
-//!   (virtual files, and files a program extracted to the temp folder for the drop, which Arke
+//!   (virtual files, and files a program extracted to the temp folder for the drop, which Arkeo
 //!   holds and moves in itself) are copied whatever the keys; a menu still asks, with a copy
 //!   only.
 //! - A shell drop names no files, so it has no volume: with no key it is a copy. The keys (or what
@@ -69,7 +69,7 @@
 //!
 //! # Folders
 //!
-//! Every place that shows a folder takes the same drags in the same way: Arke's files, the shelf's,
+//! Every place that shows a folder takes the same drags in the same way: Arkeo's files, the shelf's,
 //! files from another program, virtual files and shell drops. A folder doesn't take a drop into
 //! the folder the items are in already, or into one of the dragged folders ([`Dest::useful`]).
 //!
@@ -114,7 +114,7 @@
 //! - Files let go on a program, a batch script (`.exe`, `.bat`, `.cmd`) or a shortcut
 //!   ([`Target::Program`], its list row or tile) are opened with it, as File Explorer does
 //!   ([`Op::OpenWith`]): it starts with the files as its arguments, in its own folder. A shortcut
-//!   starts what it points to; Arke doesn't read where that is first.
+//!   starts what it points to; Arkeo doesn't read where that is first.
 //! - Nothing is moved or copied, so the keys and the button don't matter: Alt and a right drag
 //!   open them too. The card says "Open with" and the program's name ([`Label::OpenWith`]); the
 //!   cursor shows a copy, as File Explorer's does.
@@ -122,13 +122,13 @@
 //!   aren't anywhere yet, and not files on a server or a phone. A program on a server or a phone
 //!   isn't run, and a program dragged onto itself does nothing ([`Dest::useful`]).
 //! - A PowerShell script isn't one: File Explorer doesn't run one on a drop (it registers no drop
-//!   handler), and Arke starts PowerShell only for "Open in Terminal".
+//!   handler), and Arkeo starts PowerShell only for "Open in Terminal".
 //! - Programs don't spring: there is nothing to open on the way.
 //!
 //! # Spring-loading
 //!
 //! Holding a drag over some places acts after [`SPRING_DELAY`], the same for every place and for
-//! drags from Arke or from another program. It is undone when the drag ends without a drop.
+//! drags from Arkeo or from another program. It is undone when the drag ends without a drop.
 //! - A sidebar tree row whose folder has subfolders expands ([`SpringAction::Expand`]), as File
 //!   Explorer's navigation pane does: the subfolders are right there to drop on, and the list
 //!   doesn't change under the user.
@@ -160,9 +160,9 @@
 //!
 //! # Outside this function
 //!
-//! - Windows hears that a drop from another program was a copy, whatever Arke did: Arke moves the
+//! - Windows hears that a drop from another program was a copy, whatever Arkeo did: Arkeo moves the
 //!   files itself, and a program told they were moved may delete them.
-//! - A drop menu on a folder ([`Op::Ask`] with [`Offers::Transfers`]) also lists, after Arke's own
+//! - A drop menu on a folder ([`Op::Ask`] with [`Offers::Transfers`]) also lists, after Arkeo's own
 //!   items, what the folder's drag-and-drop handlers add (an archiver's "Extract here"), as File
 //!   Explorer's does; they run in the menu host (`explorer/menu/drop_parts.rs`).
 //! - Reorders of tabs, Home cards, column headers and menu rows are their lists' own business, as
@@ -178,7 +178,7 @@ pub(crate) const SPRING_DELAY: Duration = Duration::from_millis(800);
 /// Where a drag comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Source {
-    /// Files dragged from a listing in Arke: list rows and tiles, the columns, search results.
+    /// Files dragged from a listing in Arkeo: list rows and tiles, the columns, search results.
     Files,
     /// Items dragged from the shelf, which only holds them.
     Shelf,
@@ -210,7 +210,7 @@ pub(crate) enum Folders {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Payload<'a> {
     pub(crate) folders: Folders,
-    /// Files another program extracted to the temp folder for this drop, which Arke holds: they
+    /// Files another program extracted to the temp folder for this drop, which Arkeo holds: they
     /// are gone from where they were once the drop returns.
     pub(crate) in_temp: bool,
     /// The volume every dragged item is on (a drive or share root, lowercased; a server's or a
@@ -219,7 +219,7 @@ pub(crate) struct Payload<'a> {
 }
 
 /// What another program lets be done with the files it drags (`DROPEFFECT` of its `DoDragDrop`).
-/// Arke's own drags allow everything. Also what a drop menu on a folder offers
+/// Arkeo's own drags allow everything. Also what a drop menu on a folder offers
 /// ([`Offers::Transfers`]) and what is offered to another program ([`Op::HandOut`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Allowed {
@@ -757,7 +757,7 @@ fn into_folder(input: &DropInput<'_>, role: Role) -> DropDecision {
 
 /// What can be done with the dragged items in `dest`.
 fn offers_for(input: &DropInput<'_>, dest: Dest<'_>) -> Allowed {
-    // Held files are Arke's own copies of what the program extracted: a move of them is a copy.
+    // Held files are Arkeo's own copies of what the program extracted: a move of them is a copy.
     let held = input.source == Source::External && input.payload.in_temp;
     let on_disk = !held && input.source != Source::Virtual;
     Allowed {
@@ -1447,7 +1447,7 @@ mod tests {
                 takes(Op::Shell(Transfer::Link), INTO, SHORTCUTS),
             ),
             (
-                "a shell drop with Alt: Arke's menu",
+                "a shell drop with Alt: Arkeo's menu",
                 drag(Shell, ROW).alt(),
                 takes(ask(Transfer::Copy, all), INTO, CHOOSE),
             ),

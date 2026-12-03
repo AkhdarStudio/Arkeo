@@ -307,7 +307,7 @@ fn skipped_folders_are_counted_from_the_listing() {
     assert_eq!(skipped, [r"C:\w\app\node_modules", r"C:\w\vm"]);
 
     // Saved, read back and mapped.
-    let dir = std::env::temp_dir().join(format!("arke-index-skipped-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-skipped-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("index.bin");
     let mut bytes = Vec::new();

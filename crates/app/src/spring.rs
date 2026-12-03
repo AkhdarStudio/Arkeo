@@ -3,7 +3,7 @@
 //! (`explorer/drop_policy.rs`, which `explorer/dnd.rs` asks); this module runs the countdown.
 //!
 //! - Over a place, a thin bar fills over [`SPRING_DELAY`] and then it acts; moving away before it
-//!   fills cancels, so a brush-past doesn't jump in. The same for drags from Arke and from
+//!   fills cancels, so a brush-past doesn't jump in. The same for drags from Arkeo and from
 //!   another program.
 //! - A folder opens in the tab, a sidebar tree row expands, a background tab comes forward, the
 //!   Back button goes back, the path bar's "..." lists its levels.
@@ -242,7 +242,7 @@ fn fire(
                 state.origin = Some((view.downgrade(), here));
             }
             view.update(cx, |e, cx| match action {
-                Action::Open(path) => e.navigate(path.clone(), arke_core::NavKind::New, cx),
+                Action::Open(path) => e.navigate(path.clone(), arkeo_core::NavKind::New, cx),
                 Action::Back => e.go_back(&crate::explorer::GoBack, window, cx),
                 Action::Levels(levels) => e.open_levels_for_drag(levels.clone(), window, cx),
                 Action::Expand(..) | Action::Activate(_) => {}
@@ -288,7 +288,7 @@ pub(crate) fn settle(window: &mut Window, cx: &mut App) {
     if let Some((view, path)) = state.origin
         && let Some(view) = view.upgrade()
     {
-        view.update(cx, |e, cx| e.navigate(path, arke_core::NavKind::New, cx));
+        view.update(cx, |e, cx| e.navigate(path, arkeo_core::NavKind::New, cx));
     }
     for (ws, path, favorite) in state.expanded.into_iter().rev() {
         if let Some(ws) = ws.upgrade() {

@@ -125,7 +125,7 @@ fn start_fresh(cache: &Path) -> IndexService {
 /// whatever its name; only that one is opened.
 #[test]
 fn loads_the_newer_saved_file_by_its_header() {
-    let dir = std::env::temp_dir().join(format!("arke-index-newer-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-newer-{}", std::process::id()));
     let cache = dir.join("index.bin");
     let (older, newer) = older_and_newer();
     // The newer one under the alternate name, so the order can't come from the names.
@@ -154,7 +154,7 @@ fn loads_the_newer_saved_file_by_its_header() {
 /// A newer file that is damaged past its header: the older one is opened instead.
 #[test]
 fn falls_back_to_the_older_file_when_the_newer_is_damaged() {
-    let dir = std::env::temp_dir().join(format!("arke-index-damaged-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-damaged-{}", std::process::id()));
     let cache = dir.join("index.bin");
     let (older, newer) = older_and_newer();
     save(&cache, &older).unwrap();
@@ -182,7 +182,7 @@ fn falls_back_to_the_older_file_when_the_newer_is_damaged() {
 /// A file saved by a version with the previous format is rebuilt and replaced.
 #[test]
 fn an_index_saved_in_the_previous_format_is_rebuilt() {
-    let dir = std::env::temp_dir().join(format!("arke-index-oldformat-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-oldformat-{}", std::process::id()));
     let cache = dir.join("index.bin");
     let fs = FakeFs::new();
     fs.insert_dir(

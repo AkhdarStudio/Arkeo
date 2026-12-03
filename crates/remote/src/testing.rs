@@ -13,7 +13,7 @@ use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::remote::RemoteUrl;
+use arkeo_core::remote::RemoteUrl;
 use russh::keys::PrivateKey;
 use russh::server::{Auth, ChannelOpenHandle, Msg, Session};
 use russh::{Channel, ChannelId};
@@ -22,7 +22,7 @@ use russh_sftp::protocol::{
 };
 
 /// The only account.
-pub const USER: &str = "arke";
+pub const USER: &str = "arkeo";
 /// Its password.
 pub const PASSWORD: &str = "correct horse";
 

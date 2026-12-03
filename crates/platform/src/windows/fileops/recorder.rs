@@ -13,7 +13,7 @@ use windows::core::{HRESULT, PCWSTR};
 #[windows::core::implement(IFileOperationProgressSink)]
 pub(super) struct Recorder {
     pub(super) done: std::cell::RefCell<Vec<Done>>,
-    /// Set when Arke draws its own progress: progress goes here, cancel is read here.
+    /// Set when Arkeo draws its own progress: progress goes here, cancel is read here.
     pub(super) progress: Option<std::sync::Arc<crate::types::OpProgress>>,
     /// Failed items (path when known, display name, reason), reported together when Windows
     /// shows no error UI.

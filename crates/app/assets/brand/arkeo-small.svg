@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32">
+  <!-- Small-size mark (16–40 px): crisp unblurred version of arkeo.svg -->
+  <defs>
+    <path id="folderShape"
+      d="M30 51 H82 Q88 51 92 56 L100 67 H172 Q186 67 186 81 V184 Q186 198 172 198 H30 Q16 198 16 184 V65 Q16 51 30 51 Z"/>
+    <path id="wingShape"
+      d="M74 198
+         C106 127.4 143.3 86.1 181.3 69.5
+         C193.6 60.2 200.6 46.8 200.1 24
+         C203.7 50.9 198.2 71.6 183.3 84
+         Q194 77.8 207.7 79.9
+         C208.1 102.6 199.4 112.9 186 117.1
+         Q196.5 115 208 117.1
+         C203.6 133.6 195.9 141.9 186 146
+         V184 Q186 198 172 198 Z"/>
+    <clipPath id="folderClip"><use href="#folderShape"/></clipPath>
+    <clipPath id="wingClip"><use href="#wingShape"/></clipPath>
+    <linearGradient id="folder" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#4C8C6F"/>
+      <stop offset="1" stop-color="#2C5A46"/>
+    </linearGradient>
+    <linearGradient id="folderBevel" gradientUnits="userSpaceOnUse" x1="0" y1="51" x2="0" y2="89">
+      <stop offset="0" stop-color="#EEFBF4" stop-opacity="0.65"/>
+      <stop offset="0.4" stop-color="#EEFBF4" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#EEFBF4" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wing" gradientUnits="userSpaceOnUse" x1="80" y1="198" x2="200.1" y2="24">
+      <stop offset="0" stop-color="#3F7A5E"/>
+      <stop offset="0.45" stop-color="#5FA383"/>
+      <stop offset="1" stop-color="#9AD3B4"/>
+    </linearGradient>
+    <linearGradient id="wingEdge" gradientUnits="userSpaceOnUse" x1="96" y1="159" x2="200.1" y2="24">
+      <stop offset="0" stop-color="#EEFBF4" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#EEFBF4" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#EEFBF4" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(-12 -10.75) scale(1.25)">
+    <use href="#folderShape" fill="url(#folder)"/>
+    <g clip-path="url(#folderClip)">
+      <use href="#folderShape" fill="none" stroke="url(#folderBevel)" stroke-width="4.5"/>
+      <use href="#wingShape" fill="#0C2218" fill-opacity="0.45" transform="translate(-5 3)"/>
+    </g>
+    <use href="#wingShape" fill="url(#wing)"/>
+    <g clip-path="url(#wingClip)">
+      <path fill="none" stroke="url(#wingEdge)" stroke-width="6" stroke-linecap="round"
+        d="M74 198 C106 127.4 143.3 86.1 181.3 69.5 C193.6 60.2 200.6 46.8 200.1 24"/>
+    </g>
+  </g>
+</svg>

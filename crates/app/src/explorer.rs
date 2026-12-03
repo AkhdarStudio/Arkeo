@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::{
+use arkeo_core::{
     DirModel, DirService, Entry, Fs, Gen, History, IoEvent, ListTiming, NavKind, NavPage,
     SearchResults, SearchService, Selection, SortSpec, TypeAhead,
 };
@@ -289,7 +289,7 @@ pub(crate) enum ErrorAction {
     /// Run this file operation again: the items of a failed one that are worth retrying (a
     /// program had them open, say).
     RetryOp(Box<crate::shell::FileOp>),
-    /// Open this archive with the app Windows has for it: Arke can't read how it is compressed
+    /// Open this archive with the app Windows has for it: Arkeo can't read how it is compressed
     /// (#341).
     OpenDefault(PathBuf),
 }
@@ -300,7 +300,7 @@ pub(crate) struct Services {
     pub(crate) shell: Arc<dyn Shell>,
     /// SFTP and WebDAV servers (sign-in, host keys); `fs` and `shell` already route remote
     /// paths there.
-    pub(crate) remotes: Arc<arke_remote::Remotes>,
+    pub(crate) remotes: Arc<arkeo_remote::Remotes>,
 }
 
 pub(crate) enum AppEvent {
@@ -331,14 +331,14 @@ pub(crate) enum AppEvent {
     ConflictAsk(Box<conflicts::Ask>),
     /// Status bar message (Ok) or error (Err), already as display text.
     Notice(Result<String, String>),
-    /// Open this folder in Arke (e.g. a shortcut to a folder).
+    /// Open this folder in Arkeo (e.g. a shortcut to a folder).
     OpenFolder(PathBuf),
     /// Go to the item's folder and select it ("Open file location" on a shortcut).
     RevealPath(PathBuf),
     /// Progress of the extraction or compression with this progress center id.
     ExtractProgress {
         job: u64,
-        progress: arke_core::archive::ExtractProgress,
+        progress: arkeo_core::archive::ExtractProgress,
     },
     /// One subfolder's size finished (None if unreadable).
     FolderSize {
@@ -348,13 +348,13 @@ pub(crate) enum AppEvent {
     },
     CompressDone {
         job: u64,
-        result: Result<arke_core::archive::CompressSummary, arke_core::archive::ArchiveError>,
+        result: Result<arkeo_core::archive::CompressSummary, arkeo_core::archive::ArchiveError>,
         name: String,
         dest: PathBuf,
     },
     ExtractDone {
         job: u64,
-        result: Result<arke_core::archive::ExtractSummary, arke_core::archive::ArchiveError>,
+        result: Result<arkeo_core::archive::ExtractSummary, arkeo_core::archive::ArchiveError>,
         folder: Option<String>,
     },
     /// The queued extraction or compression with this id was cancelled before it started.
@@ -378,7 +378,7 @@ pub(crate) enum AppEvent {
     /// A previewed video's or audio file's details (frame size, length, bitrate).
     PreviewMedia {
         generation: u64,
-        details: arke_core::media_info::MediaDetails,
+        details: arkeo_core::media_info::MediaDetails,
     },
     /// High-resolution image for Quick Look's actual-size mode.
     ZoomImage {
@@ -536,7 +536,7 @@ pub(crate) enum ExplorerEvent {
     /// Right-click on the empty part of the top bar (window drag area): window menu, owned by
     /// Workspace.
     WindowMenu(gpui::Point<gpui::Pixels>),
-    /// "Import Arke settings" on a `.json` (the settings page is owned by Workspace).
+    /// "Import Arkeo settings" on a `.json` (the settings page is owned by Workspace).
     ImportSettings(PathBuf),
     /// Dual pane: turn synchronized browsing on or off for this tab.
     ToggleSync,
@@ -675,7 +675,7 @@ impl StartClock {
 
 /// When the process started (set by `main`, except for a launch in the background, which opens
 /// no window). The window created with exactly this time is the first one; any other window (one
-/// a resident Arke opens hours later) would log hours as a "cold start".
+/// a resident Arkeo opens hours later) would log hours as a "cold start".
 static PROCESS_START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
 
 pub(crate) fn mark_process_start(at: Instant) {
@@ -856,7 +856,7 @@ pub(crate) struct Explorer {
     pub(crate) pane: PaneInfo,
     /// Dual pane folder compare: how this pane's items differ from the other side's, by name.
     /// Dropped on navigation.
-    pub(crate) compare: Option<Arc<std::collections::HashMap<Arc<str>, arke_core::compare::Mark>>>,
+    pub(crate) compare: Option<Arc<std::collections::HashMap<Arc<str>, arkeo_core::compare::Mark>>>,
     /// What the last presses and clicks on items left for the next one: a selection to narrow
     /// on release, a slow second click's rename, point to select's timer.
     press: Press,
@@ -976,7 +976,7 @@ impl DisplayPrefs {
             place_names: settings.place_names.clone(),
             language: crate::settings::Language::System,
             show_hidden: settings.show_hidden,
-            hidden_rules: arke_core::entry::hidden_rules_version(),
+            hidden_rules: arkeo_core::entry::hidden_rules_version(),
             density: settings.density,
             preview_pane: settings.preview_pane,
         }
@@ -1027,7 +1027,7 @@ pub(crate) fn short_path(path: &Path) -> String {
 struct DeltaMerge {
     generation: Gen,
     /// Changes that arrived since, applied after the merge.
-    backlog: Vec<arke_core::Delta>,
+    backlog: Vec<arkeo_core::Delta>,
     _task: Task<()>,
 }
 
@@ -1277,7 +1277,7 @@ impl Explorer {
         let settings = settings.read(cx).settings.clone();
         // Saved SFTP locations may sign in with a key file (settings load after startup).
         for place in &settings.remote_places {
-            if let Some(url) = arke_core::remote::RemoteUrl::from_path(&place.url) {
+            if let Some(url) = arkeo_core::remote::RemoteUrl::from_path(&place.url) {
                 self.services
                     .remotes
                     .set_key_file(&url, place.key_file.clone());
@@ -1336,8 +1336,8 @@ impl Explorer {
         let show_hidden = settings.show_hidden;
         // Hidden rules (dotfiles, protected system files) live in core; set them and check whether
         // they changed.
-        arke_core::entry::set_hidden_rules(settings.hide_dotfiles, settings.show_protected);
-        let rules = arke_core::entry::hidden_rules_version();
+        arkeo_core::entry::set_hidden_rules(settings.hide_dotfiles, settings.show_protected);
+        let rules = arkeo_core::entry::hidden_rules_version();
         // Showing hidden items applies to all tabs (global, like Explorer).
         if show_hidden != self.display.show_hidden || rules != self.display.hidden_rules {
             self.display.hidden_rules = rules;
@@ -1357,7 +1357,7 @@ impl Explorer {
     /// network locations.
     pub(super) fn media_ok(&self, dir: &Path, cx: &mut Context<Self>) -> bool {
         // Thumbnails and file icons would download every file from the server.
-        if arke_core::remote::is_remote(dir) {
+        if arkeo_core::remote::is_remote(dir) {
             return false;
         }
         let network = self.display.network_thumbnails;
@@ -1392,8 +1392,8 @@ impl Drop for Explorer {
     }
 }
 
-/// Whether two paths are the same folder ([`arke_core::path::same`]): local ones ignoring case
+/// Whether two paths are the same folder ([`arkeo_core::path::same`]): local ones ignoring case
 /// and separators, remote URLs exactly (a server may tell `Docs` from `docs`).
 pub(crate) fn same_folder(a: &Path, b: &Path) -> bool {
-    arke_core::path::same(a, b)
+    arkeo_core::path::same(a, b)
 }

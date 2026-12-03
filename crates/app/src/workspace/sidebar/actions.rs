@@ -60,7 +60,7 @@ impl Workspace {
         SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(|st| st.forget_remote_place(url), cx);
         });
-        let Some(gone) = arke_core::remote::RemoteUrl::from_path(url) else {
+        let Some(gone) = arkeo_core::remote::RemoteUrl::from_path(url) else {
             return;
         };
         let still_used = SettingsStore::global(cx)
@@ -68,7 +68,7 @@ impl Workspace {
             .settings
             .remote_places
             .iter()
-            .filter_map(|p| arke_core::remote::RemoteUrl::from_path(&p.url))
+            .filter_map(|p| arkeo_core::remote::RemoteUrl::from_path(&p.url))
             .any(|u| u.same_origin(&gone));
         if !still_used {
             let remotes = Arc::clone(&self.services.remotes);
@@ -269,8 +269,8 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Moves every tab showing a folder on `drive` to the user folder, so nothing in Arke keeps
-    /// the drive busy. Used by Arke's own eject and when Windows asks to remove the drive.
+    /// Moves every tab showing a folder on `drive` to the user folder, so nothing in Arkeo keeps
+    /// the drive busy. Used by Arkeo's own eject and when Windows asks to remove the drive.
     pub(crate) fn leave_drive(&mut self, drive: &Path, cx: &mut Context<Self>) {
         let home = super::super::home();
         let views: Vec<_> = self
@@ -293,14 +293,14 @@ impl Workspace {
                     if covered {
                         v.leave_removed_drive(home, cx);
                     } else {
-                        v.navigate_unlocked(home, arke_core::NavKind::New, cx);
+                        v.navigate_unlocked(home, arkeo_core::NavKind::New, cx);
                     }
                 });
             }
         }
     }
 
-    /// Moves tabs on this drive to the user folder first (Arke's own watchers must not block the eject),
+    /// Moves tabs on this drive to the user folder first (Arkeo's own watchers must not block the eject),
     /// then asks Windows to eject. Reports who holds the drive if it is in use.
     fn eject_drive(&mut self, drive: PathBuf, cx: &mut Context<Self>) {
         self.leave_drive(&drive, cx);
@@ -374,7 +374,7 @@ impl Workspace {
         .detach();
     }
 
-    /// Windows' own map/disconnect network drive dialog, used when chosen from Arke's dialog.
+    /// Windows' own map/disconnect network drive dialog, used when chosen from Arkeo's dialog.
     /// It has "Reconnect at sign-in", which is left for the user to decide there.
     pub(in crate::workspace) fn system_drive_dialog(
         &mut self,
@@ -412,6 +412,6 @@ impl Workspace {
 
 /// Whether `path` is on the drive whose root is `drive` (letters in any case).
 fn on_drive(path: &Path, drive: &Path) -> bool {
-    arke_core::watches::volume_key(path)
-        .is_some_and(|v| arke_core::watches::volume_key(drive) == Some(v))
+    arkeo_core::watches::volume_key(path)
+        .is_some_and(|v| arkeo_core::watches::volume_key(drive) == Some(v))
 }

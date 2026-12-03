@@ -9,11 +9,11 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::Entry;
-use arke_core::archive::{ArchiveListing, archive_kind};
-use arke_core::filetype::{FileKind, file_kind, known_kind};
-use arke_core::format::{format_size, type_label};
-use arke_core::text::TextEncoding;
+use arkeo_core::Entry;
+use arkeo_core::archive::{ArchiveListing, archive_kind};
+use arkeo_core::filetype::{FileKind, file_kind, known_kind};
+use arkeo_core::format::{format_size, type_label};
+use arkeo_core::text::TextEncoding;
 use gpui::{
     AnyElement, Bounds, ClickEvent, Context, MouseDownEvent, MouseMoveEvent, ObjectFit, Pixels,
     Point, SharedString, Window, div, img, prelude::*, px,
@@ -53,7 +53,7 @@ pub(crate) struct PreviewProps {
     pub(crate) search_mode: bool,
     /// What a folder's contents leave out and how they are ordered: the list's own.
     pub(crate) show_hidden: bool,
-    pub(crate) sort: arke_core::SortSpec,
+    pub(crate) sort: arkeo_core::SortSpec,
     /// The cursor's place in the list and the list's length, for Quick Look's bottom bar.
     pub(crate) position: (Option<usize>, usize),
 }
@@ -215,7 +215,7 @@ pub(crate) struct Previewer {
     /// Recently rendered PDF pages, so paging back and moving between files is instant.
     pub(super) pdf_cache: PdfCache,
     /// The previewed video's or audio file's details, and the read they came from.
-    pub(super) media: Option<(u64, arke_core::media_info::MediaDetails)>,
+    pub(super) media: Option<(u64, arkeo_core::media_info::MediaDetails)>,
     /// The video Quick Look plays (#37), and the sound the next one starts with.
     pub(super) video: Option<super::video::VideoView>,
     pub(super) sound: super::video::Sound,
@@ -423,7 +423,7 @@ impl PreviewPane {
                             .font_weight(theme::FW_STRONG)
                             .text_size(theme::fs_15())
                             .child(SharedString::from(
-                                arke_core::tree::leaf(&preview.entry.name).to_owned(),
+                                arkeo_core::tree::leaf(&preview.entry.name).to_owned(),
                             )),
                     ),
             )
@@ -653,13 +653,13 @@ impl PreviewPane {
             if let Some(ms) = media.duration_ms {
                 rows.push((
                     t!("preview.duration").to_string(),
-                    arke_core::media_info::format_duration(ms),
+                    arkeo_core::media_info::format_duration(ms),
                 ));
             }
             if let Some(bitrate) = media.bitrate {
                 rows.push((
                     t!("preview.bitrate").to_string(),
-                    arke_core::media_info::format_bitrate(bitrate),
+                    arkeo_core::media_info::format_bitrate(bitrate),
                 ));
             }
         }
@@ -691,7 +691,7 @@ impl PreviewPane {
         if let PreviewBody::Pdf(view) = &preview.body {
             rows.push((
                 t!("preview.pages").to_string(),
-                arke_core::format::format_count(view.render.pages as usize),
+                arkeo_core::format::format_count(view.render.pages as usize),
             ));
         }
         rows.extend(super::office::details(&preview.body));
@@ -959,7 +959,7 @@ impl PreviewPane {
                         .child(
                             t!(
                                 "preview.more_items",
-                                count = arke_core::format::format_count(more)
+                                count = arkeo_core::format::format_count(more)
                             )
                             .into_owned(),
                         ),
@@ -998,7 +998,7 @@ impl PreviewPane {
                 } else {
                     file_kind(&Entry::new(
                         name.as_str(),
-                        arke_core::EntryKind::File,
+                        arkeo_core::EntryKind::File,
                         item.size,
                         None,
                         0,
@@ -1064,7 +1064,7 @@ impl PreviewPane {
                         .child(if listing.complete {
                             t!(
                                 "preview.more_items",
-                                count = arke_core::format::format_count(more)
+                                count = arkeo_core::format::format_count(more)
                             )
                             .into_owned()
                         } else {
@@ -1260,7 +1260,7 @@ impl PreviewPane {
                                 .font_weight(theme::FW_STRONG)
                                 .text_size(theme::fs_15())
                                 .child(SharedString::from(
-                                    arke_core::tree::leaf(&preview.entry.name).to_owned(),
+                                    arkeo_core::tree::leaf(&preview.entry.name).to_owned(),
                                 )),
                         ),
                 )

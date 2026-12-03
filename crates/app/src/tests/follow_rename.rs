@@ -1,7 +1,7 @@
 //! GPUI tests for a tab following its folder when the folder, or one above it, is renamed
 //! (#690): in Properties, or in File Explorer. A deleted folder is not followed.
 
-use arke_core::Location;
+use arkeo_core::Location;
 
 use super::*;
 

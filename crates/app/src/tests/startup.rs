@@ -9,7 +9,7 @@ fn restores_last_session_tabs(cx: &mut TestAppContext) {
     fs.insert_dir(r"C:\t", vec![dir("one"), dir("two")]);
     fs.insert_many(r"C:\t\one", 1);
     fs.insert_many(r"C:\t\two", 2);
-    arke_core::fs::mark_ui_thread();
+    arkeo_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -96,7 +96,7 @@ fn restores_home_from_the_last_session(cx: &mut TestAppContext) {
     use crate::settings::{Session, SessionTab};
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\t", vec![dir("one")]);
-    arke_core::fs::mark_ui_thread();
+    arkeo_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -260,7 +260,7 @@ fn a_later_folder_is_not_the_cold_starts_listing(cx: &mut TestAppContext) {
     assert_eq!(clock, StartClock::Untimed, "but not as the cold start's");
 }
 
-/// A window the resident Arke opens on request, hours after it started: not a cold start, and
+/// A window the resident Arkeo opens on request, hours after it started: not a cold start, and
 /// its first frame is timed from when the request arrived.
 #[gpui::test]
 fn a_window_opened_on_request_is_timed_from_the_request(cx: &mut TestAppContext) {

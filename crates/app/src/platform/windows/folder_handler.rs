@@ -1,5 +1,5 @@
-//! Keeps the folder handler registration (`arke_core::folder_handler`) in step with the "Open
-//! folders in Arke" setting, and implements `arke --restore-explorer`.
+//! Keeps the folder handler registration (`arkeo_core::folder_handler`) in step with the "Open
+//! folders in Arkeo" setting, and implements `arkeo --restore-explorer`.
 //!
 //! The registry and the backup file are reached through traits, so tests drive the whole flow with
 //! in-memory fakes and never touch the real registry.
@@ -7,27 +7,27 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::folder_handler::{self, BackupStore, FileBackup, Registry, VerbMode};
+use arkeo_core::folder_handler::{self, BackupStore, FileBackup, Registry, VerbMode};
 use gpui::{App, Entity};
 
 use crate::settings::SettingsStore;
 
-/// Whether the shell reaches Arke's folder-open COM class (`folder_com::works`).
+/// Whether the shell reaches Arkeo's folder-open COM class (`folder_com::works`).
 pub(crate) type ComCheck = Arc<dyn Fn() -> bool + Send + Sync>;
 
-/// Registers and unregisters Arke as the folder handler.
+/// Registers and unregisters Arkeo as the folder handler.
 pub(crate) struct Handler {
     registry: Arc<dyn Registry>,
     backup: Arc<dyn BackupStore>,
     /// The exe the registered commands start.
     exe: PathBuf,
-    /// Decides whether the folder verbs call Arke over COM (#340); without it (an Arke that is not
+    /// Decides whether the folder verbs call Arkeo over COM (#340); without it (an Arkeo that is not
     /// resident, which doesn't answer COM) the verbs keep the way they are registered.
     com_check: Option<ComCheck>,
 }
 
 impl Handler {
-    /// The real thing: this exe, the current user's registry, `%APPDATA%\Arke`'s backup file.
+    /// The real thing: this exe, the current user's registry, `%APPDATA%\Arkeo`'s backup file.
     /// `None` when the exe or the settings folder is unknown, or when a test environment asks to
     /// keep the shell alone.
     pub(crate) fn real() -> Option<Self> {
@@ -63,7 +63,7 @@ impl Handler {
         self
     }
 
-    /// Registers the handler. Without a check the verbs keep reaching Arke the way they do now.
+    /// Registers the handler. Without a check the verbs keep reaching Arkeo the way they do now.
     /// With one, only the COM class (and its backup entry) goes in first, since the check needs
     /// it; the folder verbs are written once, after the check, straight in the mode it found. So
     /// when COM works they never hold an empty `DelegateExecute` on the way, not even while
@@ -93,8 +93,8 @@ impl Handler {
             log::info!(
                 "folder handler: folder verbs {}",
                 match mode {
-                    VerbMode::Com => "call Arke over COM",
-                    VerbMode::Command => "run the command (COM does not reach Arke)",
+                    VerbMode::Com => "call Arkeo over COM",
+                    VerbMode::Command => "run the command (COM does not reach Arkeo)",
                 }
             );
         }
@@ -108,7 +108,7 @@ impl Handler {
     }
 
     /// Makes the registry match `wanted`: on registers (or repairs) the handler, Win+E included
-    /// only with `win_e`; off restores the previous values when Arke registered anything.
+    /// only with `win_e`; off restores the previous values when Arkeo registered anything.
     pub(crate) fn sync(&self, wanted: bool, win_e: bool) {
         if wanted {
             match self.register(win_e) {
@@ -154,9 +154,9 @@ impl Handler {
     }
 }
 
-/// How the folder verbs reach Arke when COM is not known to: the check failed (DCOM was seen to
+/// How the folder verbs reach Arkeo when COM is not known to: the check failed (DCOM was seen to
 /// refuse the per-user class on some per-machine installs under Program Files; see
-/// `folder_com.rs`), or this Arke is not resident and cannot check while the verbs aren't using
+/// `folder_com.rs`), or this Arkeo is not resident and cannot check while the verbs aren't using
 /// COM yet. For now they run the command, which takes an empty
 /// `DelegateExecute`: the shape some antivirus programs flag (#540). This is the one place to
 /// change once per-machine installs have been tried on a real machine.
@@ -164,7 +164,7 @@ const fn verbs_without_com() -> VerbMode {
     VerbMode::Command
 }
 
-/// `%APPDATA%\Arke`.
+/// `%APPDATA%\Arkeo`.
 fn settings_dir() -> Option<PathBuf> {
     crate::settings::default_path()?
         .parent()
@@ -178,10 +178,10 @@ pub(crate) fn shell_allowed() -> bool {
     !crate::paths::is_portable() && allowed_here(|name| std::env::var_os(name).is_some())
 }
 
-/// Live checks (`ARKE_TAKEOVER_TEST_ROOT`) and `ARKE_NO_FOLDER_HANDLER` never touch the shell
+/// Live checks (`ARKEO_TAKEOVER_TEST_ROOT`) and `ARKEO_NO_FOLDER_HANDLER` never touch the shell
 /// registration; `is_set` answers whether an environment variable exists.
 fn allowed_here(is_set: impl Fn(&str) -> bool) -> bool {
-    !is_set("ARKE_TAKEOVER_TEST_ROOT") && !is_set("ARKE_NO_FOLDER_HANDLER")
+    !is_set("ARKEO_TAKEOVER_TEST_ROOT") && !is_set("ARKEO_NO_FOLDER_HANDLER")
 }
 
 /// Follows the setting for the rest of the run. The registry work happens on its own thread; only
@@ -205,8 +205,8 @@ pub(crate) fn follow_setting(store: &Entity<SettingsStore>, handler: Handler, cx
             return;
         }
         let wanted = (
-            store.settings.open_folders_in_arke,
-            store.settings.win_e_opens_arke,
+            store.settings.open_folders_in_arkeo,
+            store.settings.win_e_opens_arkeo,
         );
         if applied.replace(wanted) != Some(wanted) {
             let _ = tx.send(wanted);
@@ -217,9 +217,9 @@ pub(crate) fn follow_setting(store: &Entity<SettingsStore>, handler: Handler, cx
         .detach();
 }
 
-/// Keeps the registration in step with the setting ([`follow_setting`]) in every Arke that runs,
-/// resident or not (a standalone Arke started through the folder verb keeps it repaired too). Only
-/// the resident Arke answers COM, so only it decides whether the verbs use it.
+/// Keeps the registration in step with the setting ([`follow_setting`]) in every Arkeo that runs,
+/// resident or not (a standalone Arkeo started through the folder verb keeps it repaired too). Only
+/// the resident Arkeo answers COM, so only it decides whether the verbs use it.
 pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool, cx: &mut App) {
     if crate::paths::is_portable() {
         log::info!("portable: no folder handler registration");
@@ -243,7 +243,7 @@ pub(crate) fn describe() -> Vec<String> {
         return Vec::new();
     };
     let mut lines = folder_handler::describe(&super::registry::UserRegistry, &exe);
-    // Where this is on, Win+E skips the registration and Arke takes it with a hook (#34).
+    // Where this is on, Win+E skips the registration and Arkeo takes it with a hook (#34).
     lines.push(format!(
         "- Windows sends Win+E straight to File Explorer: {}",
         super::e_hook::direct_launch_active()
@@ -251,7 +251,7 @@ pub(crate) fn describe() -> Vec<String> {
     lines
 }
 
-/// `arke --restore-explorer`: undoes the registration and turns the setting off so it is not
+/// `arkeo --restore-explorer`: undoes the registration and turns the setting off so it is not
 /// registered again at the next start. Returns whether everything worked.
 pub(crate) fn restore_cli() -> bool {
     let restored = match Handler::real() {
@@ -273,7 +273,7 @@ pub(crate) enum RestoreError {
 
 /// Makes File Explorer open folders again (the uninstaller's step). Blocking; call from a
 /// background thread or the uninstaller's own process. Nothing to undo when the environment keeps
-/// the shell alone or Arke never registered.
+/// the shell alone or Arkeo never registered.
 pub(crate) fn restore_folder_handler() -> Result<(), RestoreError> {
     let Some(handler) = Handler::real() else {
         return Ok(());
@@ -285,7 +285,7 @@ pub(crate) fn restore_folder_handler() -> Result<(), RestoreError> {
     }
 }
 
-/// Whether folders or Win+E are registered to this exe (and not to another copy of Arke).
+/// Whether folders or Win+E are registered to this exe (and not to another copy of Arkeo).
 pub(crate) fn handled_by_this_exe() -> bool {
     Handler::real().is_some_and(|h| folder_handler::handled_by(&*h.registry, &h.exe))
 }
@@ -293,7 +293,7 @@ pub(crate) fn handled_by_this_exe() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::folder_handler::{MemoryBackup, MemoryRegistry, RegValue};
+    use arkeo_core::folder_handler::{MemoryBackup, MemoryRegistry, RegValue};
     use gpui::TestAppContext;
     use std::time::{Duration, Instant};
 
@@ -315,8 +315,8 @@ mod tests {
     #[test]
     fn the_environment_can_keep_the_shell_alone() {
         assert!(allowed_here(|_| false));
-        assert!(!allowed_here(|n| n == "ARKE_TAKEOVER_TEST_ROOT"));
-        assert!(!allowed_here(|n| n == "ARKE_NO_FOLDER_HANDLER"));
+        assert!(!allowed_here(|n| n == "ARKEO_TAKEOVER_TEST_ROOT"));
+        assert!(!allowed_here(|n| n == "ARKEO_NO_FOLDER_HANDLER"));
     }
 
     #[gpui::test]
@@ -325,7 +325,7 @@ mod tests {
         let backup = Arc::new(MemoryBackup::default());
         reg.put(DIR_CMD, "", r#""D:\Other\fm.exe" "%1""#);
         let before = reg.snapshot();
-        let exe = PathBuf::from(r"C:\Apps\Arke\arke.exe");
+        let exe = PathBuf::from(r"C:\Apps\Arkeo\arkeo.exe");
         let store = cx.update(|cx| {
             let store = SettingsStore::global(cx);
             store.update(cx, SettingsStore::mark_loaded);
@@ -348,18 +348,18 @@ mod tests {
 
         cx.update(|cx| {
             store.update(cx, |s, cx| {
-                s.update(|st| st.open_folders_in_arke = true, cx);
+                s.update(|st| st.open_folders_in_arkeo = true, cx);
             });
         });
         wait_for(cx, "registered", || {
             reg.text(DIR_CMD, "")
-                .is_some_and(|t| t.contains(r"C:\Apps\Arke\arke.exe"))
+                .is_some_and(|t| t.contains(r"C:\Apps\Arkeo\arkeo.exe"))
         });
         assert!(backup.load().unwrap().is_some(), "backup saved first");
 
         cx.update(|cx| {
             store.update(cx, |s, cx| {
-                s.update(|st| st.open_folders_in_arke = false, cx);
+                s.update(|st| st.open_folders_in_arkeo = false, cx);
             });
         });
         wait_for(cx, "restored", || backup.load().unwrap().is_none());
@@ -370,10 +370,10 @@ mod tests {
         );
     }
 
-    /// The resident Arke's check decides whether the folder verbs call it over COM, both ways;
+    /// The resident Arkeo's check decides whether the folder verbs call it over COM, both ways;
     /// without a check the verbs stay as they are (#340).
     #[test]
-    fn the_com_check_decides_how_the_folder_verbs_reach_arke() {
+    fn the_com_check_decides_how_the_folder_verbs_reach_arkeo() {
         use std::sync::atomic::{AtomicBool, Ordering};
         let reg = Arc::new(MemoryRegistry::default());
         let backup = Arc::new(MemoryBackup::default());
@@ -383,7 +383,7 @@ mod tests {
             let h = Handler::new(
                 Arc::clone(&reg) as Arc<dyn Registry>,
                 Arc::clone(&backup) as Arc<dyn BackupStore>,
-                PathBuf::from(r"C:\Apps\Arke\arke.exe"),
+                PathBuf::from(r"C:\Apps\Arkeo\arkeo.exe"),
             );
             if check {
                 let answer = Arc::clone(&answer);
@@ -394,9 +394,9 @@ mod tests {
         };
         let delegate = || reg.text(DIR_CMD, "DelegateExecute");
         handler(true).sync(true, false);
-        assert_eq!(delegate().as_deref(), Some(folder_handler::ARKE_CLSID));
+        assert_eq!(delegate().as_deref(), Some(folder_handler::ARKEO_CLSID));
         handler(false).sync(true, false);
-        assert_eq!(delegate().as_deref(), Some(folder_handler::ARKE_CLSID));
+        assert_eq!(delegate().as_deref(), Some(folder_handler::ARKEO_CLSID));
         reaches.store(false, Ordering::SeqCst);
         handler(true).sync(true, false);
         assert_eq!(delegate().as_deref(), Some(""));
@@ -446,12 +446,12 @@ mod tests {
             .any(|verb| value(state, verb, "delegateexecute") == Some(""))
     }
 
-    /// A folder verb has a command without Arke's class id as its `DelegateExecute`.
-    fn command_without_arkes_delegate(state: &[(String, String, String)]) -> bool {
+    /// A folder verb has a command without Arkeo's class id as its `DelegateExecute`.
+    fn command_without_arkeos_delegate(state: &[(String, String, String)]) -> bool {
         VERBS.iter().any(|verb| {
             value(state, verb, "").is_some()
                 && value(state, verb, "delegateexecute")
-                    .is_none_or(|id| !id.eq_ignore_ascii_case(folder_handler::ARKE_CLSID))
+                    .is_none_or(|id| !id.eq_ignore_ascii_case(folder_handler::ARKEO_CLSID))
         })
     }
 
@@ -463,12 +463,12 @@ mod tests {
         })
     }
 
-    /// A folder verb names Arke's class while the class is not registered.
+    /// A folder verb names Arkeo's class while the class is not registered.
     fn delegate_to_a_missing_class(state: &[(String, String, String)]) -> bool {
         value(state, COM_SERVER, "").is_none()
             && VERBS.iter().any(|verb| {
                 value(state, verb, "delegateexecute")
-                    .is_some_and(|id| id.eq_ignore_ascii_case(folder_handler::ARKE_CLSID))
+                    .is_some_and(|id| id.eq_ignore_ascii_case(folder_handler::ARKEO_CLSID))
             })
     }
 
@@ -505,9 +505,9 @@ mod tests {
         }
     }
 
-    /// When the check passes, the folder verbs go straight to Arke's class id: turning the setting
+    /// When the check passes, the folder verbs go straight to Arkeo's class id: turning the setting
     /// on, repairing a moved exe and repairing a half-missing registration never leave an empty
-    /// `DelegateExecute` on them, nor a command without Arke's class id next to it; the check runs
+    /// `DelegateExecute` on them, nor a command without Arkeo's class id next to it; the check runs
     /// with the class registered and the verbs untouched, and turning off still restores exactly
     /// (#540).
     #[test]
@@ -538,7 +538,7 @@ mod tests {
         let fresh = Handler::new(
             Arc::clone(&rec) as Arc<dyn Registry>,
             Arc::clone(&backup) as Arc<dyn BackupStore>,
-            PathBuf::from(r"C:\Apps\Arke\arke.exe"),
+            PathBuf::from(r"C:\Apps\Arkeo\arkeo.exe"),
         )
         .with_com_check({
             let seen = Arc::clone(&rec);
@@ -561,7 +561,7 @@ mod tests {
         for key in [DIR_CMD, EXPLORE_CMD] {
             assert_eq!(
                 rec.reg.text(key, "DelegateExecute").as_deref(),
-                Some(folder_handler::ARKE_CLSID)
+                Some(folder_handler::ARKEO_CLSID)
             );
         }
         assert!(
@@ -573,32 +573,32 @@ mod tests {
         );
 
         // The exe moved.
-        handler(r"E:\New\arke.exe").sync(true, false);
+        handler(r"E:\New\arkeo.exe").sync(true, false);
         assert!(
             rec.reg
                 .text(DIR_CMD, "")
-                .is_some_and(|t| t.contains(r"E:\New\arke.exe"))
+                .is_some_and(|t| t.contains(r"E:\New\arkeo.exe"))
         );
 
         // Something removed one of the values: the repair goes straight back to COM.
         rec.reg.delete_value(DIR_CMD, "DelegateExecute").unwrap();
-        handler(r"E:\New\arke.exe").sync(true, false);
+        handler(r"E:\New\arkeo.exe").sync(true, false);
         assert_eq!(
             rec.reg.text(DIR_CMD, "DelegateExecute").as_deref(),
-            Some(folder_handler::ARKE_CLSID)
+            Some(folder_handler::ARKEO_CLSID)
         );
 
         assert!(!rec.states.lock().is_empty(), "writes were recorded");
         assert_eq!(rec.count(empty_delegate), 0, "{:?}", rec.states.lock());
         assert_eq!(
-            rec.count(command_without_arkes_delegate),
+            rec.count(command_without_arkeos_delegate),
             0,
-            "a command never sits there without Arke's class id: {:?}",
+            "a command never sits there without Arkeo's class id: {:?}",
             rec.states.lock()
         );
 
         rec.states.lock().clear();
-        handler(r"E:\New\arke.exe").sync(false, false);
+        handler(r"E:\New\arkeo.exe").sync(false, false);
         assert_eq!(rec.reg.snapshot(), before, "turning off restores exactly");
         assert_eq!(
             rec.count(|state| command_without_a_delegate(state) && state != before.as_slice()),
@@ -623,7 +623,7 @@ mod tests {
         for order in ["0.10.2", "this build", "reversed"] {
             let rec = Arc::new(Recording::default());
             let backup = Arc::new(MemoryBackup::default());
-            let exe = PathBuf::from(r"C:\Apps\Arke\arke.exe");
+            let exe = PathBuf::from(r"C:\Apps\Arkeo\arkeo.exe");
             rec.reg.put(DIR_CMD, "DelegateExecute", STOCK_DELEGATE);
             let before = rec.reg.snapshot();
             if order == "0.10.2" {
@@ -639,7 +639,7 @@ mod tests {
             handler.sync(true, true);
             assert_eq!(
                 rec.reg.text(EXPLORE_CMD, "DelegateExecute").as_deref(),
-                Some(folder_handler::ARKE_CLSID),
+                Some(folder_handler::ARKEO_CLSID),
                 "{order}"
             );
             if order == "reversed" {
@@ -670,11 +670,11 @@ mod tests {
     fn starting_with_the_setting_on_repairs_a_moved_exe(cx: &mut TestAppContext) {
         let reg = Arc::new(MemoryRegistry::default());
         let backup = Arc::new(MemoryBackup::default());
-        folder_handler::apply(&*reg, &*backup, Path::new(r"C:\Old\arke.exe")).unwrap();
+        folder_handler::apply(&*reg, &*backup, Path::new(r"C:\Old\arkeo.exe")).unwrap();
         cx.update(|cx| {
             let store = SettingsStore::global(cx);
             store.update(cx, |s, cx| {
-                s.update(|st| st.open_folders_in_arke = true, cx);
+                s.update(|st| st.open_folders_in_arkeo = true, cx);
                 s.mark_loaded(cx);
             });
             follow_setting(
@@ -682,14 +682,14 @@ mod tests {
                 Handler::new(
                     Arc::clone(&reg) as Arc<dyn Registry>,
                     Arc::clone(&backup) as Arc<dyn BackupStore>,
-                    PathBuf::from(r"E:\New\arke.exe"),
+                    PathBuf::from(r"E:\New\arkeo.exe"),
                 ),
                 cx,
             );
         });
         wait_for(cx, "repaired", || {
             reg.text(DIR_CMD, "")
-                .is_some_and(|t| t.contains(r"E:\New\arke.exe"))
+                .is_some_and(|t| t.contains(r"E:\New\arkeo.exe"))
         });
     }
 
@@ -697,7 +697,7 @@ mod tests {
     fn starting_with_the_setting_off_undoes_a_leftover_registration(cx: &mut TestAppContext) {
         let reg = Arc::new(MemoryRegistry::default());
         let backup = Arc::new(MemoryBackup::default());
-        folder_handler::apply(&*reg, &*backup, Path::new(r"C:\Old\arke.exe")).unwrap();
+        folder_handler::apply(&*reg, &*backup, Path::new(r"C:\Old\arkeo.exe")).unwrap();
         cx.update(|cx| {
             let store = SettingsStore::global(cx);
             store.update(cx, SettingsStore::mark_loaded);
@@ -706,7 +706,7 @@ mod tests {
                 Handler::new(
                     Arc::clone(&reg) as Arc<dyn Registry>,
                     Arc::clone(&backup) as Arc<dyn BackupStore>,
-                    PathBuf::from(r"C:\Old\arke.exe"),
+                    PathBuf::from(r"C:\Old\arkeo.exe"),
                 ),
                 cx,
             );

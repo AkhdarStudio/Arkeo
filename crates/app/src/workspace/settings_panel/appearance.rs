@@ -193,9 +193,9 @@ fn slider_w() -> gpui::Pixels {
 const HUE_STEP: f32 = 10.;
 const HUE_STEPS: usize = 36;
 
-/// Accent color for the hex input; defaults to Arke orange.
+/// Accent color for the hex input; defaults to Arkeo brand green.
 pub(super) fn accent_color(accent: Accent) -> u32 {
-    chosen_accent(accent).unwrap_or(theme::ARKE_ACCENT)
+    chosen_accent(accent).unwrap_or(theme::ARKEO_ACCENT)
 }
 
 /// Tabs: where they go, then lines under it for one tab per folder, what Ctrl+T and closing the
@@ -316,7 +316,7 @@ fn theme_label(mode: ThemeMode, shade: DarkShade) -> String {
 /// Name of the current accent: the swatch name, or the hex value for a custom color.
 fn accent_label(accent: Accent) -> String {
     match accent {
-        Accent::Arke => t!("accent.arke").into_owned(),
+        Accent::Arkeo => t!("accent.arkeo").into_owned(),
         Accent::Windows => t!("settings.accent_windows").into_owned(),
         Accent::Color(color) => color_label(color),
     }
@@ -376,8 +376,8 @@ fn accent_body(
     let held = (focused, focused && window.last_input_was_keyboard());
     let mut options = vec![(
         ("accent", 0),
-        t!("accent.arke").into_owned(),
-        Accent::Arke,
+        t!("accent.arkeo").into_owned(),
+        Accent::Arkeo,
         theme::accent_default(),
     )];
     options.extend(
@@ -948,10 +948,10 @@ impl SettingsPanel {
         let source = path.clone();
         crate::explorer::spawn_thread("backdrop-thumb", move || {
             let thumb = fs
-                .read(&source, arke_core::filetype::MAX_THUMBNAIL_SOURCE)
+                .read(&source, arkeo_core::filetype::MAX_THUMBNAIL_SOURCE)
                 .ok()
                 .and_then(|bytes| {
-                    arke_core::thumbs::decode_thumbnail(&bytes, BACKDROP_THUMB_PX).ok()
+                    arkeo_core::thumbs::decode_thumbnail(&bytes, BACKDROP_THUMB_PX).ok()
                 });
             let _ = tx.send(thumb);
         });

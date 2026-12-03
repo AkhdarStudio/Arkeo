@@ -22,7 +22,7 @@ fn whole_pc<'a>(
     wait_until(cx, &view, "load", loaded(r"C:\t"));
     cx.update(|_, cx| {
         GlobalSearch::init(
-            fs as Arc<dyn arke_core::Fs>,
+            fs as Arc<dyn arkeo_core::Fs>,
             shell as Arc<dyn Shell>,
             Roots::Fixed(vec![PathBuf::from(r"C:\")]),
             None,
@@ -97,14 +97,14 @@ fn whole_pc_lists_names_as_typed_and_similar_ones_on_request(cx: &mut TestAppCon
     // Sorted by name either way, the exact hit stays above the similar ones.
     for _ in 0..2 {
         view.update(cx, |v, cx| {
-            v.click_search_header(arke_core::SearchColumn::Name, cx);
+            v.click_search_header(arkeo_core::SearchColumn::Name, cx);
         });
         let hits = view.update(cx, |v, _| final_hits(v));
         assert_eq!(hits[0], exact, "{hits:?}");
         assert_eq!(hits.len(), 3);
     }
     view.update(cx, |v, cx| {
-        v.click_search_header(arke_core::SearchColumn::Name, cx);
+        v.click_search_header(arkeo_core::SearchColumn::Name, cx);
     });
 
     // The cursor on a similar hit moves up to the last exact one when they close.

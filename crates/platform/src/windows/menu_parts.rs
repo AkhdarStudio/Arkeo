@@ -5,10 +5,10 @@
 //! check, a sandbox, a cloud client) holds up everything. File Explorer and most file managers
 //! have that delay; Directory Opus queries extensions one by one instead.
 //!
-//! Arke still reads the whole Windows menu (`menu::query`), which stays the reference for
+//! Arkeo still reads the whole Windows menu (`menu::query`), which stays the reference for
 //! "Show more options". Next to it, the menu host can find the extensions that apply to an item
 //! ([`handlers`]) and load any of them on its own thread (`menu::query_handler`), all at the
-//! same time. Items the user pinned to the top of Arke's menu then show as soon as their own
+//! same time. Items the user pinned to the top of Arkeo's menu then show as soon as their own
 //! extension answers, instead of after the slowest one. How long each extension took is logged,
 //! so a slow one can be named.
 //!
@@ -102,7 +102,7 @@ fn is_clsid(s: &str) -> bool {
     s.len() == 38 && s.starts_with('{') && s.ends_with('}')
 }
 
-/// The extensions that apply to `paths` (Arke's selection is in one folder; the first item
+/// The extensions that apply to `paths` (Arkeo's selection is in one folder; the first item
 /// decides, as in File Explorer), or to the folder's empty space. Reads the registry only.
 pub fn handlers(paths: &[PathBuf], background: bool) -> Vec<MenuHandler> {
     let Some(first) = paths.first() else {
@@ -295,7 +295,7 @@ mod reg {
     };
     use windows::core::PCWSTR;
 
-    use arke_core::wide;
+    use arkeo_core::wide;
 
     pub(super) fn subkeys(key: &str) -> Vec<String> {
         crate::windows::reg_subkeys(HKEY_CLASSES_ROOT, key)
@@ -423,7 +423,7 @@ mod tests {
     }
 }
 
-/// By hand: `cargo test -p arke-app menu_extension_timing -- --ignored --nocapture`. Loads the
+/// By hand: `cargo test -p arkeo-app menu_extension_timing -- --ignored --nocapture`. Loads the
 /// extensions into the test process. Prints the whole menu's time next to each extension's alone
 /// and all of them at once.
 #[cfg(test)]
@@ -434,7 +434,7 @@ mod timing {
     use super::*;
 
     fn time(paths: &[PathBuf], background: bool, label: &str) {
-        // One group per menu, as Arke asks: a newer group releases the older ones' menus, so a
+        // One group per menu, as Arkeo asks: a newer group releases the older ones' menus, so a
         // group per extension would expire all but the last.
         static GROUP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1_000);
         let started = Instant::now();
@@ -443,7 +443,7 @@ mod timing {
         if let Ok(menu) = &whole {
             crate::windows::menu::release(menu.session);
         }
-        let only = std::env::var("ARKE_TIMING_ONLY").ok();
+        let only = std::env::var("ARKEO_TIMING_ONLY").ok();
         let found: Vec<MenuHandler> = handlers(paths, background)
             .into_iter()
             .filter(|h| only.as_deref().is_none_or(|o| h.name.contains(o)))
@@ -466,7 +466,7 @@ mod timing {
                     let ms = started.elapsed().as_millis();
                     let items = menu.as_ref().map_or(0, |m| m.entries.len());
                     if let Ok(m) = &menu
-                        && std::env::var_os("ARKE_TIMING_ONLY").is_some()
+                        && std::env::var_os("ARKEO_TIMING_ONLY").is_some()
                     {
                         println!(
                             "{:#?}",
@@ -553,7 +553,7 @@ mod timing {
     }
 }
 
-/// By hand: `cargo test -p arke-app menu_thread_leftovers -- --ignored --nocapture`. Reads menus
+/// By hand: `cargo test -p arkeo-app menu_thread_leftovers -- --ignored --nocapture`. Reads menus
 /// many times in this process and reports the threads left behind, by the module they started in.
 #[cfg(test)]
 #[expect(clippy::print_stdout, reason = "a report printed for a run by hand")]

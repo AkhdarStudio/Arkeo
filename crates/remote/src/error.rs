@@ -2,7 +2,7 @@
 
 use std::io;
 
-use arke_core::net::{FailKind, LocationError};
+use arkeo_core::net::{FailKind, LocationError};
 use rust_i18n::t;
 
 /// A server's host key as seen during connect.
@@ -149,12 +149,12 @@ mod tests {
     fn errors_keep_their_message_and_button_through_io() {
         let io = RemoteError::NotFound.into_io();
         assert_eq!(io.kind(), io::ErrorKind::NotFound);
-        let (message, kind) = arke_core::net::describe(&io, true);
+        let (message, kind) = arkeo_core::net::describe(&io, true);
         assert_eq!(message, RemoteError::NotFound.to_string());
         assert_eq!(kind, FailKind::Other);
-        let (_, kind) = arke_core::net::describe(&RemoteError::Timeout.into_io(), true);
+        let (_, kind) = arkeo_core::net::describe(&RemoteError::Timeout.into_io(), true);
         assert_eq!(kind, FailKind::Offline);
-        let (_, kind) = arke_core::net::describe(&RemoteError::NeedsLogin.into_io(), true);
+        let (_, kind) = arkeo_core::net::describe(&RemoteError::NeedsLogin.into_io(), true);
         assert_eq!(kind, FailKind::NeedsLogin);
     }
 }

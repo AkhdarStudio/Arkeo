@@ -6,7 +6,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use arke_core::filetype::FileKind;
+use arkeo_core::filetype::FileKind;
 use gpui::{
     AnyElement, App, Context, IntoElement, ParentElement as _, Pixels, Point, SharedString, Styled,
     Window, div,
@@ -61,7 +61,7 @@ impl Workspace {
             return;
         };
         let screen = window.bounds().origin + local;
-        let hint: SharedString = if self.arke_window_at(screen, window, cx).is_some() {
+        let hint: SharedString = if self.arkeo_window_at(screen, window, cx).is_some() {
             t!("tabs.drop_into_window").into()
         } else if self.tabs.len() > 1 {
             t!("tabs.drop_new_window").into()

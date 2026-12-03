@@ -536,13 +536,13 @@ archive.wrong_password:
   pt-BR: A senha está incorreta
   ja: パスワードが正しくありません
 archive.unsupported_method:
-  en: "Compressed with %{method}, which Arke can't read"
-  zh-TW: "以 %{method} 壓縮，Arke 無法讀取"
-  zh-CN: "以 %{method} 压缩，Arke 无法读取"
-  de: "Mit %{method} komprimiert, das kann Arke nicht lesen"
-  es: Comprimido con %{method}, que Arke no puede leer
-  pt-BR: Compactado com %{method}, que o Arke não consegue ler
-  ja: "%{method} で圧縮されており、Arke では読み取れません"
+  en: "Compressed with %{method}, which Arkeo can't read"
+  zh-TW: "以 %{method} 壓縮，Arkeo 無法讀取"
+  zh-CN: "以 %{method} 压缩，Arkeo 无法读取"
+  de: "Mit %{method} komprimiert, das kann Arkeo nicht lesen"
+  es: Comprimido con %{method}, que Arkeo no puede leer
+  pt-BR: Compactado com %{method}, que o Arkeo não consegue ler
+  ja: "%{method} で圧縮されており、Arkeo では読み取れません"
 archive.system_missing:
   en: "Opening %{format} files needs Windows 11 version 23H2 or later"
   zh-TW: "開啟 %{format} 檔需要 Windows 11 23H2 以上版本"

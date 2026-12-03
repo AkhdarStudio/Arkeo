@@ -10,7 +10,7 @@
 
 use std::path::Path;
 
-use arke_core::thumbs::Thumbnail;
+use arkeo_core::thumbs::Thumbnail;
 use windows::Win32::Foundation::{COLORREF, POINT, RECT, SIZE};
 use windows::Win32::Graphics::Gdi::{
     ANTIALIASED_QUALITY, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CLIP_DEFAULT_PRECIS,
@@ -33,7 +33,7 @@ use windows::core::{Interface, Owned, PCWSTR, w};
 use crate::types::DragImage;
 use crate::windows::fileops::Com;
 use crate::windows::icons::{file_icon, icon_pixels};
-use arke_core::wide;
+use arkeo_core::wide;
 
 /// Longest side of the image, about what Explorer uses.
 const SIDE: u32 = 96;
@@ -186,7 +186,7 @@ pub fn registered_type_icon(ext: &str, px: u32) -> Option<Thumbnail> {
     let _com = Com::init().ok()?;
     let index = icon_index(std::ffi::OsStr::new(&format!("file.{ext}")), 0x80)?;
     // A type nothing registered: Windows' blank document.
-    let blank = icon_index(std::ffi::OsStr::new("file.arke-unregistered-type"), 0x80)?;
+    let blank = icon_index(std::ffi::OsStr::new("file.arkeo-unregistered-type"), 0x80)?;
     if index == blank {
         return None;
     }
@@ -199,7 +199,7 @@ pub fn registered_type_icon(ext: &str, px: u32) -> Option<Thumbnail> {
 
 /// Windows' type name for files with extension `ext` (no dot), as File Explorer's Type column
 /// has it ("AutoCAD Drawing"), but only for an extension some program registered: for any other
-/// Windows makes up "EXT File" in its own display language, which would replace Arke's translated
+/// Windows makes up "EXT File" in its own display language, which would replace Arkeo's translated
 /// one. Only the extension is looked at (a dummy name; no file is read), so network shares stay
 /// cheap. Background thread.
 pub fn registered_type_name(ext: &str) -> Option<String> {
@@ -272,7 +272,7 @@ mod registry {
     };
     use windows::core::{Owned, PCWSTR};
 
-    use arke_core::wide;
+    use arkeo_core::wide;
 
     /// Text of `value` (`None`: the default value) of `key` under `root`.
     fn string(root: HKEY, key: &str, value: Option<&str>) -> Option<String> {

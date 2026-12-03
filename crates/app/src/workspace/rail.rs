@@ -62,7 +62,7 @@ use crate::explorer::{DropPlace, Explorer, TakesDrops as _, kind_icon};
 use crate::settings::{SettingsStore, SidebarSection};
 use crate::shell::PlaceKind;
 use crate::theme;
-use arke_core::filetype::FileKind;
+use arkeo_core::filetype::FileKind;
 
 /// Side of a rail button.
 const BUTTON: f32 = 36.;
@@ -299,7 +299,7 @@ impl Workspace {
 /// The column of icons, the full sidebar opened over it, and the title row of the full sidebar:
 /// drawn by the sidebar, what they do to the window going through [`Sidebar::on_window`].
 impl Sidebar {
-    /// Vertical tabs: the sidebar top row has the Arke mark, then back, forward and refresh for the
+    /// Vertical tabs: the sidebar top row has the Arkeo mark, then back, forward and refresh for the
     /// active pane (like Arc); the rest is window drag area. The mark sits on the sidebar's icon
     /// column; no name, since the taskbar and Alt+Tab already show it.
     pub(super) fn render_brand_row(&self, cx: &App) -> Option<gpui::Div> {
@@ -773,7 +773,7 @@ impl Sidebar {
                     .bg(theme::wash_strong())
                     .text_size(theme::fs_11())
                     .text_color(theme::text_muted())
-                    .child(arke_core::format::format_count(held)),
+                    .child(arkeo_core::format::format_count(held)),
             )
         })
         // Files dropped on it join the shelf.

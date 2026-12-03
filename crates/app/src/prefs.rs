@@ -139,8 +139,8 @@ impl Col {
 
     /// The sort order this column's header picks; `None` for Link target (its values are read in
     /// the background, so there's nothing to sort the listing by yet).
-    pub(crate) const fn sort_column(self) -> Option<arke_core::SortColumn> {
-        use arke_core::SortColumn as S;
+    pub(crate) const fn sort_column(self) -> Option<arkeo_core::SortColumn> {
+        use arkeo_core::SortColumn as S;
         Some(match self {
             Self::Name => S::Name,
             Self::Modified => S::Modified,
@@ -451,7 +451,7 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) {
         changed = true;
     }
     // Size units are set in core, where the formatting lives.
-    changed |= arke_core::format::set_decimal_sizes(settings.decimal_sizes);
+    changed |= arkeo_core::format::set_decimal_sizes(settings.decimal_sizes);
     if changed {
         // Dates and size units show in more views than the ones following these preferences
         // (Home's drives, Properties): every window repaints in full, as for a new theme

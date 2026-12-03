@@ -1,5 +1,5 @@
 //! What a screen reader is given (#322): the window's accessibility tree, as AccessKit builds it
-//! once a screen reader connects (`simulate_a11y_activation`, from Arke's patch of gpui-pre's test
+//! once a screen reader connects (`simulate_a11y_activation`, from Arkeo's patch of gpui-pre's test
 //! platform, see third_party/README.md).
 
 use std::sync::Arc;
@@ -345,7 +345,7 @@ fn the_pane_row_works_from_the_keyboard(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_search_panel_and_the_pane_row_are_one_tab_stop_each(cx: &mut TestAppContext) {
     use crate::explorer::scope::{PanelItem, Scope};
-    use arke_core::index_query::Facet;
+    use arkeo_core::index_query::Facet;
     let (ws, cx) = window(cx);
     let stop = |cx: &mut VisualTestContext| {
         tree(cx);
@@ -957,14 +957,21 @@ fn arrows_pick_a_theme(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("tab tab");
     let first = focus_desc(&tree(cx)).expect("a tile has the focus");
     assert!(first.starts_with("RadioButton "), "{first}");
-    let before = settings_now(cx).theme;
+    let before = {
+        let s = settings_now(cx);
+        (s.theme, s.dark_shade)
+    };
     cx.simulate_keystrokes("right");
     let next = focus_desc(&tree(cx)).expect("a tile has the focus");
     assert!(
         next.starts_with("RadioButton ") && next != first,
         "{first} then {next}"
     );
-    assert_ne!(settings_now(cx).theme, before, "Right picks the next theme");
+    let after = {
+        let s = settings_now(cx);
+        (s.theme, s.dark_shade)
+    };
+    assert_ne!(after, before, "Right picks the next theme");
     cx.simulate_keystrokes("left");
     assert_eq!(focus_desc(&tree(cx)), Some(first), "Left picks it back");
     cx.simulate_keystrokes("tab");
@@ -1009,7 +1016,7 @@ fn tab_brings_the_control_into_view(cx: &mut TestAppContext) {
     );
 }
 
-/// Tab and Shift+Tab stay in the "Remove Arke" dialog over Settings (#322).
+/// Tab and Shift+Tab stay in the "Remove Arkeo" dialog over Settings (#322).
 #[gpui::test]
 fn tab_stays_in_the_remove_dialog(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
@@ -1500,7 +1507,7 @@ fn the_sort_flyout_works_from_the_keyboard(cx: &mut TestAppContext) {
     press(cx, "enter");
     assert_eq!(
         view.update(cx, |v, _| v.sort.column),
-        arke_core::SortColumn::Modified,
+        arkeo_core::SortColumn::Modified,
         "Enter sorts by it"
     );
     assert_eq!(

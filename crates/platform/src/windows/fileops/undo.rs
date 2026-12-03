@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use arke_core::wide;
+use arkeo_core::wide;
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
 use windows::Win32::UI::Shell::{
     FILEOPERATION_FLAGS, FOF_NOCONFIRMMKDIR, FOF_RENAMEONCOLLISION, FileOperation, IFileOperation,
@@ -30,7 +30,7 @@ pub fn undo(
     undo_with(undo, owner, silent, None)
 }
 
-/// Undo with progress shown in Arke instead of Windows' progress window.
+/// Undo with progress shown in Arkeo instead of Windows' progress window.
 pub fn undo_tracked(
     undo: &Undo,
     owner: Option<WindowRef>,
@@ -60,7 +60,7 @@ pub fn undo_tracked(
     let sink = unsafe { windows::core::AsImpl::<Recorder>::as_impl(&recorder) };
     let refused: Vec<ItemFailure> = failures(sink.failed.take())
         .into_iter()
-        .filter(|f| f.reason == arke_core::failure::FailReason::NameTaken)
+        .filter(|f| f.reason == arkeo_core::failure::FailReason::NameTaken)
         .collect();
     if refused.is_empty() {
         result
@@ -115,7 +115,7 @@ fn undo_with(
                 })?;
                 // A move that merged a folder into one of the same name moved its items one by
                 // one and removed the folder they were in: it comes back for them.
-                let parent = arke_core::path::verbatim(&item.parent);
+                let parent = arkeo_core::path::verbatim(&item.parent);
                 if std::fs::symlink_metadata(&parent)
                     .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
                     && let Err(error) = std::fs::create_dir_all(&parent)
@@ -143,9 +143,9 @@ fn undo_with(
                     .inspect_err(|e| log::warn!("copy engine didn't take the progress sink: {e}"))
                     .ok()
             });
-            // With Arke's sink, which refuses any old name that is taken now, a name taken in the
+            // With Arkeo's sink, which refuses any old name that is taken now, a name taken in the
             // moment after its look gets a new one instead of a question. Without it Windows asks
-            // as it always did, but only where its window is shown: with Arke's progress
+            // as it always did, but only where its window is shown: with Arkeo's progress
             // (`FOF_SILENT`) the engine would wait on a question nobody sees (#642), so the name
             // is renamed then too.
             let flags = if cookie.is_some() || HIDE_PROGRESS.get() {
@@ -174,8 +174,8 @@ fn undo_with(
 /// sink refuses it for the engine ([`guard`](super::guard)); that and any other failure go to
 /// `failed`.
 fn put_back_directly(item: &PutBack, failed: &mut Vec<ItemFailure>) -> bool {
-    use arke_core::failure::{FailReason, from_hresult};
-    use arke_core::path::over_max_path;
+    use arkeo_core::failure::{FailReason, from_hresult};
+    use arkeo_core::path::over_max_path;
     let now = Path::new(&item.now);
     let target = item.parent.join(&item.name);
     if !over_max_path(now) && !over_max_path(&target) {
@@ -183,7 +183,7 @@ fn put_back_directly(item: &PutBack, failed: &mut Vec<ItemFailure>) -> bool {
     }
     // A move that merged a folder into one of the same name removed the folder its items were
     // in: it comes back for them.
-    let parent = arke_core::path::verbatim(&item.parent);
+    let parent = arkeo_core::path::verbatim(&item.parent);
     if std::fs::symlink_metadata(&parent).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
         && let Err(error) = std::fs::create_dir_all(&parent)
     {

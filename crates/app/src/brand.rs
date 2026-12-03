@@ -1,4 +1,4 @@
-//! Arke's mark in the UI: 16 px at the top of the sidebar and a larger one on the About page.
+//! Arkeo's mark in the UI: 16 px at the top of the sidebar and a larger one on the About page.
 //!
 //! The mark is multi-color, so it is a PNG (`cargo run -p genicon` renders it from the SVGs at 2x)
 //! rather than an SVG drawn as a one-color mask like the UI icons.
@@ -10,9 +10,9 @@ use gpui::{AnyElement, Image, ImageFormat, IntoElement, ParentElement, Styled, d
 use crate::theme;
 
 static SMALL: LazyLock<Arc<Image>> =
-    LazyLock::new(|| png(include_bytes!("../assets/brand/arke-32.png")));
+    LazyLock::new(|| png(include_bytes!("../assets/brand/arkeo-32.png")));
 static LARGE: LazyLock<Arc<Image>> =
-    LazyLock::new(|| png(include_bytes!("../assets/brand/arke-96.png")));
+    LazyLock::new(|| png(include_bytes!("../assets/brand/arkeo-96.png")));
 
 fn png(bytes: &'static [u8]) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Png, bytes.to_vec()))

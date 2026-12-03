@@ -19,8 +19,8 @@
 
 use std::path::{Path, PathBuf};
 
-use arke_core::failure::FailReason;
-use arke_core::format::format_count;
+use arkeo_core::failure::FailReason;
+use arkeo_core::format::format_count;
 use gpui::Context;
 use rust_i18n::t;
 
@@ -34,7 +34,7 @@ use crate::shell::{FileOp, ShellError};
 /// use, gone or with a path too long fails the same way as administrator. Whether the places are
 /// ones elevation can help with is `Shell::can_elevate`'s to say.
 pub(crate) fn elevation_of(op: &FileOp, error: &ShellError) -> Option<FileOp> {
-    use arke_core::failure::{from_hresult, from_io};
+    use arkeo_core::failure::{from_hresult, from_io};
     let denied: Vec<&Path> = match error {
         ShellError::Items { failed } => failed
             .iter()
@@ -60,7 +60,7 @@ fn roots_with(op: &FileOp, failed: &[&Path]) -> Option<FileOp> {
     // A failure reported by name alone (the engine gave no path) still finds its item.
     let hit = |path: &Path| {
         denied.iter().any(|d| {
-            arke_core::path::is_within(d, path)
+            arkeo_core::path::is_within(d, path)
                 || (d.parent().is_none_or(|p| p.as_os_str().is_empty())
                     && path
                         .file_name()

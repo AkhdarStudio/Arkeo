@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use arke_core::NavKind;
+use arkeo_core::NavKind;
 use gpui::{App, Context, Entity, Window, prelude::*};
 
 use super::{NewTab, OpenCommandPalette, OpenPalette, Workspace, home, sidebar};

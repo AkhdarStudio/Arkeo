@@ -85,7 +85,7 @@ pub(crate) fn move_popup(hwnd: isize, frame: ScreenRect) {
     }
 }
 
-/// Lets the mouse through popup window `hwnd` to Arke's window below it (a menu fading out).
+/// Lets the mouse through popup window `hwnd` to Arkeo's window below it (a menu fading out).
 pub(crate) fn pass_mouse_through(hwnd: isize) {
     gpui_windows::set_popup_mouse_passthrough(hwnd, true);
 }

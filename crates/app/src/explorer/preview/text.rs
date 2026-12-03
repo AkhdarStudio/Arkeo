@@ -3,7 +3,7 @@
 //!
 //! - The load reads the head of the file (64 KB) as before: decoded, highlighted, split into
 //!   lines ([`TextHead`]).
-//! - A local file longer than its head is indexed ([`arke_core::text_lines`]) on a background
+//! - A local file longer than its head is indexed ([`arkeo_core::text_lines`]) on a background
 //!   thread once the view comes near the end of the head, so selecting a large file reads no more
 //!   than before. The same thread then reads blocks of [`BLOCK`] lines as they come into view and
 //!   decodes and highlights them. For code it also works out, block by block, whether each block
@@ -23,10 +23,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use arke_core::Fs;
-use arke_core::highlight::{Carry, Lang, Token, highlight_from};
-use arke_core::text::TextEncoding;
-use arke_core::text_lines::{LineIndex, read_lines};
+use arkeo_core::Fs;
+use arkeo_core::highlight::{Carry, Lang, Token, highlight_from};
+use arkeo_core::text::TextEncoding;
+use arkeo_core::text_lines::{LineIndex, read_lines};
 use gpui::{AnyElement, Pixels, ScrollHandle, SharedString, canvas, div, point, prelude::*, px};
 
 use super::super::{AppEvent, spawn_thread};
@@ -1075,7 +1075,7 @@ mod tests {
     /// A block read from the middle of a file is colored from where the block before left off.
     #[test]
     fn blocks_are_colored_from_their_carry() {
-        let lang = arke_core::highlight::lang_for("rs").expect("rust");
+        let lang = arkeo_core::highlight::lang_for("rs").expect("rust");
         let lines = code_lines(
             vec!["still */ let x".into(), "/* open".into()],
             Some((lang, Carry::Comment)),

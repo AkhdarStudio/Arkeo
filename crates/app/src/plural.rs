@@ -20,7 +20,7 @@ macro_rules! tn {
         let count: usize = $count;
         rust_i18n::t!(
             crate::plural::plural_key($key, count),
-            count = arke_core::format::format_count(count)
+            count = arkeo_core::format::format_count(count)
             $(, $name = $value)*
         )
     }};

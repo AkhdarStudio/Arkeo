@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use arke_core::NavKind;
+use arkeo_core::NavKind;
 use gpui::{App, Context, Focusable, KeyDownEvent, Window};
 
 use super::{CloseTab, NewTab, NewWindow, NextTab, PrevTab, ReopenClosedTab, Tab, Workspace, home};
@@ -364,7 +364,7 @@ impl Workspace {
                 self.show_recycle(true, window, cx);
                 let view = self.active_view().clone();
                 if view.update(cx, |e, _| {
-                    e.enter_page(arke_core::NavPage::RecycleBin, true)
+                    e.enter_page(arkeo_core::NavPage::RecycleBin, true)
                 }) {
                     self.note_navigation(view.entity_id(), cx);
                 }

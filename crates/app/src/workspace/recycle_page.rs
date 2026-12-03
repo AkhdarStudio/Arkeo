@@ -18,7 +18,7 @@ pub(super) struct RecyclePage {
     view: Entity<RecycleBin>,
     /// Tab that owns the page.
     pub(super) owner: super::pages::Owner,
-    /// "Open folders in Arke" showed it after ending File Explorer's launcher (#285), with the
+    /// "Open folders in Arkeo" showed it after ending File Explorer's launcher (#285), with the
     /// mark's place in order: a File Explorer window on the Recycle Bin that comes anyway shows
     /// here once (`Workspace::merge_early`). Goes with the page.
     pub(super) early: Option<u64>,
@@ -53,7 +53,7 @@ impl Workspace {
         self.show_recycle(new_tab, window, cx);
         let view = self.active_view().clone();
         if view.update(cx, |e, _| {
-            e.enter_page(arke_core::NavPage::RecycleBin, new_tab)
+            e.enter_page(arkeo_core::NavPage::RecycleBin, new_tab)
         }) {
             self.note_navigation(view.entity_id(), cx);
         }
@@ -104,7 +104,7 @@ impl Workspace {
                 self.close_recycle(window, cx);
                 let path = path.clone();
                 self.active_view().update(cx, |explorer, cx| {
-                    explorer.navigate(path, arke_core::NavKind::New, cx);
+                    explorer.navigate(path, arkeo_core::NavKind::New, cx);
                 });
             }
         }

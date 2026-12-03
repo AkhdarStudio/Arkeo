@@ -17,8 +17,8 @@ use std::time::{Duration, Instant};
 
 use crate::proto::{self, Reply, Request, VERSION};
 use crate::sec::{OwnedHandle, SecurityDescriptor, is_plain_sid, token_user_sid};
-use arke_core::journal::Cursor;
-use arke_core::wide;
+use arkeo_core::journal::Cursor;
+use arkeo_core::wide;
 use windows::Win32::Foundation::{ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE};
 use windows::Win32::Security::{RevertToSelf, SECURITY_ATTRIBUTES, TOKEN_QUERY};
 use windows::Win32::Storage::FileSystem::{
@@ -41,7 +41,7 @@ use crate::usn::{ReadError, Volume, Wait, Waiter};
 
 /// While reading the MFT for a listing, how often to look whether the client is still there.
 const CLIENT_CHECK: Duration = Duration::from_millis(100);
-/// Max concurrent connections (one per drive from Arke, plus short cursor queries).
+/// Max concurrent connections (one per drive from Arkeo, plus short cursor queries).
 const MAX_CLIENTS: usize = 16;
 /// Journal poll interval when there are no new changes and waiting reads aren't available.
 const POLL: Duration = Duration::from_millis(300);
@@ -344,7 +344,7 @@ impl Server {
         privacy: &Privacy,
     ) -> io::Result<()> {
         let _one = self.listing.lock();
-        // A client that has given up (Arke counted the folder another way, the window closed)
+        // A client that has given up (Arkeo counted the folder another way, the window closed)
         // closes the pipe: stop reading instead of reading the whole MFT for nobody.
         let checked = std::cell::Cell::new(Instant::now());
         let gone = || {
@@ -607,10 +607,10 @@ mod tests {
     use super::*;
     use crate::client::ServiceJournal;
     use crate::sec::current_user_sid;
-    use arke_core::journal::{Journal, JournalEvent};
+    use arkeo_core::journal::{Journal, JournalEvent};
 
     fn test_pipe(tag: &str) -> String {
-        format!(r"\\.\pipe\arke-indexd-test.{tag}.{}", std::process::id())
+        format!(r"\\.\pipe\arkeo-indexd-test.{tag}.{}", std::process::id())
     }
 
     fn start(tag: &str, allowed: Vec<String>, owner_access: bool) -> (Arc<Server>, String) {
@@ -675,7 +675,7 @@ mod tests {
         };
         assert!(privacy.allows(&home.join(r"Desktop\a.txt")));
 
-        // MFT listing: without admin it's unsupported (Arke walks instead); with admin the
+        // MFT listing: without admin it's unsupported (Arkeo walks instead); with admin the
         // user's own profile shows up.
         let mut found_home = false;
         let listed = journal.list(Path::new(r"C:\"), &mut |batch| {

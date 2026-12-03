@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::net::FailKind;
-use arke_core::{
+use arkeo_core::net::FailKind;
+use arkeo_core::{
     DeltaOutcome, DirModel, Entry, Gen, History, IoEvent, Location, NavKind, Selection, SortSpec,
 };
 use gpui::{Context, ScrollStrategy};
@@ -256,7 +256,7 @@ impl Explorer {
     pub(super) fn apply_folder_delta(
         &mut self,
         generation: Gen,
-        mut delta: arke_core::Delta,
+        mut delta: arkeo_core::Delta,
         cx: &mut Context<Self>,
     ) {
         self.keep_localized_names(&mut delta);
@@ -293,7 +293,7 @@ impl Explorer {
 
     /// The selected item named in `delta`'s upserts after it was deleted a moment ago (Word saves
     /// that way, and a slow disk can split it across two batches).
-    fn selection_coming_back(&mut self, delta: &arke_core::Delta) -> Option<Arc<str>> {
+    fn selection_coming_back(&mut self, delta: &arkeo_core::Delta) -> Option<Arc<str>> {
         let (name, at) = self.vanished_selection.as_ref()?;
         if at.elapsed() > Duration::from_secs(2) {
             self.vanished_selection = None;
@@ -337,7 +337,7 @@ impl Explorer {
     fn merge_in_background(
         &mut self,
         generation: Gen,
-        delta: arke_core::Delta,
+        delta: arkeo_core::Delta,
         cx: &mut Context<Self>,
     ) {
         let Some(model) = self.model.as_ref().filter(|m| m.generation == generation) else {
@@ -349,7 +349,7 @@ impl Explorer {
         let task = cx.spawn(async move |this, cx| {
             let merged = cx
                 .background_executor()
-                .spawn(async move { arke_core::model::merged(&entries, &delta, spec) })
+                .spawn(async move { arkeo_core::model::merged(&entries, &delta, spec) })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.finish_merge(generation, version, merged, &removed, cx);
@@ -466,7 +466,7 @@ impl Explorer {
             self.open_file(path.clone(), cx);
             kind
         };
-        match (arke_core::path::parent(&path), path.file_name()) {
+        match (arkeo_core::path::parent(&path), path.file_name()) {
             (Some(parent), Some(name)) => {
                 let name: Arc<str> = name.to_string_lossy().into();
                 self.navigate_selecting(parent, kind, Some(name), cx);
@@ -616,7 +616,7 @@ fn child_toward(dir: &Path, inner: &Path) -> Option<Arc<str>> {
             .file_name()
             .map(|n| Arc::from(n.to_string_lossy().as_ref()));
     }
-    if !arke_core::path::is_within(inner, dir) || arke_core::path::same(inner, dir) {
+    if !arkeo_core::path::is_within(inner, dir) || arkeo_core::path::same(inner, dir) {
         return None;
     }
     // By names rather than text: `inner` may be spelled unlike `dir` (`/`, `\\?\`), and the

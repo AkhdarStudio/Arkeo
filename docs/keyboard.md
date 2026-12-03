@@ -1,6 +1,6 @@
 # Keyboard guide
 
-Everything in Arke can be reached from the keyboard. This page lists the default keys, grouped by
+Everything in Arkeo can be reached from the keyboard. This page lists the default keys, grouped by
 the part of the window you are in. It is written to be read with a screen reader.
 
 - Every shortcut below can be changed in **Settings › Keyboard shortcuts**. The page also lets you
@@ -13,12 +13,12 @@ the part of the window you are in. It is written to be read with a screen reader
 
 ## Screen readers
 
-Arke exposes its window through Windows UI Automation, which is what Narrator and NVDA use (JAWS
+Arkeo exposes its window through Windows UI Automation, which is what Narrator and NVDA use (JAWS
 reads the same interface). So far it has been checked with UI Automation tools only; nobody has
 used it with a screen reader day to day yet. If you try it, please tell us what works and what
 does not (see the end of this page).
 
-Arke's default shortcuts do not use Insert or Caps Lock, the modifier keys of NVDA and JAWS.
+Arkeo's default shortcuts do not use Insert or Caps Lock, the modifier keys of NVDA and JAWS.
 
 ## Moving between areas
 
@@ -90,7 +90,7 @@ confirm button:
 | Y | Confirm |
 | N · Esc | Cancel |
 
-When a copy or move meets names that are already taken, Arke lists them in one dialog:
+When a copy or move meets names that are already taken, Arkeo lists them in one dialog:
 
 | Keys | Action |
 | --- | --- |
@@ -175,7 +175,7 @@ opens the path in the same tab, and Esc goes back to Home.
 | Ctrl+F | Filter or search this folder |
 | Ctrl+Shift+F | Search this folder and its subfolders |
 | Ctrl+K | Search this PC |
-| (none by default) | Bring Arke forward from any program, with the cursor in Search this PC: set it in Settings › Keyboard shortcuts (needs Ctrl, Alt or Win in the key) |
+| (none by default) | Bring Arkeo forward from any program, with the cursor in Search this PC: set it in Settings › Keyboard shortcuts (needs Ctrl, Alt or Win in the key) |
 | Alt+S | Switch search mode |
 | Down | From the box, move into the results |
 | Backspace | At the start of the box, remove the last filter token (type, size, date) |
@@ -260,5 +260,5 @@ Esc cancels.
 ## Reporting a problem
 
 If something cannot be reached or is not announced, open an
-[issue](https://github.com/Koimsurai/Arke/issues) and say which screen reader and which version you
+[issue](https://github.com/AkhdarStudio/Arkeo/issues) and say which screen reader and which version you
 use, what you pressed and what you expected.

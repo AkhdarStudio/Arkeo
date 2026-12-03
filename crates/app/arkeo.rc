@@ -14,12 +14,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "Arke contributors"
-      VALUE "FileDescription", "Arke"
+      VALUE "CompanyName", "Akhdar Studio"
+      VALUE "FileDescription", "Arkeo"
       VALUE "FileVersion", "@VERSION@"
-      VALUE "InternalName", "arke"
-      VALUE "OriginalFilename", "arke.exe"
-      VALUE "ProductName", "Arke"
+      VALUE "InternalName", "arkeo"
+      VALUE "OriginalFilename", "arkeo.exe"
+      VALUE "ProductName", "Arkeo"
       VALUE "ProductVersion", "@VERSION@"
     END
   END

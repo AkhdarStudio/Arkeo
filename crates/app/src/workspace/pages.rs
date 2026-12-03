@@ -219,7 +219,7 @@ impl Workspace {
     pub(super) fn show_history_page(
         &mut self,
         view: &gpui::Entity<crate::explorer::Explorer>,
-        page: arke_core::NavPage,
+        page: arkeo_core::NavPage,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -231,11 +231,11 @@ impl Workspace {
         }
         self.clear_pages_here();
         match page {
-            arke_core::NavPage::Home => {
+            arkeo_core::NavPage::Home => {
                 self.show_home(false, window, cx);
                 self.focus_active(window, cx);
             }
-            arke_core::NavPage::RecycleBin => {
+            arkeo_core::NavPage::RecycleBin => {
                 self.pages.recycle = None;
                 self.show_recycle(false, window, cx);
             }
@@ -279,10 +279,10 @@ impl Workspace {
             let id = view.entity_id();
             let covered = match view.read(cx).page() {
                 None => continue,
-                Some(arke_core::NavPage::Home) => {
+                Some(arkeo_core::NavPage::Home) => {
                     self.pages.homes.iter().any(|p| p.owner.view == id)
                 }
-                Some(arke_core::NavPage::RecycleBin) => recycle == Some(id),
+                Some(arkeo_core::NavPage::RecycleBin) => recycle == Some(id),
             };
             if covered {
                 continue;
@@ -481,12 +481,12 @@ impl Workspace {
             })
             .map(|(title, _)| title);
         if let Some(page) = page {
-            return format!("{page} - Arke");
+            return format!("{page} - Arkeo");
         }
         let explorer = view.read(cx);
         match explorer.display_path() {
-            Some(_) => format!("{} - Arke", explorer.tab_title()),
-            None => "Arke".into(),
+            Some(_) => format!("{} - Arkeo", explorer.tab_title()),
+            None => "Arkeo".into(),
         }
     }
 

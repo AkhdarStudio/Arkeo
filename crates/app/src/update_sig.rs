@@ -1,6 +1,6 @@
-//! Update signatures (#249): every file Arke downloads to update itself, and the notes it shows
+//! Update signatures (#249): every file Arkeo downloads to update itself, and the notes it shows
 //! about an update, comes with a minisign signature (`<file>.minisig`) made by the release
-//! workflow (`cargo xtask publish`). Arke installs or shows it only when the signature is from one
+//! workflow (`cargo xtask publish`). Arkeo installs or shows it only when the signature is from one
 //! of the keys built in here.
 //!
 //! A `.sha256` next to the file only proves the download wasn't cut short: whoever can change the
@@ -8,19 +8,19 @@
 //! user send downloads through a route of their own (a mirror, a proxy) without trusting it.
 //!
 //! The signature's trusted comment, which the key signs too, names the file and the version
-//! (`file:arke-0.9.0.exe version:0.9.0`). Both are checked against what Arke asked for, so a
+//! (`file:arkeo-0.9.0.exe version:0.9.0`). Both are checked against what Arkeo asked for, so a
 //! signed older release (or another signed file) can't be passed off as the new version.
 
 use minisign_verify::{PublicKey, Signature};
 
-/// Arke's update keys (minisign public keys). While a key is being replaced, the old and the new
+/// Arkeo's update keys (minisign public keys). While a key is being replaced, the old and the new
 /// one are both here for a few releases.
 const KEYS: [&str; 1] = ["RWTaWSr3SFSSunIocrKdQcaM3w3q2qEHs+gw6rfwWnfmm41uuixOzGNm"];
 
 /// Why a download wasn't accepted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub(crate) enum SigError {
-    /// The signature isn't one of Arke's keys over these bytes (or isn't a signature at all).
+    /// The signature isn't one of Arkeo's keys over these bytes (or isn't a signature at all).
     #[error("bad signature")]
     Invalid,
     /// A valid signature, but for another file or version.
@@ -28,7 +28,7 @@ pub(crate) enum SigError {
     Mismatch,
 }
 
-/// Whether `signature` (a `.minisig` file's text) is Arke's signature over `data` for the release
+/// Whether `signature` (a `.minisig` file's text) is Arkeo's signature over `data` for the release
 /// asset `asset` of `version`.
 pub(crate) fn verify(
     data: &[u8],
@@ -111,10 +111,10 @@ pub(crate) mod tests {
     #[test]
     fn a_signed_download_passes() {
         let key = TestKey::new();
-        let sig = key.sign(b"new arke", "arke-0.9.0.exe", "0.9.0");
+        let sig = key.sign(b"new arkeo", "arkeo-0.9.0.exe", "0.9.0");
         let public = key.public();
         assert_eq!(
-            verify_with(&[&public], b"new arke", &sig, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(&[&public], b"new arkeo", &sig, "arkeo-0.9.0.exe", "0.9.0"),
             Ok(())
         );
     }
@@ -124,23 +124,29 @@ pub(crate) mod tests {
     fn anything_else_is_refused() {
         let key = TestKey::new();
         let other = TestKey::new();
-        let sig = key.sign(b"new arke", "arke-0.9.0.exe", "0.9.0");
+        let sig = key.sign(b"new arkeo", "arkeo-0.9.0.exe", "0.9.0");
         let public = key.public();
         assert_eq!(
-            verify_with(&[&public], b"new arkE", &sig, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(&[&public], b"new arkeO", &sig, "arkeo-0.9.0.exe", "0.9.0"),
             Err(SigError::Invalid)
         );
-        let forged = other.sign(b"new arke", "arke-0.9.0.exe", "0.9.0");
+        let forged = other.sign(b"new arkeo", "arkeo-0.9.0.exe", "0.9.0");
         assert_eq!(
-            verify_with(&[&public], b"new arke", &forged, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(
+                &[&public],
+                b"new arkeo",
+                &forged,
+                "arkeo-0.9.0.exe",
+                "0.9.0"
+            ),
             Err(SigError::Invalid)
         );
         assert_eq!(
             verify_with(
                 &[&public],
-                b"new arke",
+                b"new arkeo",
                 "<html>404</html>",
-                "arke-0.9.0.exe",
+                "arkeo-0.9.0.exe",
                 "0.9.0"
             ),
             Err(SigError::Invalid)
@@ -152,20 +158,20 @@ pub(crate) mod tests {
     fn a_signature_for_another_version_or_file_is_refused() {
         let key = TestKey::new();
         let public = key.public();
-        let old = key.sign(b"old arke", "arke-0.8.1.exe", "0.8.1");
+        let old = key.sign(b"old arkeo", "arkeo-0.8.1.exe", "0.8.1");
         assert_eq!(
-            verify_with(&[&public], b"old arke", &old, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(&[&public], b"old arkeo", &old, "arkeo-0.9.0.exe", "0.9.0"),
             Err(SigError::Mismatch)
         );
-        let setup = key.sign(b"setup", "arke-0.9.0-setup.exe", "0.9.0");
+        let setup = key.sign(b"setup", "arkeo-0.9.0-setup.exe", "0.9.0");
         assert_eq!(
-            verify_with(&[&public], b"setup", &setup, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(&[&public], b"setup", &setup, "arkeo-0.9.0.exe", "0.9.0"),
             Err(SigError::Mismatch)
         );
         // "0.9.0" must not match a comment that says 0.9.0-rc.1.
-        let rc = key.sign(b"rc", "arke-0.9.0.exe", "0.9.0-rc.1");
+        let rc = key.sign(b"rc", "arkeo-0.9.0.exe", "0.9.0-rc.1");
         assert_eq!(
-            verify_with(&[&public], b"rc", &rc, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(&[&public], b"rc", &rc, "arkeo-0.9.0.exe", "0.9.0"),
             Err(SigError::Mismatch)
         );
     }
@@ -176,16 +182,16 @@ pub(crate) mod tests {
     }
 
     /// A published release, downloaded whole (`gh release download`) into
-    /// `ARKE_TEST_RELEASE_DIR`, of `ARKE_TEST_RELEASE_VERSION`: every file with a `.minisig`
-    /// passes what an update checks, with the key built into Arke.
+    /// `ARKEO_TEST_RELEASE_DIR`, of `ARKEO_TEST_RELEASE_VERSION`: every file with a `.minisig`
+    /// passes what an update checks, with the key built into Arkeo.
     #[test]
     #[ignore = "needs a downloaded release"]
     fn live_release_is_signed() {
         let dir = std::path::PathBuf::from(
-            std::env::var_os("ARKE_TEST_RELEASE_DIR").expect("ARKE_TEST_RELEASE_DIR"),
+            std::env::var_os("ARKEO_TEST_RELEASE_DIR").expect("ARKEO_TEST_RELEASE_DIR"),
         );
         let version =
-            std::env::var("ARKE_TEST_RELEASE_VERSION").expect("ARKE_TEST_RELEASE_VERSION");
+            std::env::var("ARKEO_TEST_RELEASE_VERSION").expect("ARKEO_TEST_RELEASE_VERSION");
         let mut checked = Vec::new();
         for entry in std::fs::read_dir(&dir).unwrap().flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();

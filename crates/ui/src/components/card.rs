@@ -161,7 +161,7 @@ impl RenderOnce for Card {
             div()
                 .flex()
                 .flex_col()
-                .rounded(theme::r_8())
+                .rounded(theme::r_12())
                 .bg(theme::card())
                 .border_1()
                 .border_color(theme::line())
@@ -185,7 +185,7 @@ mod tests {
         let cx = open(cx, || {
             Card::new()
                 .title("Appearance")
-                .description("How Arke looks")
+                .description("How Arkeo looks")
                 .child(div().child("Dark mode"))
                 .child(div().child("Accent color"))
                 .into_any_element()

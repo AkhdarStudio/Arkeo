@@ -1,10 +1,10 @@
 //! Generates lots of test files in the system temp directory.
 //!
 //! Usage:
-//!   genfiles [count=50000]          create them in %TEMP%\arke-bench-<count>
+//!   genfiles [count=50000]          create them in %TEMP%\arkeo-bench-<count>
 //!   genfiles <count> --clean        delete a previously generated directory (only if marked)
 //!   genfiles <count> --images       create real 1600x1200 JPEGs in
-//!                                   %TEMP%\arke-bench-images-<count>, for thumbnail timing
+//!                                   %TEMP%\arkeo-bench-images-<count>, for thumbnail timing
 //!
 //! Safety: only creates or deletes under `std::env::temp_dir()`, and deletes only directories
 //! that carry this tool's marker file.
@@ -21,7 +21,7 @@ use std::io::Write;
 use std::path::Path;
 use std::time::Instant;
 
-const MARKER: &str = ".arke-genfiles-marker";
+const MARKER: &str = ".arkeo-genfiles-marker";
 
 const EXTS: &[&str] = &[
     "txt", "jpg", "png", "pdf", "docx", "xlsx", "rs", "json", "mp4", "zip", "log", "csv", "exe",
@@ -52,9 +52,9 @@ fn main() {
 
     let root = std::env::temp_dir();
     let dir = if images {
-        root.join(format!("arke-bench-images-{count}"))
+        root.join(format!("arkeo-bench-images-{count}"))
     } else {
-        root.join(format!("arke-bench-{count}"))
+        root.join(format!("arkeo-bench-{count}"))
     };
     ensure_under_temp(&root, &dir);
 

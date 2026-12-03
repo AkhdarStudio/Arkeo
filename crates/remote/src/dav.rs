@@ -1,5 +1,5 @@
 //! WebDAV client (RFC 4918 subset): PROPFIND depth 1 for listing, GET, PUT, MKCOL, MOVE and
-//! DELETE. HTTP itself goes through a [`Transport`] (WinHTTP in Arke, so Windows' certificate
+//! DELETE. HTTP itself goes through a [`Transport`] (WinHTTP in Arkeo, so Windows' certificate
 //! store and proxy settings apply).
 //!
 //! Only Basic authentication, and only over HTTPS (or to this computer): Basic sends the password
@@ -8,8 +8,8 @@
 use std::io::{self, Read, Write};
 use std::time::{Duration, SystemTime};
 
-use arke_core::remote::{RemoteUrl, Scheme};
-use arke_core::{Entry, EntryKind};
+use arkeo_core::remote::{RemoteUrl, Scheme};
+use arkeo_core::{Entry, EntryKind};
 use base64::Engine as _;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 

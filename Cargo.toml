@@ -25,20 +25,20 @@ license = "AGPL-3.0-only"
 publish = false
 
 [workspace.dependencies]
-arke-core = { path = "crates/core" }
-arke-formats = { path = "crates/formats" }
-arke-indexd = { path = "crates/indexd" }
-arke-notes = { path = "crates/notes" }
-arke-platform = { path = "crates/platform" }
-arke-remote = { path = "crates/remote" }
-arke-ui = { path = "crates/ui" }
+arkeo-core = { path = "crates/core" }
+arkeo-formats = { path = "crates/formats" }
+arkeo-indexd = { path = "crates/indexd" }
+arkeo-notes = { path = "crates/notes" }
+arkeo-platform = { path = "crates/platform" }
+arkeo-remote = { path = "crates/remote" }
+arkeo-ui = { path = "crates/ui" }
 
 # The official `gpui` on crates.io stopped at 0.2.2; `gpui-pre` is a weekly snapshot of Zed
 # (0.3.14 = zed@f126950). The API changes between snapshots, so the version is pinned.
 # Equivalent git source: `git = "https://github.com/zed-industries/zed", rev = "f126950"`.
 gpui = { package = "gpui-pre", version = "=0.3.14" }
 gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14" }
-# Its Windows platform (patched, see `[patch.crates-io]`): Arke takes dropped virtual files from it
+# Its Windows platform (patched, see `[patch.crates-io]`): Arkeo takes dropped virtual files from it
 gpui_windows = { package = "gpui-pre-windows", version = "=0.3.14" }
 
 windows = "0.62"
@@ -99,12 +99,12 @@ anyhow = "1"
 tempfile = "3"
 # UI translations, embedded at compile time
 rust-i18n = "4"
-# Settings file (%APPDATA%\Arke\settings.json)
+# Settings file (%APPDATA%\Arkeo\settings.json)
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Release tooling and update verification
 sha2 = "0.11"
-# Update signatures (#249): Arke verifies, the release tooling signs.
+# Update signatures (#249): Arkeo verifies, the release tooling signs.
 minisign-verify = "0.2.5"
 minisign = { version = "0.7.9", default-features = false }
 # The release tooling reads the signing key's bytes itself (xtask `signing_key`).
@@ -185,7 +185,7 @@ inefficient_to_string = "warn"
 # ─── Profiles
 [profile.dev]
 # File and line numbers are enough for panics and the log's backtraces; full debug info made
-# arke.pdb over 500 MB and most of the link time. For a debugger: cargo build --profile dbg.
+# arkeo.pdb over 500 MB and most of the link time. For a debugger: cargo build --profile dbg.
 debug = "line-tables-only"
 
 # Optimize dependencies in dev builds; unoptimized GPUI rendering is misleadingly slow
@@ -222,7 +222,7 @@ incremental = true
 [profile.release-fast.build-override]
 incremental = false
 
-# GPUI and its Windows renderer with Arke's changes on top (third_party/README.md lists them).
+# GPUI and its Windows renderer with Arkeo's changes on top (third_party/README.md lists them).
 # Re-apply when gpui-pre is upgraded.
 [patch.crates-io]
 # Test windows build the accessibility tree, so tests can read it (#322).

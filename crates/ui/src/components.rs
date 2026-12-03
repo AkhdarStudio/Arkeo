@@ -1,4 +1,4 @@
-//! Reusable controls drawn the way Arke draws them everywhere: buttons, icon buttons, links,
+//! Reusable controls drawn the way Arkeo draws them everywhere: buttons, icon buttons, links,
 //! toggles, switches, checkboxes, cards, menu rows, a dropdown's list, dialogs and their buttons,
 //! the segmented control, keycaps and the frames of text boxes.
 //!
@@ -53,7 +53,7 @@ pub(crate) type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 
 /// What a control runs when it is turned on or off: the state asked for.
 pub(crate) type ToggleHandler = Box<dyn Fn(bool, &mut Window, &mut App) + 'static>;
 
-/// Builds a control's tooltip (the app's tooltip view: arke-ui has none of its own).
+/// Builds a control's tooltip (the app's tooltip view: arkeo-ui has none of its own).
 pub(crate) type TooltipBuilder = Box<dyn Fn(&mut Window, &mut App) -> AnyView + 'static>;
 
 /// A window that draws one control, for the components' tests.

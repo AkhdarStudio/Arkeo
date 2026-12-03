@@ -187,7 +187,7 @@ fn rename_problems_while_typing_and_on_enter() {
     // Shown as the localized message.
     assert_eq!(
         NameError::BadChars.to_string(),
-        arke_core::path::validate_file_name("a?")
+        arkeo_core::path::validate_file_name("a?")
             .unwrap_err()
             .to_string()
     );
@@ -463,7 +463,7 @@ fn click_to_rename_not_in_search_results(cx: &mut TestAppContext) {
 fn a_name_past_the_limit_is_cut_to_fit_and_long_paths_stay_whole(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let deep = format!(r"C:\deep\{}\{}", "x".repeat(200), "y".repeat(100));
-    assert!(arke_core::path::over_max_path(Path::new(&deep)));
+    assert!(arkeo_core::path::over_max_path(Path::new(&deep)));
     fs.insert_dir(
         Path::new(&deep),
         vec![dir("New folder"), file("abcdefg.docx", 1)],
@@ -473,8 +473,8 @@ fn a_name_past_the_limit_is_cut_to_fit_and_long_paths_stay_whole(cx: &mut TestAp
     wait_until(cx, &view, "load", loaded(&deep));
 
     cx.simulate_keystrokes("home f2");
-    cx.simulate_input(&"a".repeat(arke_core::path::NAME_MAX + 1));
-    let longest = "a".repeat(arke_core::path::NAME_MAX);
+    cx.simulate_input(&"a".repeat(arkeo_core::path::NAME_MAX + 1));
+    let longest = "a".repeat(arkeo_core::path::NAME_MAX);
     view.update(cx, |v, cx| {
         let renaming = v.renaming.as_ref().expect("renaming");
         assert_eq!(renaming.input.read(cx).text(), longest);

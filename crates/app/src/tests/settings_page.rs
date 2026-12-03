@@ -50,11 +50,11 @@ fn accent_hex_field_applies_complete_codes(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("enter");
     set(cx, Accent::Color(0x2e_8b3a));
     assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#2E8B3A");
-    set(cx, Accent::Arke);
-    assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#C2410C");
+    set(cx, Accent::Arkeo);
+    assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#4C8C6F");
 }
 
-/// "Show in folder" of other programs only reaches Arke through the folder handler setting, so its
+/// "Show in folder" of other programs only reaches Arkeo through the folder handler setting, so its
 /// description says so in every language (#215).
 #[test]
 fn takeover_setting_mentions_show_in_folder() {
@@ -75,7 +75,7 @@ fn takeover_setting_mentions_show_in_folder() {
 }
 
 /// Settings backup: export to Downloads (a temp folder here); importing after changes restores
-/// the exported state and can be undone. JSON that isn't Arke settings isn't applied.
+/// the exported state and can be undone. JSON that isn't Arkeo settings isn't applied.
 #[gpui::test]
 fn settings_export_import_and_undo(cx: &mut TestAppContext) {
     use crate::settings::{Density, SettingsStore};
@@ -168,7 +168,7 @@ fn settings_export_import_and_undo(cx: &mut TestAppContext) {
     let other = sandbox.join("package.json");
     std::fs::write(&other, br#"{"name": "x"}"#).unwrap();
     browse_to_import(cx, &shell, other);
-    wait_note(cx, "rejected", &|n| n.contains(&*t!("backup.not_arke")));
+    wait_note(cx, "rejected", &|n| n.contains(&*t!("backup.not_arkeo")));
     assert_eq!(density(cx), Density::Comfortable);
 }
 
@@ -249,7 +249,7 @@ fn the_wheel_over_dimmed_settings_scrolls_the_page(cx: &mut TestAppContext) {
     );
 }
 
-/// Settings › Search: a service installed by another version of Arke offers Update next to
+/// Settings › Search: a service installed by another version of Arkeo offers Update next to
 /// Remove, and says why; an up-to-date one shows only Remove.
 #[gpui::test]
 fn an_outdated_search_service_offers_an_update(cx: &mut TestAppContext) {
@@ -260,7 +260,7 @@ fn an_outdated_search_service_offers_an_update(cx: &mut TestAppContext) {
     let (_ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\o");
     cx.update(|_, cx| {
         crate::global_search::GlobalSearch::init(
-            Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
+            Arc::clone(&fs) as Arc<dyn arkeo_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
             crate::global_search::Roots::Fixed(vec![PathBuf::from(r"C:\")]),
             None,
@@ -291,10 +291,10 @@ fn an_outdated_search_service_offers_an_update(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("search-service").is_some(), "Remove stays");
 }
 
-/// Settings › About › Show settings file shows the file in Arke, selected, and leaves
-/// File Explorer alone (someone who opens folders in Arke expects Arke there too).
+/// Settings › About › Show settings file shows the file in Arkeo, selected, and leaves
+/// File Explorer alone (someone who opens folders in Arkeo expects Arkeo there too).
 #[gpui::test]
-fn the_settings_file_is_shown_in_arke(cx: &mut TestAppContext) {
+fn the_settings_file_is_shown_in_arkeo(cx: &mut TestAppContext) {
     let path = crate::settings::default_path().expect("APPDATA is set");
     let dir = path.parent().expect("settings folder").to_path_buf();
     let fs = FakeFs::new();
@@ -349,7 +349,7 @@ fn the_report_card_copies_the_support_address(cx: &mut TestAppContext) {
     wait_shell_in(cx, "the copy", || shell.clipboard_text.lock().is_some());
     assert_eq!(
         shell.clipboard_text.lock().as_deref(),
-        Some("service@koimsurai.com")
+        Some("support@akhdarstudio.com")
     );
 }
 
@@ -468,7 +468,7 @@ fn browse_buttons_apply_the_chosen_file(cx: &mut TestAppContext) {
     assert_eq!(request.patterns, "*.exe");
 }
 
-/// Settings › About › Remove Arke: the confirmation opens over the page, "Keep my settings"
+/// Settings › About › Remove Arkeo: the confirmation opens over the page, "Keep my settings"
 /// toggles, and Esc closes it without removing anything.
 #[cfg(windows)]
 #[gpui::test]
@@ -506,7 +506,7 @@ fn uninstall_asks_before_removing(cx: &mut TestAppContext) {
     );
 }
 
-/// Whether the Remove Arke confirmation is shown, as a screen reader finds it, and then whether
+/// Whether the Remove Arkeo confirmation is shown, as a screen reader finds it, and then whether
 /// its "Keep my settings" box is ticked.
 #[cfg(windows)]
 fn uninstall_asked(cx: &mut VisualTestContext) -> Option<bool> {

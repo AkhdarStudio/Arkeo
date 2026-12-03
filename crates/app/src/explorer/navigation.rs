@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use arke_core::{History, ListOptions, Location, NavKind, NavPage, Selection};
+use arkeo_core::{History, ListOptions, Location, NavKind, NavPage, Selection};
 use gpui::{Context, ScrollStrategy, SharedString, Window};
 
 use super::{
@@ -46,7 +46,7 @@ impl Explorer {
     /// The folder shown is on an SFTP or WebDAV server.
     pub(crate) fn on_remote(&self) -> bool {
         self.display_path()
-            .is_some_and(arke_core::remote::is_remote)
+            .is_some_and(arkeo_core::remote::is_remote)
     }
 
     /// Tab title: the folder's ([`Self::folder_title`]), or "Search results in …" while search
@@ -65,7 +65,7 @@ impl Explorer {
             Some(p) => crate::place_names::shown_name(&self.display.place_names, p)
                 .unwrap_or_else(|| tab_title_for(p))
                 .into(),
-            None => "Arke".into(),
+            None => "Arkeo".into(),
         }
     }
 
@@ -95,7 +95,7 @@ impl Explorer {
     ) {
         // Remote URLs in one spelling (`Path::join` adds backslashes), so history and the
         // sidebar compare them right.
-        let path = arke_core::remote::canonical(path);
+        let path = arkeo_core::remote::canonical(path);
         // A pinned tab keeps its folder (QTTabBar's locked tabs): somewhere else opens beside it.
         if kind != NavKind::Refresh && self.locked_elsewhere(&path) {
             cx.emit(ExplorerEvent::LockedNav { path, select });
@@ -128,8 +128,8 @@ impl Explorer {
         select: Vec<Arc<str>>,
         cx: &mut Context<Self>,
     ) {
-        let path = arke_core::remote::canonical(path);
-        if arke_core::remote::is_remote(&path) || path.file_name().is_none() {
+        let path = arkeo_core::remote::canonical(path);
+        if arkeo_core::remote::is_remote(&path) || path.file_name().is_none() {
             cx.emit(ExplorerEvent::LockedNav { path, select });
             return;
         }
@@ -160,7 +160,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         let file = is_file
-            .then(|| Some((arke_core::path::parent(&path)?, path.file_name()?)))
+            .then(|| Some((arkeo_core::path::parent(&path)?, path.file_name()?)))
             .flatten();
         let Some((parent, name)) = file else {
             cx.emit(ExplorerEvent::LockedNav { path, select });
@@ -189,7 +189,7 @@ impl Explorer {
         kind: NavKind,
         cx: &mut Context<Self>,
     ) {
-        let path = arke_core::remote::canonical(path);
+        let path = arkeo_core::remote::canonical(path);
         self.go_to(path, kind, Vec::new(), cx);
     }
 
@@ -264,7 +264,7 @@ impl Explorer {
     /// soon as the answer is in (#470). Other folders cost nothing, and other drives a thread
     /// that returns after one drive-type query; the listing itself never waits for it.
     fn probe_disc(&mut self, path: &Path, cx: &mut Context<Self>) {
-        if path.parent().is_some() || arke_core::remote::is_remote(path) {
+        if path.parent().is_some() || arkeo_core::remote::is_remote(path) {
             return;
         }
         let shell = Arc::clone(&self.services.shell);
@@ -313,7 +313,7 @@ impl Explorer {
             ErrorAction::RetryOp(op) => self.retry_op(*op, cx),
             ErrorAction::OpenDefault(path) => self.open_file(path, cx),
             ErrorAction::Login(path) => {
-                // Arke's own dialog (opened by Workspace) asks for credentials and reopens this tab
+                // Arkeo's own dialog (opened by Workspace) asks for credentials and reopens this tab
                 // on success.
                 // Keep the message and button so they can be used again after a cancel or failure.
                 let _ = window;
@@ -343,7 +343,7 @@ impl Explorer {
     /// Only probes; doesn't relist or repeat the error.
     pub(super) fn schedule_auto_retry(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         // SFTP and WebDAV servers aren't probed; Retry is one click.
-        if arke_core::remote::is_remote(&path) {
+        if arkeo_core::remote::is_remote(&path) {
             return;
         }
         let Some(probe) = self.services.shell.net_probe() else {
@@ -371,8 +371,8 @@ impl Explorer {
                 spawn_thread("net-retry-probe", move || {
                     let up = probe
                         .unc(&target)
-                        .and_then(|unc| arke_core::net::server_of(&unc))
-                        .is_some_and(|server| probe.reach(&server) == arke_core::net::Reach::Up);
+                        .and_then(|unc| arkeo_core::net::server_of(&unc))
+                        .is_some_and(|server| probe.reach(&server) == arkeo_core::net::Reach::Up);
                     let _ = tx.send(up);
                 });
                 if rx.recv_async().await.unwrap_or(false) {
@@ -391,7 +391,7 @@ impl Explorer {
         .detach();
     }
 
-    /// On returning to Arke, recheck network folders since SMB change notifications are sometimes
+    /// On returning to Arkeo, recheck network folders since SMB change notifications are sometimes
     /// missed. No-op for local folders.
     pub(crate) fn recheck_network(&self) {
         self.dir_service.recheck();
@@ -406,7 +406,7 @@ impl Explorer {
             || self.cloud.detected(path)
     }
 
-    /// Refreshes sidebar disk capacity (after delete or copy, on returning to Arke, after emptying
+    /// Refreshes sidebar disk capacity (after delete or copy, on returning to Arkeo, after emptying
     /// the
     /// recycle bin). Only drives with capacity bars (local fixed and removable); never network
     /// drives.
@@ -486,7 +486,7 @@ impl Explorer {
             });
         // The "path not found" of the old name no longer applies.
         self.error = None;
-        self.go_to(arke_core::remote::canonical(new), kind, select, cx);
+        self.go_to(arkeo_core::remote::canonical(new), kind, select, cx);
     }
 
     /// The drive this pane was on is gone: opens `home` with nothing of the old folder left, no
@@ -698,9 +698,9 @@ impl Explorer {
         let Some(here) = self.display_path().map(Path::to_path_buf) else {
             return;
         };
-        if let Some(parent) = arke_core::path::parent(&here) {
+        if let Some(parent) = arkeo_core::path::parent(&here) {
             // From a share root (`\\server\docs`) up to the server: select the share.
-            let came_from = arke_core::path::leaf_name(&here).map(Arc::from);
+            let came_from = arkeo_core::path::leaf_name(&here).map(Arc::from);
             self.navigate_selecting(parent, NavKind::New, came_from, cx);
         }
     }
@@ -735,7 +735,7 @@ impl Explorer {
         names: Vec<Arc<str>>,
         cx: &mut Context<Self>,
     ) -> bool {
-        let same = |a: &Path| arke_core::path::same(a, folder);
+        let same = |a: &Path| arkeo_core::path::same(a, folder);
         if let Some(pending) = &self.pending {
             if !same(&pending.path) {
                 return false;
@@ -789,7 +789,7 @@ impl Explorer {
 /// `path` after the folder `from` became `to`: `Some` when `path` is `from` or under it. Local
 /// paths only (a server's folders are renamed through the server).
 pub(crate) fn rebased_path(path: &Path, from: &Path, to: &Path) -> Option<PathBuf> {
-    if arke_core::remote::is_remote(path) || arke_core::remote::is_remote(from) {
+    if arkeo_core::remote::is_remote(path) || arkeo_core::remote::is_remote(from) {
         return None;
     }
     let ancestor = path.ancestors().find(|a| same_folder(a, from))?;

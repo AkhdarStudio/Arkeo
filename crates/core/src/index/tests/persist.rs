@@ -47,7 +47,7 @@ fn files_of_the_previous_format_are_refused() {
     bytes[..8].copy_from_slice(b"ARKEIDX7");
     let err = Index::read_from(&mut bytes.as_slice()).unwrap_err();
     assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-    let dir = std::env::temp_dir().join(format!("arke-index-v7-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-v7-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("index.bin");
     std::fs::write(&path, &bytes).unwrap();
@@ -66,7 +66,7 @@ fn files_of_the_previous_format_are_refused() {
 /// are validated when the chosen one is opened.
 #[test]
 fn the_header_is_read_without_the_columns() {
-    let dir = std::env::temp_dir().join(format!("arke-index-header-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-header-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("index.bin");
     let index = sample();
@@ -103,7 +103,7 @@ fn reads_ahead_only_with_memory_to_spare() {
     assert!(!worth_reading_ahead(101, 400));
     assert!(!worth_reading_ahead(1, 0));
 
-    let dir = std::env::temp_dir().join(format!("arke-index-ahead-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-ahead-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("index.bin");
     let index = sample();
@@ -153,7 +153,7 @@ fn big_sizes_round_trip() {
     assert_eq!(sizes(&index), want);
     assert_eq!(index.big_ids.len(), 5, "from 4 GiB - 1 up");
 
-    let dir = std::env::temp_dir().join(format!("arke-index-big-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-big-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("index.bin");
     let mut bytes = Vec::new();

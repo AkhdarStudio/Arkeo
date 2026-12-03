@@ -8,10 +8,10 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::Entry;
-use arke_core::filetype::{FileKind, file_kind};
-use arke_core::format::format_size;
-use arke_core::path::NameError;
+use arkeo_core::Entry;
+use arkeo_core::filetype::{FileKind, file_kind};
+use arkeo_core::format::format_size;
+use arkeo_core::path::NameError;
 use gpui::{
     AnyElement, App, Entity, MouseButton, ObjectFit, Pixels, RenderImage, SharedString, Window,
     anchored, deferred, div, img, prelude::*, px, svg,
@@ -33,7 +33,7 @@ fn rename_balloon_w() -> gpui::Pixels {
 /// Name as displayed: the file name only (nested tree rows are named by their relative path),
 /// without the extension unless `show_ext`.
 pub(crate) fn shown_name(entry: &Entry, show_ext: bool) -> SharedString {
-    let name = arke_core::tree::leaf(&entry.name);
+    let name = arkeo_core::tree::leaf(&entry.name);
     if show_ext || entry.is_dir_like() {
         return SharedString::from(name.to_owned());
     }
@@ -301,7 +301,7 @@ pub(super) fn video_badge(
 
 /// Whether `dir` is a server whose items are its shares (see [`listed_visual`]).
 pub(crate) fn lists_shares(dir: Option<&Path>) -> bool {
-    dir.and_then(arke_core::net::share_server).is_some()
+    dir.and_then(arkeo_core::net::share_server).is_some()
 }
 
 /// Whether a picture `width` pixels wide is a system icon, which is asked for at the physical size
@@ -419,7 +419,10 @@ pub(crate) fn location_box(width: Pixels) -> gpui::Div {
 
 /// Where a search hit is, as its Location column shows it. `base` is the folder searched when
 /// that isn't the one shown ("Search in this folder").
-pub(in crate::explorer) fn hit_location(base: Option<&Path>, hit: &arke_core::SearchHit) -> String {
+pub(in crate::explorer) fn hit_location(
+    base: Option<&Path>,
+    hit: &arkeo_core::SearchHit,
+) -> String {
     let parent = Path::new(&*hit.rel)
         .parent()
         .filter(|p| !p.as_os_str().is_empty());
@@ -486,9 +489,9 @@ pub(super) fn cloud_badge(
     ix: usize,
     entry: &Entry,
     in_cloud: bool,
-    sync: Option<arke_core::entry::CloudSync>,
+    sync: Option<arkeo_core::entry::CloudSync>,
 ) -> Option<impl IntoElement> {
-    use arke_core::entry::CloudStatus as S;
+    use arkeo_core::entry::CloudStatus as S;
     let (icon, color, tip) = match entry.cloud_status(in_cloud, sync)? {
         S::OnlineOnly => (Icon::Cloud, theme::text_subtle(), t!("cloud.online_only")),
         S::Local => (Icon::CloudLocal, theme::synced(), t!("cloud.local")),

@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::EntryKind;
-use arke_core::remote::RemoteUrl;
+use arkeo_core::EntryKind;
+use arkeo_core::remote::RemoteUrl;
 use russh::keys::PrivateKey;
 
 use crate::testing::{PASSWORD, USER, serve_sftp as serve};
@@ -14,7 +14,7 @@ use crate::{HostKey, NoProgress, RemoteError, Remotes, RemotesConfig};
 /// A folder of its own, and the guard that deletes it when dropped (also when a test panics).
 fn temp_dir(tag: &str) -> (PathBuf, tempfile::TempDir) {
     let guard = tempfile::Builder::new()
-        .prefix(&format!("arke-sftp-{tag}-"))
+        .prefix(&format!("arkeo-sftp-{tag}-"))
         .tempdir()
         .unwrap();
     (guard.path().to_path_buf(), guard)
@@ -183,7 +183,7 @@ fn unreachable_servers_fail_fast() {
     let started = std::time::Instant::now();
     assert!(matches!(hub.list(&url), Err(RemoteError::Unreachable(_))));
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
-    let bad = RemoteUrl::from_path(Path::new("sftp://u@arke-test.invalid/")).unwrap();
+    let bad = RemoteUrl::from_path(Path::new("sftp://u@arkeo-test.invalid/")).unwrap();
     assert!(matches!(hub.list(&bad), Err(RemoteError::NoSuchHost(_))));
 }
 

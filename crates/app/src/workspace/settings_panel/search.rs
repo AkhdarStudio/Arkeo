@@ -312,7 +312,7 @@ fn matches(rows: &[Row], query: &str, english: &dyn Fn(&str) -> Vec<String>) -> 
     found.into_iter().map(|(_, row)| row).collect()
 }
 
-/// The English text of `text` when it is one of Arke's strings in the UI language, lowercased
+/// The English text of `text` when it is one of Arkeo's strings in the UI language, lowercased
 /// (one string can stand for several keys). Nothing while the UI is in English.
 fn english(text: &str) -> Vec<String> {
     let locale = rust_i18n::locale();
@@ -534,7 +534,7 @@ impl SettingsPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // Not from under the "Remove Arke" dialog.
+        // Not from under the "Remove Arkeo" dialog.
         #[cfg(windows)]
         if self.uninstall.is_some() {
             return;

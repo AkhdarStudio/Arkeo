@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use arke_core::filetype::FileKind;
+use arkeo_core::filetype::FileKind;
 use gpui::{
     AnimationExt, AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels,
     SharedString, div, prelude::*, relative, svg,
@@ -381,8 +381,8 @@ impl Sidebar {
                     d.tooltip(move |_, cx| {
                         let text = t!(
                             "home.space",
-                            free = arke_core::format::format_size(free),
-                            total = arke_core::format::format_size(total)
+                            free = arkeo_core::format::format_size(free),
+                            total = arkeo_core::format::format_size(total)
                         );
                         cx.new(|_| Tooltip(text.into_owned().into())).into()
                     })
@@ -646,7 +646,7 @@ impl Sidebar {
         let space = space.filter(|&(_, total)| total > 0).map(|(free, total)| {
             let used = 1. - free as f32 / total as f32;
             DriveSpace {
-                free: arke_core::format::format_size(free),
+                free: arkeo_core::format::format_size(free),
                 used: used.clamp(0., 1.),
                 bytes: (free, total),
             }
@@ -671,7 +671,7 @@ impl Sidebar {
 }
 
 /// Whether `dir` has at least one non-hidden subfolder. Stops at the first one.
-fn has_subfolder(fs: &dyn arke_core::Fs, dir: &Path) -> bool {
+fn has_subfolder(fs: &dyn arkeo_core::Fs, dir: &Path) -> bool {
     fs.read_dir(dir).is_ok_and(|iter| {
         iter.filter_map(Result::ok)
             .any(|e| e.is_dir_like() && !e.is_hidden())
@@ -681,7 +681,7 @@ fn has_subfolder(fs: &dyn arke_core::Fs, dir: &Path) -> bool {
 /// Subfolders of `dir` in the tree's order, and which of them have no subfolder of their own (only
 /// checked when `local`: network paths can be slow). Runs on a background thread.
 fn list_subfolders(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn arkeo_core::Fs,
     dir: &Path,
     local: bool,
 ) -> (Vec<PathBuf>, Vec<PathBuf>) {
@@ -689,14 +689,14 @@ fn list_subfolders(
         Ok(iter) => iter
             .filter_map(Result::ok)
             .filter(|e| e.is_dir_like() && !e.is_hidden())
-            .map(|e| arke_core::remote::canonical(dir.join(&*e.name)))
+            .map(|e| arkeo_core::remote::canonical(dir.join(&*e.name)))
             .take(TREE_MAX_CHILDREN)
             .collect(),
         Err(_) => Vec::new(),
     };
     // Same case-insensitive natural order as the file list.
     dirs.sort_by(|a, b| {
-        arke_core::sort::natural_cmp(
+        arkeo_core::sort::natural_cmp(
             &display_name(a).to_lowercase(),
             &display_name(b).to_lowercase(),
         )
@@ -758,7 +758,7 @@ fn follow_chain(places: &[Place], here: &Path, mapped: bool) -> Vec<PathBuf> {
 
 /// Sidebar label of a saved remote location: the folder and its server, or just the server.
 fn remote_label(url: &Path) -> String {
-    let Some(url) = arke_core::remote::RemoteUrl::from_path(url) else {
+    let Some(url) = arkeo_core::remote::RemoteUrl::from_path(url) else {
         return url.display().to_string();
     };
     match url.name() {
@@ -797,7 +797,7 @@ pub(in crate::workspace) fn place_default_name(
         .then(|| remote_label(path))
 }
 
-/// Button next to the Network header: opens Arke's "Add network location" dialog.
+/// Button next to the Network header: opens Arkeo's "Add network location" dialog.
 fn map_drive_button(cx: &mut Context<Sidebar>) -> impl IntoElement + use<> {
     IconButton::new(
         "map-network-drive",

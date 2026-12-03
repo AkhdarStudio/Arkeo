@@ -1,7 +1,7 @@
 //! The tab list's rows (the strip on top draws them too): a tab, its halves and buttons,
 //! the buttons of the Tabs heading, and a tab dropped past the last.
 
-use arke_core::filetype::FileKind;
+use arkeo_core::filetype::FileKind;
 use gpui::{
     AnimationExt, AnyElement, App, ClickEvent, Context, Div, MouseButton, MouseDownEvent, Pixels,
     SharedString, Stateful, Window, div, prelude::*, px, svg,

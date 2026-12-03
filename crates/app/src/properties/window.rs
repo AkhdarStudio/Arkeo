@@ -69,7 +69,7 @@ pub(crate) fn open(
             ..Default::default()
         },
         move |window, cx| {
-            // Pinned from its taskbar button, it starts Arke too (#589).
+            // Pinned from its taskbar button, it starts Arkeo too (#589).
             if let Some(hwnd) = crate::shell::window_ref(window) {
                 crate::platform::sys::label_app_window(hwnd);
             }

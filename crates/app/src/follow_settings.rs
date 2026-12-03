@@ -1,7 +1,7 @@
-//! What the app keeps in step from its start: settings that reach outside Arke's windows
+//! What the app keeps in step from its start: settings that reach outside Arkeo's windows
 //! (startup and Start menu shortcuts, taskbar pins, the jump list, File Explorer's takeover,
 //! Win+E, the update route, the language), drives coming and going, folders renamed outside
-//! Arke, and file type names.
+//! Arkeo, and file type names.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -15,10 +15,10 @@ use crate::{
     workspace,
 };
 
-/// Drives removed, locked or dismounted from outside Arke: watchers on them were already closed
+/// Drives removed, locked or dismounted from outside Arkeo: watchers on them were already closed
 /// on the notification thread (`platform/src/windows/devnotify.rs`); here every window moves its tabs off the drive.
 /// A drive plugged in or pulled out also has every sidebar read its drives again.
-pub(crate) fn follow_drive_removals(cx: &mut App, remotes: Arc<arke_remote::Remotes>) {
+pub(crate) fn follow_drive_removals(cx: &mut App, remotes: Arc<arkeo_remote::Remotes>) {
     let events = platform::sys::watch_drives();
     // Phones already connected (#292); later ones arrive as `Phones` below.
     remote_shell::refresh_phones(Arc::clone(&remotes), cx);
@@ -93,7 +93,7 @@ pub(crate) fn follow_start_menu_setting(
     services: &Services,
     cx: &mut App,
 ) {
-    // The installer made its own shortcut and removes it with Arke; the setting is hidden then.
+    // The installer made its own shortcut and removes it with Arkeo; the setting is hidden then.
     if update::installed_by_setup() {
         return;
     }
@@ -129,7 +129,7 @@ pub(crate) fn follow_start_menu_setting(
         .detach();
 }
 
-/// Pins made before Arke had its taskbar ID (#589): once per ID, Arke's pinned shortcuts get it
+/// Pins made before Arkeo had its taskbar ID (#589): once per ID, Arkeo's pinned shortcuts get it
 /// (`platform/src/windows/app_id.rs`), so they keep sharing the taskbar button of its windows.
 /// The ID they got is remembered in the settings (per machine); another ID (a portable copy moved
 /// elsewhere) does it again. A run that couldn't start (COM) tries again at the next start; a
@@ -162,7 +162,7 @@ pub(crate) fn follow_pin_identity(
                 Ok(_) => {
                     let _ = tx.send(id);
                 }
-                Err(err) => log::warn!("taskbar pins not given Arke's ID: {err}"),
+                Err(err) => log::warn!("taskbar pins not given Arkeo's ID: {err}"),
             }
         });
     };
@@ -183,7 +183,7 @@ pub(crate) fn follow_pin_identity(
     .detach();
 }
 
-/// "Open folders in Arke": while the setting is on (and Arke stays in the background), watch for new
+/// "Open folders in Arkeo": while the setting is on (and Arkeo stays in the background), watch for new
 /// File Explorer windows and show their folders here instead (`platform/src/windows/takeover.rs`). Turning the
 /// setting off stops the watcher at once.
 pub(crate) fn follow_takeover_setting(
@@ -207,7 +207,7 @@ pub(crate) fn follow_takeover_setting(
             return;
         }
         // Not in portable mode: it is the folder registration's half (#345).
-        let wanted = store.settings.open_folders_in_arke
+        let wanted = store.settings.open_folders_in_arkeo
             && store.settings.keep_running
             && !paths::is_portable();
         platform::tray::set_takeover(wanted);
@@ -225,8 +225,8 @@ pub(crate) fn follow_takeover_setting(
         .detach();
 }
 
-/// "Win+E opens Arke too" on PCs where Windows sends Win+E straight to File Explorer instead of
-/// asking the registration (`platform/src/windows/e_hook.rs`, #34): while the setting is on and Arke stays in the
+/// "Win+E opens Arkeo too" on PCs where Windows sends Win+E straight to File Explorer instead of
+/// asking the registration (`platform/src/windows/e_hook.rs`, #34): while the setting is on and Arkeo stays in the
 /// background, a keyboard hook takes Win+E there. Everywhere else the registration does the job and
 /// no hook runs. Windows can switch that path on or off when Explorer restarts, so it is looked at
 /// again every half minute (one registry read, off the UI thread).
@@ -237,9 +237,9 @@ pub(crate) fn follow_win_e_hook(
 ) {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
-    // `ARKE_WIN_E_HOOK` acts as if Windows sent Win+E straight to File Explorer, so the hook can be
-    // checked end to end on a PC without that (live checks also set `ARKE_NO_FOLDER_HANDLER`).
-    let forced = std::env::var_os("ARKE_WIN_E_HOOK").is_some();
+    // `ARKEO_WIN_E_HOOK` acts as if Windows sent Win+E straight to File Explorer, so the hook can be
+    // checked end to end on a PC without that (live checks also set `ARKEO_NO_FOLDER_HANDLER`).
+    let forced = std::env::var_os("ARKEO_WIN_E_HOOK").is_some();
     if !forced && !platform::takeover::registration_allowed() {
         return;
     }
@@ -247,7 +247,7 @@ pub(crate) fn follow_win_e_hook(
     let services = services.clone();
     cx.spawn(async move |cx| {
         while rx.recv_async().await.is_ok() {
-            // Like starting Arke: where Settings › "New windows open to" says, last tabs
+            // Like starting Arkeo: where Settings › "New windows open to" says, last tabs
             // included (#73); in single window mode, a tab there.
             cx.update(|cx| open_fresh(cx, &services, Instant::now()));
         }
@@ -263,8 +263,8 @@ pub(crate) fn follow_win_e_hook(
                 return;
             }
             let s = &store.settings;
-            let wanted = s.open_folders_in_arke
-                && s.win_e_opens_arke
+            let wanted = s.open_folders_in_arkeo
+                && s.win_e_opens_arkeo
                 && s.keep_running
                 && direct_launch.get();
             let mut hook = hook.borrow_mut();
@@ -379,13 +379,13 @@ pub(crate) fn follow_language_setting(store: &gpui::Entity<settings::SettingsSto
     apply_language(&store.read(cx).settings.language.locale(), cx);
 }
 
-/// Starts looking up Windows' names for file types (all of them, when Arke speaks Windows' language); windows
+/// Starts looking up Windows' names for file types (all of them, when Arkeo speaks Windows' language); windows
 /// repaint (and re-sort by type) when names arrive.
 pub(crate) fn start_type_names(cx: &mut App) {
     let (tx, rx) = flume::bounded::<()>(1);
     let notify = tx.clone();
-    arke_core::format::set_windows_language(platform::sys::system_display_locale());
-    arke_core::format::start_type_names(platform::sys::registered_type_name, move || {
+    arkeo_core::format::set_windows_language(platform::sys::system_display_locale());
+    arkeo_core::format::start_type_names(platform::sys::registered_type_name, move || {
         let _ = tx.try_send(());
     });
     media::start_icon_probe(platform::sys::registered_default_icon, move || {
@@ -411,7 +411,7 @@ fn apply_language(locale: &str, cx: &mut App) {
     }
     if *rust_i18n::locale() != *locale {
         rust_i18n::set_locale(locale);
-        arke_core::format::language_changed();
+        arkeo_core::format::language_changed();
         changed = true;
     }
     if changed {

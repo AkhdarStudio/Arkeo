@@ -1,8 +1,8 @@
-//! Videos playing in Quick Look (#37) are decoded in a separate process, `arke.exe --video-host`:
+//! Videos playing in Quick Look (#37) are decoded in a separate process, `arkeo.exe --video-host`:
 //! the decoders Windows picks may be anyone's (Store codec extensions, codec packs), and they must
-//! never load into Arke. The host runs Media Foundation's media engine (`arke_platform`'s
+//! never load into Arkeo. The host runs Media Foundation's media engine (`arkeo_platform`'s
 //! `windows/video.rs`), which decodes on the GPU and plays the sound; each new frame is copied into
-//! a ring of textures shared with Arke, which GPUI draws as a surface (`gpui::SharedTexture`).
+//! a ring of textures shared with Arkeo, which GPUI draws as a surface (`gpui::SharedTexture`).
 //!
 //! - Each video plays in a host of its own, so two Quick Looks (two panes, two windows) play at
 //!   once, and a decoder that crashes or hangs costs only its own video. A host is started when a
@@ -10,30 +10,30 @@
 //!   host stays as a spare for the next video and exits after [`IDLE`] unused, any other ends. So
 //!   the processes cost memory only while videos are open, and for a minute after.
 //! - A host that crashes, or doesn't answer an open within [`OPEN_TIMEOUT`], ends that video with
-//!   an error: Quick Look falls back to the video's poster frame, and Arke carries on. Quick Look
+//!   an error: Quick Look falls back to the video's poster frame, and Arkeo carries on. Quick Look
 //!   also gives up on a video that stops making progress while it plays (see
 //!   `explorer/preview/video.rs`), and [`VideoSession::abandon`] then ends its host instead of
 //!   keeping it.
-//! - Hosts belong to a job object that ends them when Arke ends.
+//! - Hosts belong to a job object that ends them when Arkeo ends.
 //!
 //! # Protocol
 //!
 //! One JSON object per line over the host's stdin and stdout ([`Command`], [`Report`]).
 //!
-//! Arke → host: `open` (path, Arke's adapter LUID and process id, the largest frame worth making),
+//! Arkeo → host: `open` (path, Arkeo's adapter LUID and process id, the largest frame worth making),
 //! then `play`, `pause`, `seek` (seconds), `volume` (0 to 1), `mute`, and `close`. Commands after
 //! an `open` are for that video; an `open` replaces whatever was playing.
 //!
-//! Host → Arke, each naming the session its `open` gave: `opened` (frame size, length, whether it
-//! has sound, the ring's texture handles, already duplicated into Arke's process, and the adapter
+//! Host → Arkeo, each naming the session its `open` gave: `opened` (frame size, length, whether it
+//! has sound, the ring's texture handles, already duplicated into Arkeo's process, and the adapter
 //! the decoder got), `frame` (which texture of the ring holds the newest frame, and the position in
 //! seconds), `position` (every [`HEARTBEAT`] while playing, so a picture that doesn't change still
 //! shows progress), `resized` (the picture changed size mid-stream: a new ring, new handles),
 //! `state` (playing, paused, ended), `error` (a line for the log; Quick Look shows its own words),
 //! and `closed`.
 //!
-//! The handles in `opened` and `resized` are Arke's to close ([`VideoSession`] does it once the
-//! video, or that ring, is done with), also for one that arrives after Arke moved on.
+//! The handles in `opened` and `resized` are Arkeo's to close ([`VideoSession`] does it once the
+//! video, or that ring, is done with), also for one that arrives after Arkeo moved on.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -47,7 +47,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::platform::sys::{VideoEvent, VideoOpenRequest, VideoOpened};
 
-/// Starts arke.exe as the video host only: no window, no tray, no settings.
+/// Starts arkeo.exe as the video host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--video-host";
 /// The host exits after this long without a video.
 #[cfg(not(test))]
@@ -76,12 +76,12 @@ const HEARTBEAT: Duration = Duration::from_millis(500);
 
 // ───────────────────────── Protocol ─────────────────────────
 
-/// What Arke asks of the host.
+/// What Arkeo asks of the host.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub(crate) enum Command {
     /// Plays `path` (paused until `play`), replacing what was open. `adapter` is the LUID of the
-    /// adapter Arke renders with, `pid` Arke's process; frames are made no larger than
+    /// adapter Arkeo renders with, `pid` Arkeo's process; frames are made no larger than
     /// `max_width` × `max_height`.
     Open {
         session: u64,
@@ -117,12 +117,12 @@ pub(crate) enum PlayState {
     Ended,
 }
 
-/// What the host tells Arke, about the session its `open` named.
+/// What the host tells Arkeo, about the session its `open` named.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "report", rename_all = "snake_case")]
 pub(crate) enum Report {
     /// Ready: the frames' size, the length in seconds (`None`: unknown), whether there's sound,
-    /// the ring's texture handles (valid in Arke's process), and the LUID of the adapter the
+    /// the ring's texture handles (valid in Arkeo's process), and the LUID of the adapter the
     /// decoder's device is on.
     Opened {
         session: u64,
@@ -181,7 +181,7 @@ impl Report {
         }
     }
 
-    /// The texture handles the report hands over (Arke's to close).
+    /// The texture handles the report hands over (Arkeo's to close).
     fn handles(&self) -> &[u64] {
         match self {
             Self::Opened { handles, .. } | Self::Resized { handles, .. } => handles,
@@ -250,7 +250,7 @@ impl HostPlayer for crate::platform::sys::VideoPlayer {
     }
 }
 
-/// Entry point of `arke.exe --video-host`: plays what Arke asks until Arke closes its input, or
+/// Entry point of `arkeo.exe --video-host`: plays what Arkeo asks until Arkeo closes its input, or
 /// for [`IDLE`] nothing is open.
 pub(crate) fn run() {
     #[cfg(not(test))]
@@ -293,7 +293,7 @@ fn serve_all<P: HostPlayer>() {
                     break;
                 }
             }
-            // Idle long enough with nothing open, or Arke is gone.
+            // Idle long enough with nothing open, or Arkeo is gone.
             Err(flume::RecvTimeoutError::Timeout) => {
                 if open.is_none() {
                     break;
@@ -349,13 +349,13 @@ fn serve_all<P: HostPlayer>() {
             reported = Instant::now();
         }
         if !ok {
-            // Arke is gone.
+            // Arkeo is gone.
             break;
         }
     }
 }
 
-/// Carries out one command; false when Arke can't be told anything any more.
+/// Carries out one command; false when Arkeo can't be told anything any more.
 fn serve<P: HostPlayer>(
     command: Command,
     open: &mut Option<(u64, P)>,
@@ -375,7 +375,7 @@ fn serve<P: HostPlayer>(
             let request = VideoOpenRequest {
                 path: &path,
                 adapter_luid: adapter,
-                arke_pid: pid,
+                arkeo_pid: pid,
                 max_width,
                 max_height,
             };
@@ -418,7 +418,7 @@ fn serve<P: HostPlayer>(
     }
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Arkeo side ─────────────────────────
 
 /// A video opened in a host, as Quick Look holds it: commands go in, reports come out (only this
 /// session's). Dropping it closes the video in the host and closes the texture handles it was
@@ -536,7 +536,7 @@ static SPARE: Mutex<Option<Host>> = Mutex::new(None);
 static BLOCKED_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// Opens `path` in a video host, on a thread of its own: the caller gets the session at once and
-/// hears from it through its reports. `adapter` is the LUID of the adapter Arke renders with (0:
+/// hears from it through its reports. `adapter` is the LUID of the adapter Arkeo renders with (0:
 /// unknown, and the video falls back); `max` the largest frame worth making, in device pixels.
 pub(crate) fn open(path: &Path, adapter: u64, max: (u32, u32)) -> VideoSession {
     let id = NEXT_SESSION.fetch_add(1, Ordering::Relaxed);
@@ -579,7 +579,7 @@ struct Drive {
     commands: flume::Receiver<Command>,
     reports: flume::Sender<Report>,
     abandoned: Arc<AtomicBool>,
-    /// Arke's adapter, to say in the log whether the decoder got it.
+    /// Arkeo's adapter, to say in the log whether the decoder got it.
     adapter: u64,
     /// The file, for the log.
     shown: String,
@@ -674,7 +674,7 @@ fn drive(d: &Drive) {
 }
 
 /// Logs the host's answer to the open, once per session, so a report says what happened: the
-/// size, the length, whether there's sound and whether the decoder got Arke's adapter, or why it
+/// size, the length, whether there's sound and whether the decoder got Arkeo's adapter, or why it
 /// can't play. Returns whether `report` is that answer.
 fn log_answer(d: &Drive, report: &Report) -> bool {
     match report {
@@ -689,9 +689,9 @@ fn log_answer(d: &Drive, report: &Report) -> bool {
             let length =
                 duration.map_or_else(|| "length unknown".to_owned(), |s| format!("{s:.1} s"));
             let whose = if *adapter == d.adapter {
-                "Arke's"
+                "Arkeo's"
             } else {
-                "not Arke's"
+                "not Arkeo's"
             };
             log::info!(
                 "video {}: opened, {width} x {height}, {length}, sound: {has_audio}, adapter \
@@ -795,7 +795,7 @@ fn host_command() -> std::io::Result<Process> {
                 "--test-threads",
                 "1",
             ])
-            .env("ARKE_VIDEO_HOST_CHILD", "1");
+            .env("ARKEO_VIDEO_HOST_CHILD", "1");
     } else {
         command.arg(HOST_ARG);
     }
@@ -803,7 +803,7 @@ fn host_command() -> std::io::Result<Process> {
 }
 
 fn spawn() -> std::io::Result<Host> {
-    if std::env::var_os("ARKE_TEST_HOST_BLOCKED").is_some() {
+    if std::env::var_os("ARKEO_TEST_HOST_BLOCKED").is_some() {
         return Err(std::io::Error::other("blocked (test)"));
     }
     let mut command = host_command()?;
@@ -813,7 +813,7 @@ fn spawn() -> std::io::Result<Host> {
         .stderr(Stdio::null());
     // Normal priority, unlike the other helpers: it plays sound and keeps time.
     let mut child = crate::platform::sys::without_console(&mut command).spawn()?;
-    crate::platform::sys::end_with_arke(&child);
+    crate::platform::sys::end_with_arkeo(&child);
     let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         let _ = child.kill();
         return Err(std::io::Error::other("no pipes to the video host"));
@@ -854,7 +854,7 @@ pub(crate) mod tests {
         reason = "ends the harness's line so reports start on their own"
     )]
     fn host_child() {
-        if std::env::var_os("ARKE_VIDEO_HOST_CHILD").is_some() {
+        if std::env::var_os("ARKEO_VIDEO_HOST_CHILD").is_some() {
             println!();
             run();
             std::process::exit(0);

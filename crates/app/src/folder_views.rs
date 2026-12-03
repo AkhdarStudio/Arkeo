@@ -1,7 +1,7 @@
 //! Per-folder view memory, like Windows File Explorer: the view mode, icon size and sort the user
 //! picked in a folder come back whenever that folder is opened again, in any tab and after a restart.
 //!
-//! Stored in its own file, `%APPDATA%\Arke\folder_views.json`, next to `settings.json` rather than
+//! Stored in its own file, `%APPDATA%\Arkeo\folder_views.json`, next to `settings.json` rather than
 //! inside it:
 //! - it can hold up to [`MAX_FOLDERS`] entries; inside `settings.json` they would bury the settings a
 //!   person might want to read or edit by hand;
@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use arke_core::sort::{MAX_SORT_KEYS, SortColumn, SortKey};
+use arkeo_core::sort::{MAX_SORT_KEYS, SortColumn, SortKey};
 use gpui::{App, AppContext, Context, Entity, Global, Task};
 use serde::{Deserialize, Serialize};
 
@@ -50,15 +50,15 @@ pub(crate) struct FolderView {
 
 /// The key a folder is remembered under. Windows paths are case-insensitive and the same folder
 /// can be typed with a trailing separator, forward slashes, `.` / `..` or the `\\?\` prefix, so all
-/// of those have to land on one entry: [`arke_core::path::key`] with `.` and `..` resolved. The
+/// of those have to land on one entry: [`arkeo_core::path::key`] with `.` and `..` resolved. The
 /// key comes first so `normalize` sees a plain path (no `\\?\`, whose components are read
 /// differently), and again after, for the separator `normalize` leaves at the end of a root.
 /// String work only; the file system is never asked.
 ///
 /// The file saves each folder's path, not this key, so a change to the key is picked up on load.
 pub(crate) fn folder_key(path: &Path) -> String {
-    let key = arke_core::path::key(path);
-    arke_core::path::key(&arke_core::path::normalize(Path::new(&key)))
+    let key = arkeo_core::path::key(path);
+    arkeo_core::path::key(&arkeo_core::path::normalize(Path::new(&key)))
 }
 
 /// Errors reading or writing the folder views file. They are logged, never shown: losing the
@@ -110,7 +110,7 @@ struct StoredFolder {
     sort_by: SortBy,
     #[serde(default)]
     descending: bool,
-    /// Secondary and tertiary sort keys; left out when there are none. Older Arke ignores it.
+    /// Secondary and tertiary sort keys; left out when there are none. Older Arkeo ignores it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     then_by: Vec<StoredKey>,
 }
@@ -156,7 +156,7 @@ fn then_keys(primary: SortColumn, stored: &[StoredKey]) -> [Option<SortKey>; MAX
     out
 }
 
-/// An unknown icon size (edited by hand, or from a newer Arke) falls back to the default rather
+/// An unknown icon size (edited by hand, or from a newer Arkeo) falls back to the default rather
 /// than dropping the folder.
 fn lenient_icon_size<'de, D: serde::Deserializer<'de>>(d: D) -> Result<IconSize, D::Error> {
     let value = serde_json::Value::deserialize(d)?;
@@ -317,7 +317,7 @@ impl FolderViews {
     }
 }
 
-/// Parse the file. Entries that can't be read (an unknown view mode from a newer Arke, a mangled
+/// Parse the file. Entries that can't be read (an unknown view mode from a newer Arkeo, a mangled
 /// hand edit) are skipped one by one instead of losing every folder.
 fn parse(bytes: &[u8], path: &Path) -> Result<Vec<StoredFolder>, FolderViewsError> {
     // Notepad and PowerShell add a byte order mark when saving UTF-8; serde_json rejects it
@@ -364,10 +364,10 @@ fn save(path: &Path, file: &StoredFile) -> Result<(), FolderViewsError> {
     }
     let json = serde_json::to_vec_pretty(file).map_err(FolderViewsError::Encode)?;
     let tmp = path.with_extension("json.tmp");
-    arke_core::fs::replace_file(path, &tmp, json).map_err(write_err)
+    arkeo_core::fs::replace_file(path, &tmp, json).map_err(write_err)
 }
 
-/// `%APPDATA%\Arke\folder_views.json`, next to the settings (string work only).
+/// `%APPDATA%\Arkeo\folder_views.json`, next to the settings (string work only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("folder_views.json")
 }

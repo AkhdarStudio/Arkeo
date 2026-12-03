@@ -1,7 +1,7 @@
 //! Custom names for mapped network drives, network places and saved remote locations, and the
 //! names given to favorites (#259).
 //!
-//! Kept in Arke's settings only: Windows' own drive label, its registry and `MountPoints2` are never
+//! Kept in Arkeo's settings only: Windows' own drive label, its registry and `MountPoints2` are never
 //! touched. An empty name (or the default one) removes the entry and brings the default name back.
 
 use std::collections::BTreeMap;
@@ -24,20 +24,20 @@ pub(crate) type Names = BTreeMap<String, String>;
 /// The key custom names are saved under, in both `Settings::place_names` and
 /// `Settings::favorite_names`; every lookup and write into those maps goes through it.
 ///
-/// [`arke_core::path::key`], except that a drive root drops its separator: `z:`, not `z:\`. That
+/// [`arkeo_core::path::key`], except that a drive root drops its separator: `z:`, not `z:\`. That
 /// is the form versions before settings version 2 write and look up, so a renamed drive keeps its
-/// name when Arke is downgraded (from a nightly or RC back to stable). Within these maps `z:`
+/// name when Arkeo is downgraded (from a nightly or RC back to stable). Within these maps `z:`
 /// always means the root: a place is never "the current folder on a drive". Older keys in other
 /// spellings (`\\?\`, mixed case) are brought to this form by `Settings::migrate_to_2`.
 pub(crate) fn key(path: &Path) -> String {
-    let mut key = arke_core::path::key(path);
+    let mut key = arkeo_core::path::key(path);
     if is_drive_root_key(&key) {
         key.pop();
     }
     key
 }
 
-/// Whether `key` (from [`arke_core::path::key`]) is a drive root, `z:\`. Windows only.
+/// Whether `key` (from [`arkeo_core::path::key`]) is a drive root, `z:\`. Windows only.
 fn is_drive_root_key(key: &str) -> bool {
     let bytes = key.as_bytes();
     cfg!(windows)

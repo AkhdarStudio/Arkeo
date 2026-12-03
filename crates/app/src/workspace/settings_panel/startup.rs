@@ -1,4 +1,4 @@
-//! Settings › Startup: the Start menu, starting with Windows, the tray, where Arke starts, and
+//! Settings › Startup: the Start menu, starting with Windows, the tray, where Arkeo starts, and
 //! opening folders in place of File Explorer.
 
 use gpui::{AnyElement, Context, div, prelude::*};
@@ -65,9 +65,9 @@ pub(super) fn draw(p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> Vec<AnyEle
             Some(t!("settings.keep_running_desc")),
             switch("keep-running", s.keep_running, |st| {
                 st.keep_running = !st.keep_running;
-                // Taking over Explorer only works while Arke stays in the background.
+                // Taking over Explorer only works while Arkeo stays in the background.
                 if !st.keep_running {
-                    st.open_folders_in_arke = false;
+                    st.open_folders_in_arkeo = false;
                 }
             }),
         ),
@@ -75,9 +75,9 @@ pub(super) fn draw(p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> Vec<AnyEle
             Icon::Folder,
             t!("settings.takeover"),
             Some(t!("settings.takeover_desc")),
-            switch("takeover", s.open_folders_in_arke, |st| {
-                st.open_folders_in_arke = !st.open_folders_in_arke;
-                if st.open_folders_in_arke {
+            switch("takeover", s.open_folders_in_arkeo, |st| {
+                st.open_folders_in_arkeo = !st.open_folders_in_arkeo;
+                if st.open_folders_in_arkeo {
                     st.keep_running = true;
                 }
             }),
@@ -86,11 +86,11 @@ pub(super) fn draw(p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> Vec<AnyEle
             Icon::Explorer,
             t!("settings.win_e"),
             Some(t!("settings.win_e_desc")),
-            switch("win-e", s.win_e_opens_arke, |st| {
-                st.win_e_opens_arke = !st.win_e_opens_arke;
-                // Only means something while Arke opens folders.
-                if st.win_e_opens_arke {
-                    st.open_folders_in_arke = true;
+            switch("win-e", s.win_e_opens_arkeo, |st| {
+                st.win_e_opens_arkeo = !st.win_e_opens_arkeo;
+                // Only means something while Arkeo opens folders.
+                if st.win_e_opens_arkeo {
+                    st.open_folders_in_arkeo = true;
                     st.keep_running = true;
                 }
             }),
@@ -119,7 +119,7 @@ pub(super) fn draw(p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> Vec<AnyEle
             })
             .collect();
     }
-    // The installer made its own Start menu shortcut; Arke's would only duplicate it.
+    // The installer made its own Start menu shortcut; Arkeo's would only duplicate it.
     if crate::update::installed_by_setup() {
         startup.remove(0);
         search::forget(&t!("settings.start_menu"));

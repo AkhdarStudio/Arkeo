@@ -2,7 +2,7 @@
 //! whose `desktop.ini` names it, such as the user folder's Desktop, Documents and Downloads in a
 //! language other than English (`LocalizedResourceName=@%SystemRoot%\system32\shell32.dll,-21769`),
 //! or gives it an icon (`IconResource=cover.ico,0`). Windows reads `desktop.ini` only for folders
-//! with the read-only or system attribute, and so does Arke. Icons are only read: Arke never
+//! with the read-only or system attribute, and so does Arkeo. Icons are only read: Arkeo never
 //! writes a `desktop.ini` for one.
 
 use std::path::{Path, PathBuf};
@@ -21,7 +21,7 @@ const MAX_INI: u64 = 64 * 1024;
 
 /// The localized name of the folder `dir`, from its `desktop.ini`; `None` without one. Reads the
 /// disk: background thread.
-pub(crate) fn read(fs: &dyn arke_core::Fs, dir: &Path) -> Option<String> {
+pub(crate) fn read(fs: &dyn arkeo_core::Fs, dir: &Path) -> Option<String> {
     let bytes = fs.read(&dir.join("desktop.ini"), MAX_INI).ok()?;
     let value = name_in(&decode(&bytes, ANSI).0)?;
     let name = resolve(&value);
@@ -39,7 +39,7 @@ pub(crate) struct IconSpec {
 
 /// The custom icon the `desktop.ini` of the folder `dir` names; `None` without one. Reads the
 /// disk: background thread.
-pub(crate) fn read_icon(fs: &dyn arke_core::Fs, dir: &Path) -> Option<IconSpec> {
+pub(crate) fn read_icon(fs: &dyn arkeo_core::Fs, dir: &Path) -> Option<IconSpec> {
     let bytes = fs.read(&dir.join("desktop.ini"), MAX_INI).ok()?;
     icon_in(&decode(&bytes, ANSI).0)
 }
@@ -58,14 +58,14 @@ pub(crate) fn icon_file(dir: &Path, spec_file: &str, expand: impl Fn(&str) -> St
 
 /// Whether `file` and `index` are an icon Windows itself gives the folders it makes (Documents,
 /// Downloads, Music...: a resource id, negative, in a library under the Windows folder `windows`).
-/// Those keep Arke's own icons; an icon the user picked, even from a Windows library (a positive
+/// Those keep Arkeo's own icons; an icon the user picked, even from a Windows library (a positive
 /// index, as the Change Icon dialog writes it), is shown.
 pub(crate) fn is_windows_default(file: &Path, index: i32, windows: &Path) -> bool {
     if index >= 0 {
         return false;
     }
-    let (file, windows) = (arke_core::path::key(file), arke_core::path::key(windows));
-    file != windows && arke_core::path::key_within(&file, &windows)
+    let (file, windows) = (arkeo_core::path::key(file), arkeo_core::path::key(windows));
+    file != windows && arkeo_core::path::key_within(&file, &windows)
 }
 
 /// The icon named in the `[.ShellClassInfo]` section: `IconResource=file,index`, else the older
@@ -487,7 +487,7 @@ mod tests {
         };
         let plain = write("Plain", "我的資料");
         let docs = write("Docs", r"@%SystemRoot%\system32\shell32.dll,-21770");
-        let fs = arke_core::RealFs;
+        let fs = arkeo_core::RealFs;
         assert_eq!(read(&fs, &plain).as_deref(), Some("我的資料"));
         let docs_name = read(&fs, &docs);
         assert!(

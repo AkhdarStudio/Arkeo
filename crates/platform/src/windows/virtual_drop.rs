@@ -14,7 +14,7 @@
 //! folders, browsers) is told the drop finishes later, and the worker asks it for the contents
 //! itself.
 //!
-//! The worker writes the items into a folder of Arke's own in the temp folder (folders, the
+//! The worker writes the items into a folder of Arkeo's own in the temp folder (folders, the
 //! relative names inside them, sizes and times from the descriptor), a chunk at a time with
 //! progress and Cancel, then moves them into the target like any other drop. Name conflicts in
 //! the target therefore get the same question as a copy. It never calls the source itself: a
@@ -454,7 +454,7 @@ fn system_time(t: &FILETIME) -> Option<SystemTime> {
     if ticks == 0 {
         return None;
     }
-    arke_core::time::system_time_from_filetime(ticks)
+    arkeo_core::time::system_time_from_filetime(ticks)
 }
 
 /// A source's relative name as names that stay inside the target folder: split at `\` and `/`,
@@ -786,7 +786,7 @@ fn free_name(path: &Path) -> PathBuf {
 
 /// An Outlook message (`.msg`) and the like: a compound file copied from the source's storage.
 fn write_storage(path: &Path, source: &IStorage) -> windows::core::Result<()> {
-    let wide = arke_core::wide(path);
+    let wide = arkeo_core::wide(path);
     let mut created: *mut std::ffi::c_void = std::ptr::null_mut();
     // SAFETY: `wide` is a null-terminated path; `created` receives an IStorage, owned below.
     unsafe {

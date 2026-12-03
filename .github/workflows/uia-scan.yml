@@ -1,6 +1,6 @@
 name: uia-scan
 
-# Starts Arke on a Windows runner and reads its UI Automation tree the way a screen reader does:
+# Starts Arkeo on a Windows runner and reads its UI Automation tree the way a screen reader does:
 # controls without names, buttons that cannot be invoked, focusable elements missing from the tree,
 # and a Tab walk that must move focus and come back round (no keyboard trap), on a folder page and
 # on Home. Findings are annotated and listed in the job summary. Run by hand they fail the job
@@ -55,7 +55,7 @@ jobs:
       # third_party's GPUI before saving), so GPUI isn't rebuilt on every run (see ci.yml).
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
       - name: Build
-        run: cargo build --locked -p arke-app
+        run: cargo build --locked -p arkeo-app
       - name: Scan folder page and Home
         shell: powershell
         env:

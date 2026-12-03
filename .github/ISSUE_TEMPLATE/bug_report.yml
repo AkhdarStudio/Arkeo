@@ -1,11 +1,11 @@
 name: Bug report
-description: Something in Arke doesn't work as it should.
+description: Something in Arkeo doesn't work as it should.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        The quickest way to report a bug is from Arke itself: **Settings › About › Report a problem › Open an issue on GitHub**. It opens this form with your version, Windows build, settings and recent log already filled in, with your account, computer, server and file names taken out. Fill it in yourself if Arke won't start.
+        The quickest way to report a bug is from Arkeo itself: **Settings › About › Report a problem › Open an issue on GitHub**. It opens this form with your version, Windows build, settings and recent log already filled in, with your account, computer, server and file names taken out. Fill it in yourself if Arkeo won't start.
 
         **One problem per issue.** Unrelated problems go in separate issues, so each one can be fixed and closed on its own.
   - type: textarea
@@ -29,7 +29,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Arke version
+      label: Arkeo version
       description: Shown in Settings › About.
       placeholder: "0.1.0"
     validations:
@@ -55,7 +55,7 @@ body:
     id: log
     attributes:
       label: Log
-      description: Filled in when you report from Arke (Settings › About › Report a problem), with names taken out. Otherwise the last lines of `%LOCALAPPDATA%\Arke\arke.log`; check them for names you'd rather not share.
+      description: Filled in when you report from Arkeo (Settings › About › Report a problem), with names taken out. Otherwise the last lines of `%LOCALAPPDATA%\Arkeo\arkeo.log`; check them for names you'd rather not share.
       render: text
   - type: checkboxes
     id: searched

@@ -1,8 +1,8 @@
-//! Recycle Bin (Arke's own page, opened from the sidebar in place of the pane).
+//! Recycle Bin (Arkeo's own page, opened from the sidebar in place of the pane).
 //!
 //! Lists the recycle bins of all drives: name, original location, deletion date, size. Restore or
 //! permanently delete the selection, restore all, or empty. Permanent delete always asks first
-//! (Arke's own dialog) and then runs as Arke's own operation, with no Windows dialogs: progress and
+//! (Arkeo's own dialog) and then runs as Arkeo's own operation, with no Windows dialogs: progress and
 //! Cancel in a toast, listed in the operation center, items that fail named in an error toast while
 //! the rest go. Name conflicts on restore are left to Windows. Listing, restore and delete run in
 //! the background.
@@ -32,9 +32,9 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use arke_core::filetype::{FileKind, kind_for_extension};
-use arke_core::filter::FieldMatch;
-use arke_core::format::{format_count, format_size};
+use arkeo_core::filetype::{FileKind, kind_for_extension};
+use arkeo_core::filter::FieldMatch;
+use arkeo_core::format::{format_count, format_size};
 
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
@@ -707,7 +707,7 @@ impl RecycleBin {
     }
 
     /// Restore or permanently delete in the background, then reload and report the count in the
-    /// command bar. A permanent delete is Arke's own (no Windows dialogs): it is listed in the
+    /// command bar. A permanent delete is Arkeo's own (no Windows dialogs): it is listed in the
     /// operation center and shows a progress toast with Cancel; failures stay in an error toast.
     fn run(&mut self, job: Job, items: Vec<RecycledItem>, cx: &mut Context<Self>) {
         if items.is_empty() || Self::busy(cx).is_some() {

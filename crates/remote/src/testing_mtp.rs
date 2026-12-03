@@ -162,8 +162,8 @@ mod tests {
     use std::path::Path;
     use std::sync::Arc;
 
-    use arke_core::fs::Fs as _;
-    use arke_core::remote::RemoteUrl;
+    use arkeo_core::fs::Fs as _;
+    use arkeo_core::remote::RemoteUrl;
 
     use super::*;
     use crate::hub::{NoProgress, Remotes, RemotesConfig};
@@ -196,7 +196,7 @@ mod tests {
         );
         let remotes = Remotes::new(RemotesConfig {
             known_hosts: None,
-            cache_dir: std::env::temp_dir().join(format!("arke-mtp-test-{}", std::process::id())),
+            cache_dir: std::env::temp_dir().join(format!("arkeo-mtp-test-{}", std::process::id())),
             secrets: Arc::new(crate::creds::NoSecrets),
             transport: Arc::new(NoHttp),
             portable: Arc::clone(&devices) as Arc<dyn Portable>,
@@ -213,7 +213,7 @@ mod tests {
     fn a_phone_is_browsed_and_read_like_a_remote_folder() {
         let (_, remotes) = phone();
         assert_eq!(remotes.portable_devices().unwrap()[0].name, "Pixel 7");
-        let fs = crate::RoutingFs::new(Arc::new(arke_core::RealFs), Arc::clone(&remotes));
+        let fs = crate::RoutingFs::new(Arc::new(arkeo_core::RealFs), Arc::clone(&remotes));
         let root: Vec<String> = fs
             .read_dir(Path::new("mtp://pixel-7-3fa2c1"))
             .unwrap()

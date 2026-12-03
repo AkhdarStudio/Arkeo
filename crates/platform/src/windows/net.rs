@@ -1,6 +1,6 @@
 //! Windows side of network (SMB) locations: mapped drive targets, server reachability, sign-in.
 //!
-//! - Credentials come from Arke's own dialog (`net_dialog.rs`) and go to `WNetAddConnection2W`.
+//! - Credentials come from Arkeo's own dialog (`net_dialog.rs`) and go to `WNetAddConnection2W`.
 //!   The password is used for that one call, then zeroed; never logged or stored. Only
 //!   "Remember" hands it to Windows Credential Manager. No `CONNECT_UPDATE_PROFILE`, which
 //!   would persist the connection in the registry.
@@ -14,8 +14,8 @@ use std::path::{Path, PathBuf};
 
 use std::time::Duration;
 
-use arke_core::net::{NetProbe, Reach, Share};
-use arke_core::wide;
+use arkeo_core::net::{NetProbe, Reach, Share};
+use arkeo_core::wide;
 use windows::Win32::Foundation::{HWND, WIN32_ERROR};
 use windows::Win32::NetworkManagement::WNet::{
     NETRESOURCEW, RESOURCETYPE_DISK, WNetConnectionDialog, WNetDisconnectDialog, WNetGetConnectionW,
@@ -109,7 +109,7 @@ pub(crate) fn resolve_wide(host: &str) -> std::io::Result<Vec<std::net::IpAddr>>
     Ok(ips)
 }
 
-/// Windows' answers about network paths for arke-core's [`NetProbe`]: where a mapped drive
+/// Windows' answers about network paths for arkeo-core's [`NetProbe`]: where a mapped drive
 /// points, and whether a server answers.
 pub struct WinNetProbe;
 
@@ -127,7 +127,7 @@ impl NetProbe for WinNetProbe {
     }
 
     fn reach(&self, server: &str) -> Reach {
-        arke_core::net::tcp_reach_with(server, resolve_wide, RESOLVE_BUDGET, CONNECT_TIMEOUT)
+        arkeo_core::net::tcp_reach_with(server, resolve_wide, RESOLVE_BUDGET, CONNECT_TIMEOUT)
     }
 
     fn shares(&self, server: &str) -> std::io::Result<Vec<Share>> {
@@ -145,7 +145,7 @@ fn server_shares(server: &str) -> std::io::Result<Vec<Share>> {
     const MAX_PREFERRED_LENGTH: u32 = u32::MAX;
     const NERR_SUCCESS: u32 = 0;
     const ERROR_MORE_DATA: u32 = 234;
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!arkeo_core::fs::is_ui_thread());
     // Both functions are in netapi32.dll, which a stripped Windows can lack.
     if !crate::windows::dll::system_dll("netapi32.dll") {
         return Err(std::io::Error::from_raw_os_error(
@@ -279,13 +279,13 @@ fn unavailable_drive(path: &Path) -> Option<char> {
 }
 
 /// Reconnects a remembered mapped drive the way File Explorer does, with the credentials Windows
-/// has for it. No prompt: a sign-in failure comes back as an error, and Arke's own sign-in
+/// has for it. No prompt: a sign-in failure comes back as an error, and Arkeo's own sign-in
 /// applies. Touches the network; call from a background thread.
 fn reconnect_drive(letter: char) -> std::io::Result<()> {
     // winnetwk.h; not in the windows crate.
     windows_core::link!("mpr.dll" "system" fn WNetRestoreSingleConnectionW(
         hwnd: HWND, device: PCWSTR, use_ui: windows::core::BOOL) -> u32);
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!arkeo_core::fs::is_ui_thread());
     if !mpr() {
         return Err(std::io::Error::from_raw_os_error(
             MOD_NOT_FOUND.cast_signed(),
@@ -378,7 +378,7 @@ pub fn connect(request: &crate::types::NetConnect) -> Result<(), NetError> {
     }
     // Signing in to a server itself (to list its shares) goes through its IPC$ share, like
     // Explorer does.
-    let server = arke_core::net::bare_server(&request.share);
+    let server = arkeo_core::net::bare_server(&request.share);
     let target = server.map_or_else(
         || request.share.clone(),
         |server| PathBuf::from(format!(r"\\{server}\IPC$")),
@@ -495,13 +495,13 @@ pub fn disconnect(drive: &Path) -> Result<(), NetError> {
 /// like reconnect at logon are chosen there. Returns `true` if a drive was mapped or
 /// disconnected, `false` on cancel. Call from a background thread.
 pub fn drive_dialog(owner: Option<WindowRef>, map: bool) -> Result<bool, NetError> {
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!arkeo_core::fs::is_ui_thread());
     if !mpr() {
         return Err(no_mpr());
     }
     let owner = owner.map_or_else(HWND::default, |h| HWND(h.raw() as *mut _));
     let result = if map {
-        // SAFETY: owner is the Arke window or null; the call returns once the dialog closes.
+        // SAFETY: owner is the Arkeo window or null; the call returns once the dialog closes.
         unsafe { WNetConnectionDialog(owner, RESOURCETYPE_DISK.0) }
     } else {
         // SAFETY: as above.
@@ -531,7 +531,7 @@ mod tests {
                 .expect("this computer resolves")
                 .is_empty()
         );
-        assert!(super::resolve_wide("arke-test.invalid").is_err());
+        assert!(super::resolve_wide("arkeo-test.invalid").is_err());
     }
 
     use super::*;
@@ -587,7 +587,7 @@ mod tests {
         assert!(drive_target('Z').is_none());
         assert!(mapped_drive_label('Z').is_none());
         assert!(reconnect_drive('Z').is_err());
-        assert!(server_shares("arke-test-server").is_err());
+        assert!(server_shares("arkeo-test-server").is_err());
         crate::windows::dll::assert_not_loaded(
             &["mpr.dll", "netapi32.dll"],
             "after the gated calls",

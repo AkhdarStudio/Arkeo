@@ -33,7 +33,7 @@ fn builds_from_a_listing_with_the_same_rules_and_walks_the_rest() {
         listed(7, "cloud.txt", 0x20, 1),       // 13
         listed(8, "main.rs", 0x20, 30),        // 14
         listed(9, "debug", DIR, 0),            // 15
-        listed(15, "arke.exe", 0x20, 1),       // 16
+        listed(15, "arkeo.exe", 0x20, 1),      // 16
     ];
     let journal = crate::journal::FakeJournal::new(1);
     journal.set_listing(r"C:\", listing);

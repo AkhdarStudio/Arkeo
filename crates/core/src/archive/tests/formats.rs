@@ -120,10 +120,10 @@ fn protected_archives_take_their_password() {
     );
 }
 
-/// A method Arke doesn't decode is named, not called damage (#341): the app then offers another
+/// A method Arkeo doesn't decode is named, not called damage (#341): the app then offers another
 /// program.
 #[test]
-fn a_zip_method_arke_cant_read_is_named() {
+fn a_zip_method_arkeo_cant_read_is_named() {
     let sb = Sandbox::new("zip-wavpack");
     let path = sb.0.join("audio.zip");
     let mut zip = zip::ZipWriter::new(File::create(&path).unwrap());

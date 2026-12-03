@@ -1,7 +1,7 @@
 # Design rules
 
-How Arke looks and behaves, as the code has it. The values live in `arke_ui::theme`
-(`crates/ui/src/theme.rs`) and `arke_ui::motion`; the controls in `arke_ui::components`. This page
+How Arkeo looks and behaves, as the code has it. The values live in `arkeo_ui::theme`
+(`crates/ui/src/theme.rs`) and `arkeo_ui::motion`; the controls in `arkeo_ui::components`. This page
 says which token or component goes with which role, so a new page looks like the others without
 reading them. [architecture.md](architecture.md#components) says how the components are built;
 the source checks (`crates/app/src/tests/source_checks.rs`) keep literal colors and sizes, and
@@ -14,6 +14,10 @@ interface scale (`scaled_px`), and every color through the light and dark palett
 
 ### Color
 
+Arkeo defaults to the minimalist dark **Akhdar Studio** palette:
+- **Backgrounds:** `#1C1C1E` (`BG_DARK`) window ground, `#2C2C2E` (`SURFACE_DARK`) elevated surface / inputs / cards / overlays.
+- **Brand green (`#4C8C6F`):** `#2C5A46` (`GREEN_DARK`, pressed), `#3F7A5E` (`GREEN_MID`), `#4C8C6F` (`GREEN_ACCENT`, buttons/icons/links/focus), `#5FA383` (`GREEN_LIGHT`, hover on accent), `#9AD3B4` (`GREEN_TINT`, subtle highlights), `#EEFBF4` (`GREEN_HIGHLIGHT`, text on green), `#0C2218` (`GREEN_SHADOW`, soft shadows and deep borders).
+
 | Role | Token |
 | --- | --- |
 | Body text | `text` |
@@ -21,14 +25,14 @@ interface scale (`scaled_px`), and every color through the light and dark palett
 | Tertiary text: captions, hints, column headers, shortcut hints, empty states' icons | `text_subtle` |
 | A control that can't be used (no fill of its own) | `text_disabled` |
 | Hairlines: dividers, a card's and a text box's edge at rest | `line` |
-| Lines that must be seen: an outlined button, an unchecked check box | `line_strong` |
+| Lines that must be seen: an unchecked check box, emphasis dividers | `line_strong` |
 | The list's and tree's keyboard cursor, a focused text box's edge | `signal_line` |
 | Accent: selection, primary buttons, a chosen option's check, links, progress | `signal`, with `on_signal` on it |
-| Destructive: a danger button, error text (always with an icon) | `danger`, `danger_surface` behind a warning box |
+| Destructive: a danger button, error text (always with an icon) | `danger` (with `on_danger` on fills), `danger_surface` behind a warning box |
 | Under the pointer | `wash` |
 | Pressed; the row the arrow keys are on; a toggle that is on | `wash_strong` |
 | Filled controls' states | `accent_hover`, `accent_pressed` (`danger_hover`, `danger_pressed`), `fill_disabled` with `text_on_disabled` |
-| Surfaces | `frame` (the window), `paper` (the list's sheet), `card`, `surface` (a focused text box), `overlay` (anything floating), `veil` (behind a dialog), `scrim` (behind the palette and Quick Look) |
+| Surfaces | `frame` (the window), `paper` (the list's sheet), `card`, `input_surface` (`#2C2C2E` pill inputs), `overlay` (anything floating), `veil` (behind a dialog), `scrim` (behind the palette and Quick Look) |
 
 States are colors, never opacity: under Mica and Acrylic a faded control lets the desktop show
 through. The one place opacity dims something is a section of Settings that only applies while
@@ -41,11 +45,11 @@ another setting is on.
   (30: menu and dropdown rows, segments, filter buttons), `h_ctl_sm` (26: settings and bar
   buttons, toggles), `h_ctl_xs` (24: subtle buttons, 24 px icon buttons). List rows are `h_row`
   (32), or `h_row_compact`, `h_row_tight` and `h_row_comfortable` with the density.
-- **Radii:** controls up to 24 px take `r_4`; controls from 26 to 32 px, rows, menu rows and
-  cards take `r_8`; floating surfaces (menus, dropdown lists, flyouts, dialogs, toasts) take
-  `r_12`. Inner corners follow the outer ones: outer less padding is inner (a menu's `r_12` less
-  its `menu_inset` is its rows' `r_8`; a segmented track's `r_8` less `s_2` is its segments' 6 px).
-  Pills and progress bars are `R_FULL`.
+- **Radii:** controls up to 24 px take `r_4`; buttons, rows and menu rows take `r_8`; cards and
+  floating surfaces (menus, dropdown lists, flyouts, dialogs, toasts) take `r_12`. Inner corners
+  follow the outer ones: outer less padding is inner (a menu's `r_12` less its `menu_inset` is its
+  rows' `r_8`; a segmented track's `r_8` less `s_2` is its segments' 6 px). Text inputs, search
+  bars, address bars, pills and progress bars are `R_FULL`.
 - **Icons:** `icon_sm` (12), `icon` (16), `icon_lg` (20: title icons), `icon_empty` (32: empty
   states), `icon_hero` (96: Quick Look's previews of what can't be shown).
 
@@ -83,7 +87,7 @@ is only for tiny marks beside other text (counts, sort numbers, an access key). 
 
 ## Components
 
-Each is in `arke_ui::components`. A look none of them has is added there as a variant, not drawn
+Each is in `arkeo_ui::components`. A look none of them has is added there as a variant, not drawn
 in the module that needs it.
 
 | Component | Sizes | States |

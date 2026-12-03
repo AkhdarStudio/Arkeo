@@ -1,8 +1,8 @@
 //! "More options": reads the Windows context menu, including third-party shell extensions,
-//! so Arke can draw it itself.
+//! so Arkeo can draw it itself.
 //!
-//! Runs only inside the menu host (`arke.exe --shell-host`, see `shell_host.rs`), because
-//! reading the menu loads extensions that must stay out of Arke's process. The menu is built
+//! Runs only inside the menu host (`arkeo.exe --shell-host`, see `shell_host.rs`), because
+//! reading the menu loads extensions that must stay out of Arkeo's process. The menu is built
 //! with `IContextMenu::QueryContextMenu` but never shown; each item's text, icon, submenu and
 //! state is read and sent back. A chosen item is run with `InvokeCommand` on the same
 //! `IContextMenu`.
@@ -62,7 +62,7 @@ use crate::menu_handler::{HandlerKind, MenuHandler};
 use crate::types::Access;
 use crate::types::WindowRef;
 use crate::types::{ShellMenu, ShellMenuEntry, tidy_separators};
-use arke_core::wide;
+use arkeo_core::wide;
 
 /// Registry and packaged-app commands read on their own (#278).
 mod one;
@@ -123,7 +123,7 @@ enum Request {
     Invoke {
         session: u64,
         id: u32,
-        /// Physical pixels in the Arke window's client area.
+        /// Physical pixels in the Arkeo window's client area.
         client_point: (i32, i32),
         owner: Option<WindowRef>,
         done: flume::Sender<Result<(), PlatformError>>,
@@ -140,7 +140,7 @@ enum Request {
 }
 
 /// A submenu still empty when the menu was read. An extension may fill its submenu only when it
-/// is really opened, so it is kept and asked again when the user opens it in Arke
+/// is really opened, so it is kept and asked again when the user opens it in Arkeo
 /// ([`fill_submenu`]), the way File Explorer's menu asks for it on opening.
 #[derive(Clone, Copy)]
 struct Lazy {
@@ -317,7 +317,7 @@ fn menu_thread() -> Option<&'static MenuThread> {
 /// A single extension's menu, waiting on its own thread.
 struct Part {
     session: u64,
-    /// Arke's menu it belongs to; a newer one releases it.
+    /// Arkeo's menu it belongs to; a newer one releases it.
     group: u64,
     thread: MenuThread,
 }
@@ -327,7 +327,7 @@ static PARTS: parking_lot::Mutex<Vec<Part>> = parking_lot::Mutex::new(Vec::new()
 static LATEST_GROUP: AtomicU64 = AtomicU64::new(0);
 
 /// Reads one extension's menu for `paths` on a thread of its own, so several load at once.
-/// `group` is Arke's menu asking; the parts of older menus are released. Blocks, so call from a
+/// `group` is Arkeo's menu asking; the parts of older menus are released. Blocks, so call from a
 /// background thread.
 pub fn query_handler(
     paths: &[PathBuf],
@@ -352,7 +352,7 @@ pub fn query_handler(
 /// Reads the menu drag-and-drop handler `handler` (`menu_parts::drop_handlers`) adds for `paths`
 /// let go on `folder`, on a thread of its own, as File Explorer reads it for a drop there with the
 /// right button: an archiver's "Extract here", a link tool's "Drop as hardlink". Its items run in
-/// the folder like any other menu's ([`invoke`]). `group` is Arke's menu asking, as for
+/// the folder like any other menu's ([`invoke`]). `group` is Arkeo's menu asking, as for
 /// [`query_handler`]. Blocks, so call from a background thread.
 pub fn query_drop_handler(
     paths: &[PathBuf],
@@ -373,7 +373,7 @@ pub fn query_drop_handler(
 }
 
 /// Sends `request` (a part's menu, answering on `result`) to a menu thread of its own, and keeps
-/// that thread for the menu while Arke's menu `group` is the newest.
+/// that thread for the menu while Arkeo's menu `group` is the newest.
 fn read_part(
     request: Request,
     result: &flume::Receiver<Result<ShellMenu, PlatformError>>,
@@ -395,7 +395,7 @@ fn read_part(
             Ok(menu)
         }
         other => {
-            // Failed, or Arke has moved on to another menu meanwhile: end the thread.
+            // Failed, or Arkeo has moved on to another menu meanwhile: end the thread.
             let _ = thread.send(Request::Release(0));
             other.and(Err(PlatformError::MenuExpired))
         }
@@ -741,7 +741,7 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
 
 /// Hidden zero-size owner window for extensions; only receives messages.
 fn create_owner_window() -> Option<HWND> {
-    let class = w!("ArkeShellMenuOwner");
+    let class = w!("ArkeoShellMenuOwner");
     let wc = WNDCLASSW {
         lpfnWndProc: Some(wndproc),
         lpszClassName: class,
@@ -816,7 +816,7 @@ fn build(
     let started = Instant::now();
     let pidls = parse_pidls(paths)?;
     // Owner is this thread's hidden window, so messages extensions send while building the
-    // menu (e.g. "Send to" finishing its list) are handled here. Arke's window becomes the
+    // menu (e.g. "Send to" finishing its list) are handled here. Arkeo's window becomes the
     // owner only when invoking, as the dialog parent.
     let owner = window;
     let menu: IContextMenu = if background {
@@ -848,7 +848,7 @@ fn build(
 /// The items' own UI object (their `IContextMenu` or `IDataObject`). Items of one folder are
 /// asked of that folder by their IDs in it, as File Explorer asks. Items from different folders
 /// (search results, #413) have no one folder to ask: they are asked of the desktop by their full
-/// IDs, where each absolute ID is an item of its own. That is the shape Arke's drags give such
+/// IDs, where each absolute ID is an item of its own. That is the shape Arkeo's drags give such
 /// items too (`fileops::drag_data_object`). The one menu then has the commands for all of
 /// them, third-party ones included, as File Explorer's search results do. `pidls` are the
 /// absolute IDs of `paths`.
@@ -1057,7 +1057,7 @@ fn build_handler(
 /// way File Explorer does it for the menu of a drop with the right button (the folder dropped on,
 /// the dropped items as a data object, the key the handler is registered under), then read like
 /// a whole menu. The data object is made here from the paths, so the handler gets the items
-/// whether Arke dragged them or another program did, after that program's drag is over.
+/// whether Arkeo dragged them or another program did, after that program's drag is over.
 fn build_drop_handler(
     paths: &[PathBuf],
     folder: &Path,
@@ -1263,7 +1263,7 @@ impl<'a> Reader<'a> {
             if depth + 1 >= MAX_DEPTH {
                 return None;
             }
-            // "Send to" is listed by Arke itself, beside this menu (`one.rs`): not waited for
+            // "Send to" is listed by Arkeo itself, beside this menu (`one.rs`): not waited for
             // here, where it took 0.7 to 1.6 s to fill and was often cut short. Kept to fill
             // when it opens, should that list not be there (#278).
             let send_to = one::cached_send_to_label().is_some_and(|l| l == label);
@@ -1329,7 +1329,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// Canonical verb ("open", "copy", "delete", ...) used to spot items that duplicate Arke's
+/// Canonical verb ("open", "copy", "delete", ...) used to spot items that duplicate Arkeo's
 /// own menu. Many extension items have none.
 fn item_verb(menu: &IContextMenu, id: u32) -> Option<String> {
     let offset = (id as usize).checked_sub(1)?;
@@ -1418,7 +1418,7 @@ fn item_count(hmenu: HMENU) -> i32 {
 }
 
 /// Whether a submenu holding `count` items, none of them readable, is one its extension fills
-/// only when it opens: it has no items at all (`GetMenuItemCount` 0). One with items Arke can't
+/// only when it opens: it has no items at all (`GetMenuItemCount` 0). One with items Arkeo can't
 /// read (owner-drawn, bitmaps, deeper than it goes) stays that way.
 const fn keeps_for_opening(count: i32) -> bool {
     count == 0
@@ -1442,7 +1442,7 @@ fn has_text(hmenu: HMENU) -> bool {
 }
 
 /// Item bitmap. `HBMMENU_*` values (1..=11, -1) are system icon IDs, not real bitmaps.
-fn item_icon(bitmap: HBITMAP) -> Option<arke_core::thumbs::Thumbnail> {
+fn item_icon(bitmap: HBITMAP) -> Option<arkeo_core::thumbs::Thumbnail> {
     let raw = bitmap.0 as isize;
     if (-1..=11).contains(&raw) {
         return None;
@@ -1556,7 +1556,7 @@ fn invoke_in(
     };
     // Ignored: the point only says where a command may put its window, and it fails only for a
     // window that is gone.
-    // SAFETY: owner is the Arke window or this thread's hidden window; pt is a valid in/out pointer.
+    // SAFETY: owner is the Arkeo window or this thread's hidden window; pt is a valid in/out pointer.
     let _ = unsafe { ClientToScreen(owner, &raw mut pt) };
     let Some(verb) = (id as usize).checked_sub(1) else {
         return Ok(());
@@ -1608,7 +1608,7 @@ mod tests {
         reason = "a by-hand measurement prints what it found"
     )]
     fn the_whole_menu_doesnt_wait_for_send_to() {
-        let tmp_dir = crate::windows::long_tempdir("arke-whole-sendto-");
+        let tmp_dir = crate::windows::long_tempdir("arkeo-whole-sendto-");
         let file = tmp_dir.path().join("sendto.txt");
         std::fs::write(&file, "x").unwrap();
         let read = || {
@@ -1666,7 +1666,7 @@ mod tests {
 
     /// A folder background's command registered only for backgrounds (`Directory\Background\shell`,
     /// like Everything's "Search Everything...") runs (#184). Needs such a command:
-    /// `ARKE_BG_VERB=<part of its label> cargo nextest run -p arke-app --run-ignored only background_only`.
+    /// `ARKEO_BG_VERB=<part of its label> cargo nextest run -p arkeo-app --run-ignored only background_only`.
     #[test]
     #[ignore = "needs a background-only shell command installed"]
     fn background_only_commands_run() {
@@ -1679,7 +1679,7 @@ mod tests {
                 _ => None,
             })
         }
-        let part = std::env::var("ARKE_BG_VERB").unwrap_or_else(|_| "Everything".into());
+        let part = std::env::var("ARKEO_BG_VERB").unwrap_or_else(|_| "Everything".into());
         let tmp_dir = tempfile::tempdir().unwrap();
         let folder = tmp_dir.path().to_path_buf();
         let menu = query(std::slice::from_ref(&folder), true, false).unwrap();
@@ -1692,7 +1692,7 @@ mod tests {
     /// and on the folder's empty space, as in File Explorer (on empty space it used to be dropped,
     /// after holding the menu up for 1.5 s). Submenus still empty when read are filled as if
     /// opened. Prints both menus; runs nothing. By hand:
-    /// `cargo nextest run -p arke-app --run-ignored only --no-capture give_access_to_lists_its_items`.
+    /// `cargo nextest run -p arkeo-app --run-ignored only --no-capture give_access_to_lists_its_items`.
     #[test]
     #[ignore = "loads this machine's shell extensions; run by hand"]
     #[expect(clippy::print_stdout, reason = "a report printed for a run by hand")]
@@ -1768,7 +1768,7 @@ mod tests {
     #[test]
     #[ignore = "reads this machine's Windows menu; run by hand"]
     fn items_from_two_folders_get_one_menu() {
-        let tmp_dir = crate::windows::long_tempdir("arke-two-folders-");
+        let tmp_dir = crate::windows::long_tempdir("arkeo-two-folders-");
         let base = tmp_dir.path().to_path_buf();
         let files: Vec<PathBuf> = ["a", "b"]
             .iter()
@@ -1776,7 +1776,7 @@ mod tests {
                 let dir = base.join(dir);
                 std::fs::create_dir_all(&dir).unwrap();
                 // The same name in both, as search results often have.
-                let file = dir.join("arke-item.txt");
+                let file = dir.join("arkeo-item.txt");
                 std::fs::write(&file, "x").unwrap();
                 file
             })

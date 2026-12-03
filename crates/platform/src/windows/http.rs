@@ -6,7 +6,7 @@
 
 use std::io::Write;
 
-use arke_remote::http::{Session, Url, split_url};
+use arkeo_remote::http::{Session, Url, split_url};
 
 use crate::http::HttpError;
 
@@ -235,7 +235,7 @@ mod tests {
     fn a_missing_winhttp_is_an_error() {
         crate::windows::dll::assert_not_loaded(&["winhttp.dll"], "before the test");
         let _missing = crate::windows::dll::pretend_missing(&["winhttp.dll"]);
-        let error = super::get_text("Arke/test", "https://example.invalid/", &[]).unwrap_err();
+        let error = super::get_text("Arkeo/test", "https://example.invalid/", &[]).unwrap_err();
         assert!(matches!(error, super::HttpError::System(_)), "{error}");
         assert!(!error.to_string().is_empty());
         crate::windows::dll::assert_not_loaded(&["winhttp.dll"], "after the gated call");
@@ -258,14 +258,14 @@ mod tests {
 }
 
 /// Live GitHub request. Needs network, so ignored by default:
-/// `cargo test -p arke-app -- --ignored reaches_github`.
+/// `cargo test -p arkeo-app -- --ignored reaches_github`.
 #[cfg(test)]
 mod network_tests {
     #[test]
     #[ignore = "needs network"]
     fn reaches_github() {
         let text = super::get_text(
-            "Arke/test",
+            "Arkeo/test",
             "https://api.github.com/repos/rust-lang/rust/releases?per_page=2",
             &["Accept: application/vnd.github+json"],
         )

@@ -21,7 +21,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use arke_core::{Entry, Gen, SearchColumn};
+use arkeo_core::{Entry, Gen, SearchColumn};
 use gpui::{
     AnyElement, ClickEvent, Context, IntoElement, MouseButton, MouseDownEvent, Pixels,
     SharedString, Window, div, prelude::*, px, svg,
@@ -601,7 +601,7 @@ impl Explorer {
                         super::view::cells::size_text(entry, self.folder_size(&entry.name)).0;
                     text_w(&text, theme::fs_14())
                 }
-                Col::Type => text_w(&arke_core::format::type_label(entry), theme::fs_12()),
+                Col::Type => text_w(&arkeo_core::format::type_label(entry), theme::fs_12()),
                 Col::Extension => text_w(&shown_extension(entry), theme::fs_12()),
                 Col::Attributes => text_w(entry.attribute_letters(), theme::fs_12()),
                 Col::LinkTarget => match self.details.link_targets.targets.get(&entry.name) {
@@ -642,7 +642,7 @@ impl Explorer {
                     theme::fs_12(),
                 ),
                 Col::Size if !entry.is_dir_like() => {
-                    text_w(&arke_core::format::format_size(entry.size), theme::fs_14())
+                    text_w(&arkeo_core::format::format_size(entry.size), theme::fs_14())
                 }
                 _ => px(0.),
             });
@@ -680,7 +680,7 @@ impl Explorer {
                     date_cell(text, crate::prefs::width(col)).into_any_element()
                 }
                 Col::Size => size_cell(entry, self.folder_size(&entry.name)).into_any_element(),
-                Col::Type => text_cell(col, arke_core::format::type_label(entry)),
+                Col::Type => text_cell(col, arkeo_core::format::type_label(entry)),
                 Col::Extension => text_cell(col, shown_extension(entry)),
                 Col::Attributes => text_cell(col, entry.attribute_letters()),
                 Col::LinkTarget => self.link_target_cell(entry),

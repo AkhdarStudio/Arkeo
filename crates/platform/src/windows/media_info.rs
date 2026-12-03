@@ -2,13 +2,13 @@
 //! Details pane shows them: frame size, length and bitrate.
 //!
 //! The property system loads the property handler registered for the file type, which may be a
-//! third party's, and media parsers can hang or crash on a damaged file: Arke calls this only in
+//! third party's, and media parsers can hang or crash on a damaged file: Arkeo calls this only in
 //! its thumbnail host process (`thumb_host.rs`), like video thumbnails.
 
 use std::path::Path;
 
-use arke_core::media_info::MediaDetails;
-use arke_core::wide;
+use arkeo_core::media_info::MediaDetails;
+use arkeo_core::wide;
 use windows::Win32::Foundation::PROPERTYKEY;
 use windows::Win32::Storage::EnhancedStorage::{
     PKEY_Audio_EncodingBitrate, PKEY_Media_Duration, PKEY_Video_EncodingBitrate,

@@ -1,4 +1,4 @@
-//! The file operations the app runs: copies and moves Arke has settled, with its own fast paths
+//! The file operations the app runs: copies and moves Arkeo has settled, with its own fast paths
 //! for what they can take and the copy engine for the rest, recycling and permanent deletes,
 //! and operations run as administrator; and how their parts' results and undo steps merge.
 
@@ -37,7 +37,7 @@ pub fn perform_undoable(
 }
 
 /// Runs a file operation with progress reported to `progress` instead of Windows'
-/// progress window. A copy or move Arke hasn't settled goes under the items' own names, and one
+/// progress window. A copy or move Arkeo hasn't settled goes under the items' own names, and one
 /// whose name is taken is refused ([`SettledOp::unchecked`]); Windows shows no conflict dialog.
 pub fn perform_tracked(
     op: &FileOp,
@@ -47,7 +47,7 @@ pub fn perform_tracked(
     if matches!(op, FileOp::Copy { .. } | FileOp::Move { .. }) {
         return perform_settled(&SettledOp::unchecked(op.clone()), owner, progress);
     }
-    // Permanent deletes are done by Arke (no Windows error UI, links removed without touching
+    // Permanent deletes are done by Arkeo (no Windows error UI, links removed without touching
     // their targets; see windows/purge.rs). Nothing to undo.
     if let FileOp::Delete {
         paths,
@@ -58,7 +58,7 @@ pub fn perform_tracked(
     }
     // Fast Recycle Bin: what it can take goes there directly, the rest through
     // the engine below (windows/fast_recycle.rs). Items too big for their drive's bin stay where they
-    // are and are reported, so Arke asks about deleting them permanently instead of Windows.
+    // are and are reported, so Arkeo asks about deleting them permanently instead of Windows.
     let mut fast = Vec::new();
     let mut too_big = Vec::new();
     let rest;
@@ -126,8 +126,8 @@ pub fn perform_tracked(
     (with_too_big(result, too_big), with_fast(undo, fast))
 }
 
-/// Runs a copy or move whose name conflicts Arke has settled with the user ([`SettledOp`]), with
-/// Arke's progress: every item lands where it says, the engine asks nothing, and a target taken by
+/// Runs a copy or move whose name conflicts Arkeo has settled with the user ([`SettledOp`]), with
+/// Arkeo's progress: every item lands where it says, the engine asks nothing, and a target taken by
 /// anything the user didn't choose to replace is refused ([`guard`](super::guard)). Same-volume
 /// renames and fast copies take what they can of the items going under their own names, as before.
 /// A move removes the folders it emptied by moving their items one by one into folders of the same
@@ -151,7 +151,7 @@ pub fn perform_settled(
     }
 }
 
-/// What undoes an operation that Arke did in part itself (`fast`) and in part through the
+/// What undoes an operation that Arkeo did in part itself (`fast`) and in part through the
 /// engine. Nothing when the engine's part went unrecorded: an undo of only some of the items
 /// would look like it undid the whole operation.
 fn with_fast(engine: EngineUndo, fast: Vec<PutBack>) -> Option<Undo> {
@@ -187,7 +187,7 @@ fn goes_on(first: &Result<OpOutcome, PlatformError>) -> bool {
     )
 }
 
-/// Runs the items of a settled copy or move through the engine, with Arke's progress (and as
+/// Runs the items of a settled copy or move through the engine, with Arkeo's progress (and as
 /// administrator when `elevate`). The files to replace need the engine to write over them without
 /// asking (`FOF_NOCONFIRMATION`), everything else to get a new name rather than a question if its
 /// name is taken after all (see [`settled_flags`](super::engine::settled_flags)): when both kinds
@@ -229,12 +229,12 @@ fn engine_settled(
 /// may take.
 fn free_in(placed: &Placed, dest: &Path) -> bool {
     placed.landing == Landing::Free
-        && arke_core::path::key(&placed.folder) == arke_core::path::key(dest)
+        && arkeo_core::path::key(&placed.folder) == arkeo_core::path::key(dest)
 }
 
-/// A settled copy with fast copy on, or with items from WSL (windows/fast_copy.rs): Arke copies
+/// A settled copy with fast copy on, or with items from WSL (windows/fast_copy.rs): Arkeo copies
 /// what it can take of the items going under their own names into the destination, then the
-/// engine copies the rest, so whatever it renames sees Arke's copies. Failures and undo are
+/// engine copies the rest, so whatever it renames sees Arkeo's copies. Failures and undo are
 /// merged.
 fn copy_tracked(
     op: &SettledOp,
@@ -309,12 +309,12 @@ fn move_tracked(
         let rest: std::collections::HashSet<String> = renamed
             .rest
             .iter()
-            .map(|p| arke_core::path::key(p))
+            .map(|p| arkeo_core::path::key(p))
             .collect();
         left.extend(
             group
                 .into_iter()
-                .filter(|item| rest.contains(&arke_core::path::key(&item.source)))
+                .filter(|item| rest.contains(&arkeo_core::path::key(&item.source)))
                 .cloned(),
         );
     }
@@ -331,7 +331,7 @@ fn move_tracked(
 /// anything (an item skipped or refused) stays as it is: only an empty folder can be removed.
 fn remove_emptied(folders: &[PathBuf]) {
     for folder in folders {
-        if let Err(error) = std::fs::remove_dir(arke_core::path::verbatim(folder)) {
+        if let Err(error) = std::fs::remove_dir(arkeo_core::path::verbatim(folder)) {
             log::debug!("{} stays: {error}", folder.display());
         }
     }
@@ -344,7 +344,7 @@ fn with_too_big(
     result: Result<OpOutcome, PlatformError>,
     too_big: Vec<PathBuf>,
 ) -> Result<OpOutcome, PlatformError> {
-    use arke_core::failure::FailReason;
+    use arkeo_core::failure::FailReason;
     let big = too_big
         .into_iter()
         .map(|path| ItemFailure::new(path, FailReason::TooBigForBin, String::new()))
@@ -375,7 +375,7 @@ pub(super) fn with_failures(
 /// that permission (UAC) once, before anything runs, and the copy engine then runs in an elevated
 /// server (`engine::Elevated`); a "no" comes back as a cancel. The engine shows no window of its
 /// own (`FOF_NO_UI`): progress goes to `progress`, and setting `progress.cancel` stops it before
-/// the next item, as for any operation Arke tracks. Arke has settled every name conflict
+/// the next item, as for any operation Arkeo tracks. Arkeo has settled every name conflict
 /// ([`SettledOp`]); a name taken after that stops the operation instead of being replaced
 /// ([`guard`](super::guard)). Items too big for the Recycle Bin stay where they are and are
 /// reported, as in [`perform_tracked`]. Nothing is recorded to undo: putting the items back would
@@ -464,7 +464,7 @@ fn put_back(from: &Path, now: &Path) -> Option<PutBack> {
 mod tests {
     use super::*;
 
-    /// When the engine didn't take the progress sink, an operation it shared with Arke's own
+    /// When the engine didn't take the progress sink, an operation it shared with Arkeo's own
     /// fast path is not offered for undo, not even the fast part; recorded parts still merge.
     #[test]
     fn unrecorded_engine_part_makes_the_operation_not_undoable() {

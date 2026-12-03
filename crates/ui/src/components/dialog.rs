@@ -23,11 +23,11 @@ actions!(
 );
 
 /// The veil's key context: Tab and Shift+Tab stay in the dialog under it.
-const CONTEXT: &str = "ArkeDialog";
+const CONTEXT: &str = "ArkeoDialog";
 
 /// The key context of a dialog's button bar ([`super::DialogButtons`]); a row of other buttons in
 /// a dialog wears it too, so Enter presses the one with the keyboard there.
-pub const BUTTONS_CONTEXT: &str = "ArkeDialogButtons";
+pub const BUTTONS_CONTEXT: &str = "ArkeoDialogButtons";
 
 /// Tab and Shift+Tab inside a dialog: from control to control, round inside the dialog (#322).
 /// Enter on one of its buttons presses that button: the dialog's own Enter (its default button)

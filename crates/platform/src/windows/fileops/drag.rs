@@ -1,10 +1,10 @@
 //! Dragging files out to other programs: the data object, Windows' drag loop, and the drop
-//! source that hands the drag back to Arke when the cursor returns to its window.
+//! source that hands the drag back to Arkeo when the cursor returns to its window.
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use arke_core::wide;
+use arkeo_core::wide;
 use windows::Win32::Foundation::{HGLOBAL, HWND, POINT};
 use windows::Win32::System::Ole::CF_HDROP;
 use windows::core::PCWSTR;
@@ -61,7 +61,7 @@ pub fn drag_object_out(
     if let Some(image) = image {
         crate::windows::dragimage::attach(data, image);
     }
-    // Custom drop source: cancel when the cursor returns to the Arke window so Arke's
+    // Custom drop source: cancel when the cursor returns to the Arkeo window so Arkeo's
     // internal drag can take over.
     let home = drag_home();
     let source = drag_source::ReturnAware::new(home, after_lost_press);
@@ -81,7 +81,7 @@ pub fn drag_object_out(
     })
 }
 
-/// The Arke window the drag started in: the one holding the mouse since the press. A press on a
+/// The Arkeo window the drag started in: the one holding the mouse since the press. A press on a
 /// window behind another program doesn't activate it (like Explorer, so the window doesn't cover
 /// the drop target), so the active window can be none; it is the fallback.
 fn drag_home() -> HWND {
@@ -239,7 +239,7 @@ pub(super) fn common_parent(paths: &[PathBuf]) -> Option<&Path> {
 }
 
 /// Whether the top-level window under the cursor is another one than `home`: another program's
-/// window on top of Arke (a launcher toolbar, an always-on-top window), or outside Arke
+/// window on top of Arkeo (a launcher toolbar, an always-on-top window), or outside Arkeo
 /// altogether. Windows that ignore the mouse (the drag image) aren't counted.
 pub fn other_window_at_cursor(home: HWND) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -295,13 +295,13 @@ pub enum DragOutcome {
     Copied,
     /// The target moved them.
     Moved,
-    /// Dragged back onto the Arke window; the Windows drag was cancelled.
+    /// Dragged back onto the Arkeo window; the Windows drag was cancelled.
     Returned,
 }
 
 /// Drop source for dragging out. Behaves like the system default (Esc cancels, releasing
 /// the button drops, default cursors), but also cancels once the cursor is back inside the
-/// Arke client area so Arke's own drag takes over. Otherwise GPUI reports every drop as a
+/// Arkeo client area so Arkeo's own drag takes over. Otherwise GPUI reports every drop as a
 /// copy and drop targets don't highlight. `#[implement]` output trips two pedantic lints,
 /// allowed for this module.
 #[expect(
@@ -331,7 +331,7 @@ mod drag_source {
     pub(super) enum Answer {
         Drop,
         Cancel,
-        /// Back over Arke: cancel, and Arke's own drag goes on.
+        /// Back over Arkeo: cancel, and Arkeo's own drag goes on.
         Home,
         Go,
     }
@@ -360,7 +360,7 @@ mod drag_source {
         /// What to do with the button state Windows reports. Released: drop, unless the drag
         /// was handed over after a lost press and the button was never seen down in it (then
         /// it may have been released before the hand-over, and nothing was aimed: cancel).
-        /// Held over Arke: hand back to Arke's own drag, which a lost press has ended.
+        /// Held over Arkeo: hand back to Arkeo's own drag, which a lost press has ended.
         pub(super) fn answer(&self, button_down: bool, over_home: impl FnOnce() -> bool) -> Answer {
             if !button_down {
                 return if self.after_lost_press && !self.seen_down.get() {
@@ -377,7 +377,7 @@ mod drag_source {
             }
         }
 
-        /// Whether the cursor is inside the Arke client area, on Arke itself rather than on
+        /// Whether the cursor is inside the Arkeo client area, on Arkeo itself rather than on
         /// another program's window on top of it (#128).
         fn cursor_home(&self) -> bool {
             if self.home.is_invalid() || super::other_window_at_cursor(self.home) {
@@ -489,7 +489,7 @@ mod drag_tests {
     #[test]
     #[ignore = "starts cmd.exe through the shell; run by hand"]
     fn files_dropped_on_a_shortcut_reach_its_program() {
-        let tmp_dir = crate::windows::long_tempdir("arke-drop-");
+        let tmp_dir = crate::windows::long_tempdir("arkeo-drop-");
         let dir = tmp_dir.path().to_path_buf();
         let file = dir.join("dropped.txt");
         std::fs::write(&file, "x").unwrap();
@@ -528,7 +528,7 @@ mod drag_tests {
         let data = drag_data_object(std::slice::from_ref(&file)).unwrap();
         add_hdrop(&data, std::slice::from_ref(&file)).unwrap();
         drop_on(&shortcut, &data);
-        let got = wait("Arke's drag");
+        let got = wait("Arkeo's drag");
         assert!(got.contains("dropped.txt"), "{got:?}");
     }
 
@@ -557,7 +557,7 @@ mod drag_tests {
     /// could wait on the network) and keep the plain object.
     #[test]
     fn drags_of_local_files_carry_shell_ids() {
-        let tmp_dir = crate::windows::long_tempdir("arke-drag-");
+        let tmp_dir = crate::windows::long_tempdir("arkeo-drag-");
         let dir = tmp_dir.path().to_path_buf();
         let a = dir.join("a.txt");
         let b = dir.join("b 報告.txt");
@@ -688,7 +688,7 @@ mod drag_tests {
         String::from_utf16_lossy(&path[..end])
     }
 
-    /// Chat apps (WeChat) take files dragged from Explorer but not from Arke. Arke's drag of files
+    /// Chat apps (WeChat) take files dragged from Explorer but not from Arkeo. Arkeo's drag of files
     /// from one folder is now shaped like Explorer's: the same formats in the same order, the same
     /// bytes for the file list and the first file's name, and shell IDs given as the folder plus
     /// one-level items, the items byte for byte. Before, they were full IDs under the desktop, a
@@ -697,7 +697,7 @@ mod drag_tests {
     /// its length.
     #[test]
     fn drags_from_one_folder_match_explorers() {
-        let tmp_dir = crate::windows::long_tempdir("arke-drag-ex-");
+        let tmp_dir = crate::windows::long_tempdir("arkeo-drag-ex-");
         let dir = tmp_dir.path().to_path_buf();
         let a = dir.join("a.txt");
         let b = dir.join("b 報告.txt");
@@ -705,10 +705,10 @@ mod drag_tests {
         std::fs::write(&b, "b").unwrap();
         let paths = [a, b];
         let _com = Com::init().unwrap();
-        let arke = drag_data_object(&paths).unwrap();
-        add_hdrop(&arke, &paths).unwrap();
+        let arkeo = drag_data_object(&paths).unwrap();
+        add_hdrop(&arkeo, &paths).unwrap();
         let explorer = explorer_object(&paths);
-        assert_eq!(formats(&arke), formats(&explorer));
+        assert_eq!(formats(&arkeo), formats(&explorer));
         // SAFETY: registers (or looks up) a format name.
         let ids = unsafe { RegisterClipboardFormatW(w!("Shell IDList Array")) } as u16;
         // SAFETY: registers (or looks up) a format name.
@@ -716,9 +716,9 @@ mod drag_tests {
         for (cf, what) in [(CF_HDROP.0, "CF_HDROP"), (name, "FileNameW")] {
             let theirs = bytes(&explorer, cf);
             assert!(theirs.is_some(), "Explorer offers {what}");
-            assert_eq!(bytes(&arke, cf), theirs, "{what}");
+            assert_eq!(bytes(&arkeo, cf), theirs, "{what}");
         }
-        let (our_folder, our_items) = cida(&bytes(&arke, ids).unwrap());
+        let (our_folder, our_items) = cida(&bytes(&arkeo, ids).unwrap());
         let (their_folder, their_items) = cida(&bytes(&explorer, ids).unwrap());
         assert_eq!(our_items, their_items, "items");
         assert_eq!(path_of(&our_folder), dir.to_string_lossy());
@@ -729,7 +729,7 @@ mod drag_tests {
     /// Items from different folders (search results) still go in one object, all of them.
     #[test]
     fn drags_from_several_folders_carry_every_id() {
-        let tmp_dir = crate::windows::long_tempdir("arke-drag-mix-");
+        let tmp_dir = crate::windows::long_tempdir("arkeo-drag-mix-");
         let dir = tmp_dir.path().to_path_buf();
         let sub = dir.join("sub");
         std::fs::create_dir_all(&sub).unwrap();
@@ -767,8 +767,8 @@ mod drag_tests {
     }
 
     /// #326: a drag handed to Windows after Alt+Tab took the mouse drops only once Windows has
-    /// seen the button down in it (Arke, in the background, can't read the button), and passing
-    /// over Arke doesn't hand it back. An ordinary drag out drops on release and returns home.
+    /// seen the button down in it (Arkeo, in the background, can't read the button), and passing
+    /// over Arkeo doesn't hand it back. An ordinary drag out drops on release and returns home.
     #[test]
     fn a_drag_after_a_lost_press_drops_only_once_the_button_was_seen() {
         use super::drag_source::{Answer, ReturnAware};
@@ -779,7 +779,11 @@ mod drag_tests {
             Answer::Cancel,
             "never seen down"
         );
-        assert_eq!(lost.answer(true, || true), Answer::Go, "over Arke: goes on");
+        assert_eq!(
+            lost.answer(true, || true),
+            Answer::Go,
+            "over Arkeo: goes on"
+        );
         assert_eq!(lost.answer(false, || false), Answer::Drop);
 
         let ordinary = ReturnAware::new(HWND::default(), false);

@@ -1,6 +1,6 @@
 //! Frame timing log, for checking that transitions stay smooth in release builds.
 //!
-//! `ARKE_FRAME_LOG=<file>` writes one line per drawn frame: milliseconds since startup, the
+//! `ARKEO_FRAME_LOG=<file>` writes one line per drawn frame: milliseconds since startup, the
 //! interval since the previous frame, and the CPU time from the start of the window's render to
 //! the end of its paint. Animations draw back-to-back frames, so a transition shows up as a burst
 //! of lines; a smooth one keeps the interval at the display's refresh period and the CPU time well
@@ -28,9 +28,9 @@ thread_local! {
     static PROBE: RefCell<Option<Probe>> = const { RefCell::new(None) };
 }
 
-/// Start logging if `ARKE_FRAME_LOG` names a file. Call on the UI thread.
+/// Start logging if `ARKEO_FRAME_LOG` names a file. Call on the UI thread.
 pub(crate) fn init() {
-    let Some(path) = std::env::var_os("ARKE_FRAME_LOG") else {
+    let Some(path) = std::env::var_os("ARKEO_FRAME_LOG") else {
         return;
     };
     let (tx, rx) = std::sync::mpsc::channel::<String>();

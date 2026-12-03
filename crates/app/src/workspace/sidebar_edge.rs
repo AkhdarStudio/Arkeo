@@ -12,11 +12,11 @@ impl Workspace {
     /// Saves the sidebar width the drag ended on (if one was under way).
     pub(crate) fn finish_sidebar_drag(&mut self, cx: &mut Context<Self>) {
         if !std::mem::take(&mut self.dividers.sidebar) {
-            log::debug!(target: "arke::splitter", "sidebar-edge: no drag under way");
+            log::debug!(target: "arkeo::splitter", "sidebar-edge: no drag under way");
             return;
         }
         let width = theme::sidebar_base();
-        log::debug!(target: "arke::splitter", "sidebar-edge: drag ended, width {width} saved");
+        log::debug!(target: "arkeo::splitter", "sidebar-edge: drag ended, width {width} saved");
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.sidebar_width = width, cx));
         cx.notify();
     }
@@ -63,7 +63,7 @@ impl Workspace {
                 .dragging(self.dividers.sidebar)
                 .on_start(cx.listener(|this, _: &MouseDownEvent, _, cx| {
                     this.dividers.sidebar = true;
-                    log::debug!(target: "arke::splitter", "sidebar-edge: dragging");
+                    log::debug!(target: "arkeo::splitter", "sidebar-edge: dragging");
                     cx.notify();
                 }))
                 .on_double_click(cx.listener(|_, _: &MouseDownEvent, _, cx| {

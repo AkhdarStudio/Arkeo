@@ -170,7 +170,7 @@ pub(crate) fn list_bin(dir: &Path, found: &mut dyn FnMut(Vec<RecycledItem>) -> b
             continue;
         };
         // `\\?\`, so a name with a trailing period or space is found too.
-        let read = std::fs::read(arke_core::path::verbatim(&dir.join(record)));
+        let read = std::fs::read(arkeo_core::path::verbatim(&dir.join(record)));
         let now = dir.join(format!("$R{tag}")).to_string_lossy().into_owned();
         let Some(item) = read
             .ok()
@@ -307,7 +307,7 @@ unsafe fn describe(item: &IShellItem) -> Option<RecycledItem> {
     let size = unsafe { details.GetUInt64(&SIZE) }.unwrap_or(0);
     // Stat only the item itself, never walk into it. `\\?\`, so a name with a trailing
     // period or space is found too.
-    let is_dir = std::fs::symlink_metadata(arke_core::path::verbatim(Path::new(&now)))
+    let is_dir = std::fs::symlink_metadata(arkeo_core::path::verbatim(Path::new(&now)))
         .is_ok_and(|m| m.is_dir());
     // In the bin the display name is the full original path; keep the last component.
     let display = Path::new(&display)
@@ -361,7 +361,7 @@ fn system_time(ft: FILETIME) -> Option<SystemTime> {
 
 /// 100 ns ticks since 1601 (UTC) to `SystemTime`; before 1970 counts as unknown.
 fn time_from_ticks(ticks: u64) -> Option<SystemTime> {
-    arke_core::time::system_time_from_filetime(ticks).filter(|t| *t >= UNIX_EPOCH)
+    arkeo_core::time::system_time_from_filetime(ticks).filter(|t| *t >= UNIX_EPOCH)
 }
 
 #[cfg(test)]
@@ -386,7 +386,7 @@ mod tests {
         // The system drive is a fixed disk.
         let temp = crate::windows::long_temp_dir();
         assert!(has_recycle_bin(&temp), "{}", temp.display());
-        assert!(has_recycle_bin(&arke_core::path::verbatim(&temp)));
+        assert!(has_recycle_bin(&arkeo_core::path::verbatim(&temp)));
         // Relative paths: the copy engine decides.
         assert!(has_recycle_bin(Path::new("relative.txt")));
     }
@@ -463,7 +463,7 @@ mod tests {
     #[test]
     fn a_bin_folder_is_listed_from_its_records_in_batches() {
         use crate::windows::fast_recycle::encode;
-        let temp = crate::windows::long_tempdir("arke-test-binlist-");
+        let temp = crate::windows::long_tempdir("arkeo-test-binlist-");
         let dir = temp.path();
         let total = CHUNK * 2 + 5;
         for ix in 0..total {

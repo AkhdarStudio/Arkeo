@@ -54,7 +54,7 @@ impl Shared {
     /// Whether the index is known to hold what's on disk now: every journaled root is caught
     /// up, and the others were walked in this run while the folder watcher was working, which
     /// it still is. Not so for a saved index of a share loaded at startup (changes made while
-    /// Arke was closed aren't in it), or once the watcher failed or lost events (until a walk
+    /// Arkeo was closed aren't in it), or once the watcher failed or lost events (until a walk
     /// after watching again).
     pub(super) fn is_current(&self) -> bool {
         let journaled = self.journaled.lock().clone();

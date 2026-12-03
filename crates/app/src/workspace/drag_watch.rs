@@ -9,7 +9,7 @@ use super::{Workspace, menuprefs, pindrop};
 use crate::explorer::Explorer;
 
 impl Workspace {
-    /// When dragged files leave the window, hand off from Arke's drag to Windows drag and drop so they can
+    /// When dragged files leave the window, hand off from Arkeo's drag to Windows drag and drop so they can
     /// land in browsers, mail, the desktop and so on. Mouse moves are only tracked while a drag is active.
     pub(super) fn render_drag_out_watch(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         use crate::explorer::PendingDragOut;
@@ -30,7 +30,7 @@ impl Workspace {
                     let shell = Arc::clone(&shell);
                     let moved = Arc::clone(&shell);
                     window.on_mouse_event(move |e: &gpui::MouseMoveEvent, phase, window, cx| {
-                        // A finger's drag stays in Arke: Windows' drag loop reads the mouse
+                        // A finger's drag stays in Arkeo: Windows' drag loop reads the mouse
                         // button, which a finger doesn't hold, and would drop at once (#378).
                         if phase != gpui::DispatchPhase::Bubble
                             || e.pressed_button != Some(MouseButton::Left)
@@ -39,7 +39,7 @@ impl Workspace {
                             return;
                         }
                         let size = window.viewport_size();
-                        // Over another program's window on top of Arke (a launcher toolbar, an
+                        // Over another program's window on top of Arkeo (a launcher toolbar, an
                         // always-on-top window) counts as outside: the drop is for it (#128).
                         let inside = e.position.x >= px(0.)
                             && e.position.y >= px(0.)
@@ -53,8 +53,8 @@ impl Workspace {
                     // Another program took the mouse in the middle of the drag (Alt+Tab, #326):
                     // the window is told the press is over (`handle_capture_changed_msg` in our
                     // GPUI patch), though the button may still be down. Windows' drag goes on
-                    // across the switch, as File Explorer's does; Arke's own can't (GPUI ends it
-                    // on this release), so there is nothing to come back to. Arke, now in the
+                    // across the switch, as File Explorer's does; Arkeo's own can't (GPUI ends it
+                    // on this release), so there is nothing to come back to. Arkeo, now in the
                     // background, can't read the button (`GetAsyncKeyState` says up), so Windows'
                     // drag drops only once it has seen the button down itself.
                     window.on_mouse_event(move |e: &gpui::MouseUpEvent, phase, window, cx| {
@@ -171,7 +171,7 @@ fn hand_drag_to_windows(
                 links: a.links,
             }
         });
-    // Keep Arke's drag alive (just hidden) so it can resume if the cursor comes back.
+    // Keep Arkeo's drag alive (just hidden) so it can resume if the cursor comes back.
     cx.set_global(crate::explorer::DraggingOutside);
     window.refresh();
     let shell = Arc::clone(shell);
@@ -196,7 +196,7 @@ fn hand_drag_to_windows(
                 cx.remove_global::<crate::explorer::DraggingOutside>();
             }
             if matches!(end, Ok(crate::shell::DragOutEnd::Returned)) && cx.has_active_drag() {
-                // Dragged back in: Arke's drag continues, and leaving again hands off to Windows
+                // Dragged back in: Arkeo's drag continues, and leaving again hands off to Windows
                 // again.
                 cx.set_global(pending);
             } else {

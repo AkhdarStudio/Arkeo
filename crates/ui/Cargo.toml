@@ -1,6 +1,6 @@
 [package]
-name = "arke-ui"
-description = "Arke's design system and GPUI widgets: theme, icons, motion, text input, popups"
+name = "arkeo-ui"
+description = "Arkeo's design system and GPUI widgets: theme, icons, motion, text input, popups"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-arke-core.workspace = true
+arkeo-core.workspace = true
 gpui.workspace = true
 log.workspace = true
 parking_lot.workspace = true
@@ -17,7 +17,7 @@ serde.workspace = true
 unicode-segmentation.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-# Lets the mouse through a popup that is fading out (Arke's patch, see third_party/README.md)
+# Lets the mouse through a popup that is fading out (Arkeo's patch, see third_party/README.md)
 gpui_windows.workspace = true
 
 # Popups find the monitors and their work areas themselves (win_popup.rs)

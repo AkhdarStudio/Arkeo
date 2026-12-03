@@ -1,6 +1,6 @@
 //! How pinned Windows commands last looked: their icon, and whether the row is a whole submenu.
 //! A row drawn before its source answers (`explorer_menu::coming_row`) shows it already. Kept on
-//! disk too, so the first menu after Arke starts has the icons as well (#278).
+//! disk too, so the first menu after Arkeo starts has the icons as well (#278).
 //!
 //! Only a change is written, a moment later, on a thread of its own.
 
@@ -119,7 +119,7 @@ fn save_soon() {
             }
             // Written whole, then put in place: a crash midway leaves the old file.
             let tmp = path.with_extension("tmp");
-            if let Err(e) = arke_core::fs::replace_file(&path, &tmp, bytes) {
+            if let Err(e) = arkeo_core::fs::replace_file(&path, &tmp, bytes) {
                 log::warn!("menu icons not saved: {e}");
             }
         });

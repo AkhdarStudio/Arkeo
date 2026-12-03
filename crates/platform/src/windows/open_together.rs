@@ -28,7 +28,7 @@ use crate::error::PlatformError;
 
 /// Not exported by the `windows` crate (see `menu.rs`).
 const CMIC_MASK_UNICODE: u32 = 0x0000_4000;
-use arke_core::wide;
+use arkeo_core::wide;
 
 /// Absolute PIDLs, freed on drop.
 struct Pidls(Vec<*mut ITEMIDLIST>);
@@ -47,7 +47,7 @@ impl Drop for Pidls {
 /// them one by one then. Returns once the verb has been handed to its program. Background
 /// thread: it runs the file types' own Shell code.
 pub fn open_together(files: &[PathBuf]) -> Result<(), PlatformError> {
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!arkeo_core::fs::is_ui_thread());
     let Some(folder) = files.first().and_then(|f| f.parent()) else {
         return Err(PlatformError::Unsupported);
     };

@@ -5,8 +5,8 @@
 //! any drop. Bandizip's "fast drag and drop" is one: its data object names no files, and its handler
 //! learns the folder dropped on and extracts straight into it.
 //!
-//! Those handlers are third-party shell extensions, which stay out of Arke's process: the data
-//! object is marshaled in Arke ([`marshal`]) and dropped on the folder in the menu host
+//! Those handlers are third-party shell extensions, which stay out of Arkeo's process: the data
+//! object is marshaled in Arkeo ([`marshal`]) and dropped on the folder in the menu host
 //! ([`drop_on_folder`], `shell_host.rs`). The source is still inside its drag while this runs, so it
 //! answers the host's calls on the data object itself.
 
@@ -35,7 +35,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{Interface, PCWSTR};
 
 use crate::error::PlatformError;
-use arke_core::wide;
+use arkeo_core::wide;
 
 /// `data` marshaled for one use in another process on this machine (the menu host). Call on the
 /// thread the drop came in on, while it is handled.

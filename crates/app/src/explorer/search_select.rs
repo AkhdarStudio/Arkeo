@@ -14,7 +14,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use arke_core::{Entry, NavKind, SearchHit, SearchResults, Selection};
+use arkeo_core::{Entry, NavKind, SearchHit, SearchResults, Selection};
 use gpui::{Bounds, Context, Modifiers, Pixels, ScrollStrategy};
 
 use super::Explorer;

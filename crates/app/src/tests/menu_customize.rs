@@ -196,7 +196,7 @@ fn menu_entries_reorder_by_drag_in_settings(cx: &mut TestAppContext) {
     assert!(above(cx, "menu-preview", "open", "more_options"));
 }
 
-/// Settings › Context menu drags with the favorites' reorder (`arke_ui::reorder`): the order
+/// Settings › Context menu drags with the favorites' reorder (`arkeo_ui::reorder`): the order
 /// changes and is saved while the row is still held, the row's own place stays empty meanwhile,
 /// and once let go it is drawn in its new place.
 #[gpui::test]

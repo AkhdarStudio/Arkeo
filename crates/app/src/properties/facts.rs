@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
-use arke_core::dirsize::{Category, Usage};
-use arke_core::format::{format_count, format_size, type_label};
+use arkeo_core::dirsize::{Category, Usage};
+use arkeo_core::format::{format_count, format_size, type_label};
 use rust_i18n::t;
 
 use super::{Counting, InfoRow, Properties, Row, SpaceView, count_usize, leaf, on_disk_of};

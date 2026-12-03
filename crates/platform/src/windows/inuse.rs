@@ -50,7 +50,7 @@ impl Session {
         files: &[PathBuf],
         processes: &[RM_UNIQUE_PROCESS],
     ) -> Result<(), windows::core::Error> {
-        let wide: Vec<Vec<u16>> = files.iter().map(arke_core::wide).collect();
+        let wide: Vec<Vec<u16>> = files.iter().map(arkeo_core::wide).collect();
         let names: Vec<PCWSTR> = wide.iter().map(|w| PCWSTR(w.as_ptr())).collect();
         // SAFETY: names point into `wide`, which outlives the call; slices carry their lengths.
         unsafe {
@@ -195,7 +195,7 @@ fn pids_using(path: &Path) -> Vec<u32> {
     use windows::Win32::System::IO::IO_STATUS_BLOCK;
     const STATUS_INFO_LENGTH_MISMATCH: i32 = 0xC000_0004_u32.cast_signed();
 
-    let wide = arke_core::wide(path);
+    let wide = arkeo_core::wide(path);
     // SAFETY: wide is NUL-terminated; attributes-only access with full sharing disturbs no one.
     let Ok(handle) = (unsafe {
         CreateFileW(
@@ -249,7 +249,7 @@ fn pids_using(path: &Path) -> Vec<u32> {
             .skip(offset)
             .take(count)
             .filter_map(|&id| u32::try_from(id).ok())
-            // This lookup's handle, and Arke's own folder watchers (they allow deleting).
+            // This lookup's handle, and Arkeo's own folder watchers (they allow deleting).
             .filter(|&id| id != own)
             .collect();
     }
@@ -335,9 +335,9 @@ pub(crate) mod test_support {
     use std::process::{Child, Command, Stdio};
 
     /// What [`hold_open`] holds: a file's path, or nothing (it only waits).
-    const HOLD: &str = "ARKE_TEST_HOLD";
+    const HOLD: &str = "ARKEO_TEST_HOLD";
     /// The line [`hold_open`] prints once it holds the file.
-    const READY: &str = "arke-test-hold: ready";
+    const READY: &str = "arkeo-test-hold: ready";
 
     /// A child process, killed on drop (only ever the one this test started).
     pub(crate) struct Helper(pub(crate) Child);
@@ -394,7 +394,7 @@ pub(crate) mod test_support {
     }
 
     /// The other process of [`lock_in_other_process`] and [`wait_in`], not a test of its own:
-    /// opens the file `ARKE_TEST_HOLD` names (if any) with no sharing, retrying for up to five
+    /// opens the file `ARKEO_TEST_HOLD` names (if any) with no sharing, retrying for up to five
     /// seconds, says so, and waits to be killed. Run without the variable, it does nothing.
     #[test]
     #[ignore = "started by lock_in_other_process and wait_in, in a process of its own"]
@@ -455,7 +455,7 @@ mod tests {
 
     impl Sandbox {
         fn new(tag: &str) -> Self {
-            let guard = crate::windows::long_tempdir(&format!("arke-inuse-{tag}-"));
+            let guard = crate::windows::long_tempdir(&format!("arkeo-inuse-{tag}-"));
             Self(guard.path().to_path_buf(), guard)
         }
     }

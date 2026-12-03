@@ -408,7 +408,7 @@ impl crate::watches::Armed for crate::winfs::DirWatcher {
     }
 }
 
-/// Single folders use Arke's own watcher ([`crate::winfs::DirWatcher`]: no polling, one thread
+/// Single folders use Arkeo's own watcher ([`crate::winfs::DirWatcher`]: no polling, one thread
 /// for all of them, and a full change buffer asks for a relist). Whole trees for the search index
 /// stay on notify.
 #[cfg(windows)]

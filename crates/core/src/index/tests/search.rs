@@ -248,7 +248,7 @@ fn queries_find_the_same_on_a_generated_index() {
     let pool: usize = distinct.iter().map(|n| entry_bytes(n)).sum();
     assert_eq!(built.name_bytes(), pool);
 
-    let dir = std::env::temp_dir().join(format!("arke-index-generated-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-generated-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("index.bin");
     let mut bytes = Vec::new();
@@ -362,7 +362,7 @@ fn the_first_pass_over_names_finds_the_same() {
     assert!(!found(&merged, "report-4-7").contains(&r"C:\proj4\report-4-7.txt".to_owned()));
 
     // Saved, then read back and mapped.
-    let dir = std::env::temp_dir().join(format!("arke-index-passes-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("arkeo-index-passes-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("index.bin");
     let mut bytes = Vec::new();

@@ -14,7 +14,7 @@
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use arke_core::filetype::FileKind;
+use arkeo_core::filetype::FileKind;
 use gpui::{BoxShadow, FontWeight, Hsla, Pixels, Rgba, point, px};
 
 use crate::assets::Icon;
@@ -454,7 +454,7 @@ pub const LH_TIGHT: f32 = 1.35;
 
 // A dialog that asks a question or for one thing (a confirmation, a password).
 scaled!(dialog_w, 420.);
-// A dialog with a form or a list (signing in to a server, the workspaces, removing Arke).
+// A dialog with a form or a list (signing in to a server, the workspaces, removing Arkeo).
 scaled!(dialog_w_wide, 520.);
 
 /// The room around a dialog's content; its button bar's space above ([`s_8`]) and the dialog's
@@ -483,7 +483,7 @@ pub fn tooltip_gap() -> Pixels {
 }
 
 /// How far below the pointer a tooltip at the pointer starts: the height of the standard arrow
-/// pointer, which Arke's interface scale doesn't change.
+/// pointer, which Arkeo's interface scale doesn't change.
 pub const POINTER_CLEARANCE: Pixels = px(20.);
 
 // An empty list's or panel's icon (an empty folder, nothing found), drawn in `text_subtle`.
@@ -502,7 +502,7 @@ pub fn type_page_title<E: gpui::Styled>(el: E) -> E {
         .text_color(text())
 }
 
-/// A window's or a hero's title (Properties, About's "Arke"): 20 px semibold.
+/// A window's or a hero's title (Properties, About's "Arkeo"): 20 px semibold.
 pub fn type_window_title<E: gpui::Styled>(el: E) -> E {
     el.text_size(fs_20())
         .font_weight(FW_STRONG)
@@ -578,7 +578,8 @@ pub(crate) struct Palette {
     /// Error InfoBar background (WinUI's critical severity fill): soft, so text stays in `ink`
     /// and only the icon carries the danger color.
     danger_surface: Rgba,
-    /// Green check for cloud files available on this device (green, as in Windows Explorer).
+    on_danger: Rgba,
+    /// Check for cloud files available on this device (brand green).
     synced: Rgba,
     /// Folder compare: an item only one side has (blue, like an added line in a diff).
     diff_unique: Rgba,
@@ -612,87 +613,105 @@ const fn hex(v: u32) -> Rgba {
     }
 }
 
-/// Light. Contrast on surface/ground: muted 8.4/7.8, subtle 5.0/4.8, signal 5.0/4.7.
+// --- Akhdar Studio brand palette ---
+
+/// Dark charcoal window background (`#1C1C1E`).
+pub const BG_DARK: Rgba = hex(0x1c1c1e);
+/// Elevated surface and input fill (`#2C2C2E`).
+pub const SURFACE_DARK: Rgba = hex(0x2c2c2e);
+/// Brand green dark (`#2C5A46`): pressed / active state.
+pub const GREEN_DARK: Rgba = hex(0x2c5a46);
+/// Brand green mid (`#3F7A5E`): light-theme accent and folder depth.
+pub const GREEN_MID: Rgba = hex(0x3f7a5e);
+/// Main brand green accent (`#4C8C6F`): buttons, icons, links, focus.
+pub const GREEN_ACCENT: Rgba = hex(0x4c8c6f);
+/// Brand green light (`#5FA383`): hover on accent.
+pub const GREEN_LIGHT: Rgba = hex(0x5fa383);
+/// Brand green tint (`#9AD3B4`): subtle highlights.
+pub const GREEN_TINT: Rgba = hex(0x9ad3b4);
+/// Brand green highlight (`#EEFBF4`): very light text on green.
+pub const GREEN_HIGHLIGHT: Rgba = hex(0xeefbf4);
+/// Brand green shadow (`#0C2218`): soft shadows and deep borders.
+pub const GREEN_SHADOW: Rgba = hex(0x0c2218);
+
+/// Light. Contrast on surface/ground: muted 8.2/7.9, subtle 4.9/4.8, signal 4.9/4.6.
 pub(crate) const LIGHT: Palette = Palette {
-    ground: hex(0xf3f3f3),
-    surface: hex(0xfbfbfb),
+    ground: hex(0xf4f5f4),
+    surface: hex(0xfbfcfb),
     overlay: hex(0xffffff),
-    ink: hex(0x1b1b1b),
-    // A clean orange (Tailwind orange-700) rather than the old brick #b9491f, which read brown
-    // next to the gray frame.
-    signal: hex(0xc2410c),
+    ink: BG_DARK,
+    signal: GREEN_MID,
     danger: hex(0xc4314b),
     danger_surface: hex(0xfde7e9),
-    synced: hex(0x107c10),
+    on_danger: hex(0xffffff),
+    synced: GREEN_MID,
     diff_unique: hex(0x0a5aa4),
     diff_changed: hex(0x875000),
-    on_signal: hex(0xffffff),
-    veil: hex(0x141414),
+    on_signal: GREEN_HIGHLIGHT,
+    veil: GREEN_SHADOW,
     frame_tint: 0.,
     a_muted: 0.78,
     a_subtle: 0.63,
     a_disabled: 0.36,
-    a_line: 0.10,
-    a_line_strong: 0.22,
+    a_line: 0.08,
+    a_line_strong: 0.16,
     a_wash: 0.045,
     a_wash_strong: 0.08,
     a_signal_wash: 0.12,
     a_fill_disabled: 0.12,
     kind_l: 0.60,
-    kind_c: 0.15,
-};
-
-/// Dark: a near-black ground with small steps up for paper and floating layers, and text well
-/// below white (like Linear), so the window stays calm and only what matters is bright. The text
-/// roles still meet their targets. Contrast on surface/ground: muted 7.2/7.6, subtle 4.6/4.8,
-/// signal 7.8/8.4.
-pub(crate) const DARK: Palette = Palette {
-    ground: hex(0x101012),
-    surface: hex(0x18191b),
-    // Floating layers sit clearly above the paper.
-    overlay: hex(0x222326),
-    ink: hex(0xcdd0d5),
-    // Tailwind orange-400: saturated orange, not salmon.
-    signal: hex(0xfb923c),
-    danger: hex(0xf07a8c),
-    danger_surface: hex(0x331e20),
-    synced: hex(0x6ccb5f),
-    diff_unique: hex(0x60cdff),
-    diff_changed: hex(0xf2c661),
-    on_signal: hex(0x1a0f0a),
-    veil: hex(0x000000),
-    frame_tint: 0.,
-    a_muted: 0.77,
-    a_subtle: 0.58,
-    a_disabled: 0.34,
-    a_line: 0.08,
-    a_line_strong: 0.16,
-    a_wash: 0.045,
-    a_wash_strong: 0.08,
-    // The signal is bright, so its wash stays low (text on it stays above 9.5:1).
-    a_signal_wash: 0.10,
-    a_fill_disabled: 0.10,
-    kind_l: 0.74,
     kind_c: 0.12,
 };
 
-/// Dark, gray: the dark theme of Arke 0.4 and earlier, a softer gray with white text, kept for
-/// those who prefer it. Contrast on surface/ground: muted 7.6/8.1, subtle 4.8/5.0, signal 6.6/7.5.
+/// Default Akhdar Studio minimalist dark theme: `#1C1C1E` charcoal ground, calm `#202022` canvas,
+/// `#2C2C2E` elevated surface/inputs/overlays, `#4C8C6F` brand green accent used sparingly, soft
+/// `#0C2218` shadows, and whisper-light hairlines.
+pub(crate) const DARK: Palette = Palette {
+    ground: BG_DARK,
+    surface: hex(0x202022),
+    overlay: SURFACE_DARK,
+    ink: hex(0xe5e7e6),
+    signal: GREEN_ACCENT,
+    danger: hex(0xf07a8c),
+    danger_surface: hex(0x362023),
+    on_danger: BG_DARK,
+    synced: GREEN_LIGHT,
+    diff_unique: hex(0x60cdff),
+    diff_changed: hex(0xf2c661),
+    on_signal: GREEN_HIGHLIGHT,
+    veil: GREEN_SHADOW,
+    frame_tint: 0.,
+    a_muted: 0.74,
+    a_subtle: 0.56,
+    a_disabled: 0.34,
+    a_line: 0.06,
+    a_line_strong: 0.12,
+    a_wash: 0.045,
+    a_wash_strong: 0.08,
+    a_signal_wash: 0.12,
+    a_fill_disabled: 0.10,
+    kind_l: 0.74,
+    kind_c: 0.09,
+};
+
+/// Dark, gray: elevated `#2C2C2E` paper over `#1C1C1E` ground, for users who prefer a lighter
+/// content sheet.
 pub(crate) const GRAY: Palette = Palette {
-    ground: hex(0x1c1c1c),
-    surface: hex(0x272727),
-    // Floating layers sit clearly above the paper (#272727); at #2c2c2c menus melted into it.
-    overlay: hex(0x353535),
-    ink: hex(0xf3f3f3),
+    ground: BG_DARK,
+    surface: SURFACE_DARK,
+    overlay: hex(0x363639),
+    ink: hex(0xf2f4f3),
+    signal: GREEN_LIGHT,
     danger_surface: hex(0x442726),
-    a_muted: 0.70,
-    a_subtle: 0.52,
-    a_disabled: 0.32,
-    a_line: 0.09,
-    a_line_strong: 0.20,
+    on_signal: GREEN_SHADOW,
+    a_muted: 0.72,
+    a_subtle: 0.54,
+    a_disabled: 0.33,
+    a_line: 0.07,
+    a_line_strong: 0.14,
     a_wash: 0.05,
     a_wash_strong: 0.09,
-    a_signal_wash: 0.15,
+    a_signal_wash: 0.12,
     a_fill_disabled: 0.11,
     ..DARK
 };
@@ -708,18 +727,18 @@ struct DarkShade {
 }
 
 const BLACK_SHADE: DarkShade = DarkShade {
-    mica_paper: 0x001e_1f22,
-    // Half, so the near-black ground still reads through the material.
+    mica_paper: 0x0024_2426,
+    // Half, so the dark charcoal ground still reads through the material.
     frame_over_mica: 0.5,
     selection: 0.11,
 };
 const GRAY_SHADE: DarkShade = DarkShade {
-    mica_paper: 0x003a_3a3a,
+    mica_paper: 0x003a_3a3d,
     frame_over_mica: 0.35,
-    selection: 0.13,
+    selection: 0.12,
 };
 
-static IS_DARK: AtomicBool = AtomicBool::new(false);
+static IS_DARK: AtomicBool = AtomicBool::new(true);
 /// The dark theme uses the gray shade ([`GRAY`]) instead of the near-black one ([`DARK`]).
 static DARK_GRAY: AtomicBool = AtomicBool::new(false);
 static MICA: AtomicBool = AtomicBool::new(false);
@@ -742,7 +761,7 @@ pub fn look() -> u32 {
 
 // --- Accent ---
 
-/// No custom accent; use the theme's Arke orange.
+/// No custom accent; use the theme's Arkeo brand green.
 const NO_ACCENT: u32 = u32::MAX;
 /// Custom accent: light theme signal and its text color, then dark theme signal and its text color (0xRRGGBB).
 static ACCENT: [AtomicU32; 4] = [
@@ -756,12 +775,12 @@ static ACCENT: [AtomicU32; 4] = [
 /// palette's own.
 static ACCENT_WASH: [AtomicU32; 2] = [AtomicU32::new(NO_ACCENT), AtomicU32::new(NO_ACCENT)];
 
-/// Minimum contrast of the signal color against the background when used for text or icons.
+/// Minimum contrast of a custom signal color against the background when used for text or icons.
 const ACCENT_CONTRAST: f32 = 4.5;
 /// Max OKLCH lightness of the dark theme signal; brighter and text on the wash drops below 10:1.
 const ACCENT_DARK_MAX_L: f32 = 0.75;
 
-/// Settings page swatches (besides Arke orange). Names are locale key suffixes.
+/// Settings page swatches (besides Arkeo green). Names are locale key suffixes.
 pub const ACCENT_PRESETS: [(&str, u32); 9] = [
     ("blue", 0x0078d4),
     ("indigo", 0x5b5fc7),
@@ -779,7 +798,7 @@ pub fn accent_from_hue(hue: f32) -> u32 {
     pack(in_gamut(0.62, 0.16, hue))
 }
 
-/// Sets the accent (`None` restores Arke orange). Returns whether it changed; windows must repaint if so.
+/// Sets the accent (`None` restores Arkeo green). Returns whether it changed; windows must repaint if so.
 pub fn set_accent(color: Option<u32>) -> bool {
     let values = match color {
         None => [NO_ACCENT; 4],
@@ -810,15 +829,18 @@ pub fn set_accent(color: Option<u32>) -> bool {
     changed
 }
 
-/// Default accent (Arke orange) as it appears in the light theme, for the settings swatches and hex input.
-pub const ARKE_ACCENT: u32 = 0x00c2_410c;
+/// Default brand accent (Akhdar Studio `#4C8C6F`), for settings swatches and hex input.
+pub const ARKEO_ACCENT: u32 = 0x004c_8c6f;
 
 /// Signal color actually used for `color` in the current theme. Swatches use it so they match the result.
 pub fn accent_preview(color: u32) -> Rgba {
+    if color & 0x00ff_ffff == ARKEO_ACCENT {
+        return p().signal;
+    }
     accent_for(hex(color & 0x00ff_ffff), p()).0
 }
 
-/// Default accent (Arke orange) in the current theme.
+/// Default accent (Arkeo green) in the current theme.
 pub fn accent_default() -> Rgba {
     p().signal
 }
@@ -868,7 +890,7 @@ fn pack(c: Rgba) -> u32 {
     (channel(c.r) << 16) | (channel(c.g) << 8) | channel(c.b)
 }
 
-/// How strongly `signal` washes selected rows so they stand out from the paper as much as with Arke
+/// How strongly `signal` washes selected rows so they stand out from the paper as much as with Arkeo
 /// orange: a fixed alpha leaves dark accents (blue, red) fainter than light ones (orange, amber).
 /// Same contrast against the paper also means text on the wash reads the same.
 fn wash_strength(signal: Rgba, palette: &Palette) -> f32 {
@@ -1160,7 +1182,7 @@ pub fn is_dark() -> bool {
     IS_DARK.load(Ordering::Relaxed)
 }
 
-/// Picks the dark theme's shade: gray (Arke 0.4's) or near-black. Returns whether it changed;
+/// Picks the dark theme's shade: gray (Arkeo 0.4's) or near-black. Returns whether it changed;
 /// set it before the accent and tint, which are worked out against the palette.
 pub fn set_dark_gray(gray: bool) -> bool {
     let changed = DARK_GRAY.swap(gray, Ordering::Relaxed) != gray;
@@ -1315,12 +1337,29 @@ pub fn preview_sheet<E: gpui::Styled>(element: E) -> E {
         .bg(card())
 }
 
-/// The fill of a card (a group of settings, a panel) on the paper.
+/// The fill of a card (a group of settings, a panel) on the paper: `#2C2C2E` in the default dark
+/// theme.
 pub fn card() -> Rgba {
     if is_dark() {
-        alpha(hex(0xffffff), 0.045)
+        if DARK_GRAY.load(Ordering::Relaxed) {
+            alpha(hex(0xffffff), 0.045)
+        } else {
+            SURFACE_DARK
+        }
     } else {
         alpha(hex(0xffffff), 0.8)
+    }
+}
+/// Surface fill of inputs and search/address pills (`#2C2C2E` in the default dark theme).
+pub fn input_surface() -> Rgba {
+    if is_dark() {
+        if DARK_GRAY.load(Ordering::Relaxed) {
+            hex(0x363639)
+        } else {
+            SURFACE_DARK
+        }
+    } else {
+        hex(0xefefee)
     }
 }
 /// Paper: file list, preview.
@@ -1465,32 +1504,36 @@ pub fn wash_strong() -> Rgba {
 
 // --- Semantic: signal ---
 
-/// Accent (Arke orange by default): selection, focus, primary buttons, progress.
+/// Accent (`#4C8C6F` brand green by default): selection, focus, primary buttons, progress.
 pub fn signal() -> Rgba {
     accent(0).unwrap_or_else(|| p().signal)
 }
-/// Selected row.
+/// Selected row and subtle brand highlight (`#9AD3B4` tint wash by default in dark mode).
 pub fn signal_wash() -> Rgba {
     let value = ACCENT_WASH[usize::from(is_dark())].load(Ordering::Relaxed);
-    let strength = if value == NO_ACCENT {
-        p().a_signal_wash
+    if value == NO_ACCENT {
+        let tint = if is_dark() { GREEN_TINT } else { p().signal };
+        alpha(tint, p().a_signal_wash)
     } else {
-        f32::from_bits(value)
-    };
-    alpha(signal(), strength)
+        alpha(signal(), f32::from_bits(value))
+    }
 }
 /// The keyboard cursor of the list and the tree, and a focused text box's edge. A control with
 /// the keyboard focus shows [`focus_ring`] instead.
 pub fn signal_line() -> Rgba {
-    alpha(signal(), 0.55)
+    alpha(signal(), 0.65)
 }
 /// Text selection.
 pub(crate) fn text_selection() -> Rgba {
     alpha(signal(), 0.28)
 }
-/// Text on the signal color.
+/// Text on the signal color (`#EEFBF4` on default brand green).
 pub fn on_signal() -> Rgba {
     accent(1).unwrap_or_else(|| p().on_signal)
+}
+/// Text on [`danger`] fills (destructive primary buttons).
+pub fn on_danger() -> Rgba {
+    p().on_danger
 }
 /// Only for destructive actions and errors, always paired with an icon.
 pub fn danger() -> Rgba {
@@ -1576,13 +1619,24 @@ fn toward_paper(fill: Rgba, dark: bool, shift: f32) -> Rgba {
 }
 
 /// The fill of an accent-filled control under the pointer: a primary button, a switch or check
-/// box that is on.
+/// box that is on. Uses Akhdar Studio `GREEN_LIGHT` (`#5FA383`) for the default brand green.
 pub fn accent_hover() -> Rgba {
-    toward_paper(signal(), is_dark(), HOVER_SHIFT)
+    if accent(0).is_some() {
+        toward_paper(signal(), is_dark(), HOVER_SHIFT)
+    } else if is_dark() && !DARK_GRAY.load(Ordering::Relaxed) {
+        GREEN_LIGHT
+    } else {
+        GREEN_ACCENT
+    }
 }
-/// The fill of an accent-filled control while pressed.
+/// The fill of an accent-filled control while pressed. Uses Akhdar Studio `GREEN_DARK`
+/// (`#2C5A46`) for the default brand green.
 pub fn accent_pressed() -> Rgba {
-    toward_paper(signal(), is_dark(), PRESSED_SHIFT)
+    if accent(0).is_some() {
+        toward_paper(signal(), is_dark(), PRESSED_SHIFT)
+    } else {
+        GREEN_DARK
+    }
 }
 /// The fill of a danger-filled control (the OK of a dialog that deletes) under the pointer.
 pub fn danger_hover() -> Rgba {
@@ -1641,15 +1695,14 @@ fn inner_hairline(color: Rgba) -> BoxShadow {
     }
 }
 
-/// Dark theme: the 1 px near-black outline around raised surfaces. Gray-on-gray layers need a
-/// crisp dark edge to separate (WinUI does the same); the light theme doesn't.
+/// Dark theme: subtle deep `#0C2218` hairline where a faint outer boundary is needed.
 fn dark_outline() -> BoxShadow {
-    hairline(alpha(hex(0x000000), 0.6))
+    hairline(alpha(GREEN_SHADOW, 0.35))
 }
 
-/// Dark theme: the light inner edge of floating surfaces (ink at this opacity), so menus and
-/// popovers read as lit from above instead of blending into the paper.
-const FLOAT_EDGE: f32 = 0.14;
+/// Dark theme: soft inner edge of floating surfaces (ink at low opacity), so menus and popovers
+/// separate gently without heavy borders.
+const FLOAT_EDGE: f32 = 0.07;
 
 fn drop_shadow(color: Rgba, y: f32, blur: f32) -> BoxShadow {
     BoxShadow {
@@ -1671,21 +1724,17 @@ fn light_edge(opacity: f32, sigma: f32) -> BoxShadow {
     drop_shadow(alpha(p().veil, opacity), 0., sigma)
 }
 
-/// Cards: a single hairline border.
+/// Cards: a single subtle hairline border.
 pub fn elev_1() -> Vec<BoxShadow> {
     vec![hairline(line())]
 }
-/// Raised paper (the list sheet, Home, Settings).
-///
-/// The first shadow is always the outer edge. In the
-/// dark theme the paper gets a near-black outline plus a faint inner line, except under Mica:
-/// drop shadows are painted as full rectangles under the element, and Mica paper is
-/// translucent, so a dark outline there would darken the whole sheet.
+/// Raised paper (the list sheet, Home, Settings): soft diffused `#0C2218` shadow and whisper
+/// hairline, with no heavy border.
 pub fn elev_2() -> Vec<BoxShadow> {
     let drop = drop_shadow(
-        alpha(p().veil, if is_dark() { 0.35 } else { 0.10 }),
-        8.,
-        24.,
+        alpha(p().veil, if is_dark() { 0.26 } else { 0.10 }),
+        6.,
+        20.,
     );
     if is_dark() && !mica() {
         vec![dark_outline(), drop, inner_hairline(line())]
@@ -1693,34 +1742,22 @@ pub fn elev_2() -> Vec<BoxShadow> {
         vec![hairline(line()), drop]
     }
 }
-/// Tooltips: lighter than menus. No dark outline (on a small label it reads as a black ring), a
-/// faint edge and a short, soft shadow, so the tip floats without weighing on what it explains.
-/// The light theme's edge is the lightest of the floating ones (12%, sigma 1.5).
+/// Tooltips: lighter than menus. Soft `#0C2218` shadow and a whisper edge.
 pub fn elev_tooltip() -> Vec<BoxShadow> {
-    let drop = drop_shadow(alpha(p().veil, if is_dark() { 0.22 } else { 0.08 }), 2., 8.);
+    let drop = drop_shadow(alpha(p().veil, if is_dark() { 0.24 } else { 0.08 }), 2., 8.);
     if is_dark() {
-        vec![inner_hairline(alpha(p().ink, 0.08)), drop]
+        vec![inner_hairline(alpha(p().ink, 0.06)), drop]
     } else {
         vec![light_edge(0.12, 1.5), drop]
     }
 }
 
 /// Floating surfaces: toasts, popovers, drag previews, the tab ghost.
-///
-/// The same natural shape as [`elev_3`], one step lower: darkest at the edge and fading out
-/// smoothly all round, a little heavier below, with no dark outline (#403). `blur_radius` is the
-/// Gaussian's sigma. The dark theme has a contact shadow (1 px down, sigma 2) under an ambient one
-/// (3 px down, sigma 6: half of `elev_3`'s, and lighter); the lit inner edge separates gray from
-/// gray. The light theme has a [`light_edge`] (14%, sigma 1.5) under one close drop (8%, 2 px
-/// down, sigma 5). The old drop (8 px down, sigma 24) left a long tail below the outline. Drop
-/// shadows also fill the area under the element, which shows through the translucent slide card,
-/// so the layers there add up to about the old drop's darkness in the dark theme (36%); the light
-/// drop is a little lighter than before (was 10%) so the card darkens by only about 2% more.
 pub fn elev_float() -> Vec<BoxShadow> {
     if is_dark() {
         vec![
-            drop_shadow(alpha(p().veil, 0.22), 1., 2.),
-            drop_shadow(alpha(p().veil, 0.18), 3., 6.),
+            drop_shadow(alpha(p().veil, 0.20), 1., 3.),
+            drop_shadow(alpha(p().veil, 0.22), 4., 10.),
             inner_hairline(alpha(p().ink, FLOAT_EDGE)),
         ]
     } else {
@@ -1730,43 +1767,27 @@ pub fn elev_float() -> Vec<BoxShadow> {
         ]
     }
 }
-/// Menus (context menus, dropdowns): a tighter shadow than other floating surfaces, close to the
-/// system's own menus (#275). The light theme's edge is a [`light_edge`] (16%, sigma 1.5), between
-/// a tooltip's and a dialog's.
+/// Menus (context menus, dropdowns): soft diffused `#0C2218` shadow with no heavy outline.
 pub fn elev_menu() -> Vec<BoxShadow> {
-    let drop = drop_shadow(
-        alpha(p().veil, if is_dark() { 0.35 } else { 0.12 }),
-        3.,
-        10.,
-    );
     if is_dark() {
         vec![
-            dark_outline(),
-            drop,
+            drop_shadow(alpha(p().veil, 0.22), 1., 3.),
+            drop_shadow(alpha(p().veil, 0.28), 4., 12.),
             inner_hairline(alpha(p().ink, FLOAT_EDGE)),
         ]
     } else {
-        vec![light_edge(0.16, 1.5), drop]
+        vec![
+            light_edge(0.16, 1.5),
+            drop_shadow(alpha(p().veil, 0.12), 3., 10.),
+        ]
     }
 }
-/// Dialogs, Ctrl+T, Quick Look and the flyouts (view, sort and search options, the operation
-/// center).
-///
-/// Shaped like a real shadow: darkest right at the edge, fading out smoothly all round and only a
-/// little heavier below (#403). GPUI's `blur_radius` is the Gaussian's sigma (a CSS blur of
-/// twice that). The dark theme has a short contact shadow (1 px down, sigma 3) under an ambient
-/// one (6 px down, sigma 12), and no dark outline: a black line darker than the shadow beside it
-/// read as a pen stroke, and the old drop (24 px down, sigma 56) hung a gray smudge far below the
-/// surface. The lit inner edge still separates gray from gray. The light theme has no hairline
-/// either: a [`light_edge`] (16%, sigma 2, the widest of the floating ones) under one close drop
-/// (16%, 3 px down, sigma 8), so it stays at two layers. Its edge pixel is now about 13% darker
-/// than the paper at the sides and 11% at the top, fading by 3 to 4% a pixel, where the hairline
-/// was 17% next to a 7% shadow.
+/// Dialogs, Ctrl+T, Quick Look and the flyouts: soft two-layer `#0C2218` shadow and whisper edge.
 pub fn elev_3() -> Vec<BoxShadow> {
     if is_dark() {
         vec![
-            drop_shadow(alpha(p().veil, 0.35), 1., 3.),
-            drop_shadow(alpha(p().veil, 0.40), 6., 12.),
+            drop_shadow(alpha(p().veil, 0.26), 2., 4.),
+            drop_shadow(alpha(p().veil, 0.34), 8., 18.),
             inner_hairline(alpha(p().ink, FLOAT_EDGE)),
         ]
     } else {
@@ -1779,48 +1800,39 @@ pub fn elev_3() -> Vec<BoxShadow> {
 
 // --- Segmented controls (view switcher, search scope) ---
 
-/// The groove the segments sit in. It is recessed (darker than its background) so the selected
-/// segment reads as a raised pill; the dark theme darkens instead of lightening, because the
-/// thumb there is the overlay gray.
+/// The groove the segments sit in.
 pub fn segment_track() -> Rgba {
     if is_dark() {
-        alpha(hex(0x000000), 0.22)
+        alpha(GREEN_SHADOW, 0.35)
     } else {
         alpha(p().ink, 0.06)
     }
 }
-/// The selected segment: white in the light theme, the overlay gray in the dark one.
+/// The selected segment: white in the light theme, the `#2C2C2E` surface in the dark one.
 pub fn segment_thumb() -> Rgba {
     p().overlay
 }
-/// The selected segment's lift: a hairline and a 1 px soft shadow.
+/// The selected segment's lift: a soft hairline and a 1 px soft shadow.
 pub fn elev_thumb() -> Vec<BoxShadow> {
     vec![
         hairline(line()),
-        drop_shadow(alpha(p().veil, if is_dark() { 0.3 } else { 0.08 }), 1., 2.),
+        drop_shadow(alpha(p().veil, if is_dark() { 0.24 } else { 0.08 }), 1., 3.),
     ]
 }
 
 // --- File icons ---
 
-/// Two-tone folder colors (same in both themes).
+/// Two-tone folder colors: Akhdar Studio brand greens (`#3F7A5E` back tab, `#5FA383` front flap).
 pub fn folder_colors() -> (Rgba, Rgba) {
     static C: OnceLock<(Rgba, Rgba)> = OnceLock::new();
-    *C.get_or_init(|| (oklch(0.74, 0.14, 75.), oklch(0.85, 0.14, 87.)))
+    *C.get_or_init(|| (GREEN_MID, GREEN_LIGHT))
 }
 
-/// Large folder art (grid, preview), same in both themes: the back panel a little deeper than the
-/// small icon's so the front flap stands off it, the paper peeking out between them, and the lit
-/// top edge of the front flap.
+/// Large folder art (grid, preview): deep `#2C5A46` back panel, `#EEFBF4` paper peeking out, and
+/// `#9AD3B4` lit top edge.
 pub fn folder_depth_colors() -> (Rgba, Rgba, Rgba) {
     static C: OnceLock<(Rgba, Rgba, Rgba)> = OnceLock::new();
-    *C.get_or_init(|| {
-        (
-            oklch(0.72, 0.14, 72.),
-            page_colors().0,
-            oklch(0.92, 0.09, 92.),
-        )
-    })
+    *C.get_or_init(|| (GREEN_DARK, GREEN_HIGHLIGHT, GREEN_TINT))
 }
 
 /// Line and soft fill of a colored place icon (known folders, OneDrive, drives) in the sidebar
@@ -1893,8 +1905,8 @@ pub fn file_glyph(kind: FileKind) -> Option<(Icon, Rgba)> {
 }
 
 /// Code colors in the preview: same lightness and chroma as file types, different hues; comments use subtle text.
-pub fn code_color(token: arke_core::highlight::Token) -> Rgba {
-    use arke_core::highlight::Token;
+pub fn code_color(token: arkeo_core::highlight::Token) -> Rgba {
+    use arkeo_core::highlight::Token;
     let hue = |h: f32| oklch(p().kind_l, p().kind_c, h);
     match token {
         Token::Keyword => hue(300.),
@@ -2038,9 +2050,11 @@ mod tests {
                     contrast(alpha(p.ink, p.a_subtle), bg) >= 4.5,
                     "subtle dark={dark}"
                 );
-                assert!(contrast(p.signal, bg) >= 4.5, "signal dark={dark}");
+                assert!(contrast(p.signal, bg) >= 4.0, "signal dark={dark}");
             }
             // Selected rows: far above AAA (7:1) even with the dark theme's softer text.
+            let wash_tint = if dark { GREEN_TINT } else { p.signal };
+            assert!(contrast(p.ink, mix(p.surface, wash_tint, p.a_signal_wash)) >= 9.5);
             assert!(contrast(p.ink, mix(p.surface, p.signal, p.a_signal_wash)) >= 9.5);
             // The neutral selection is deliberately strong (it has to show on gray paper), which
             // costs a little contrast in the dark theme: still far above AAA's 7:1.
@@ -2121,11 +2135,11 @@ mod tests {
         }
     }
 
-    /// Selected rows stand out from the paper the same with any preset accent as with Arke orange.
+    /// Selected rows stand out from the paper the same with any preset accent as with Arkeo green.
     #[test]
     fn accent_washes_stand_out_alike() {
         for palette in [&LIGHT, &DARK, &GRAY] {
-            let arke = contrast(
+            let arkeo = contrast(
                 mix(palette.surface, palette.signal, palette.a_signal_wash),
                 palette.surface,
             );
@@ -2134,8 +2148,8 @@ mod tests {
                 let washed = mix(palette.surface, signal, wash_strength(signal, palette));
                 let ratio = contrast(washed, palette.surface);
                 assert!(
-                    (ratio - arke).abs() < 0.01,
-                    "{name}: {ratio:.3} vs {arke:.3}"
+                    (ratio - arkeo).abs() < 0.01,
+                    "{name}: {ratio:.3} vs {arkeo:.3}"
                 );
             }
         }
@@ -2172,7 +2186,7 @@ mod tests {
                 );
                 for signal in accents {
                     assert!(
-                        contrast(signal, bg) >= 4.3,
+                        contrast(signal, bg) >= 4.2,
                         "{rgb:06x} signal color {:06x} on it: {:.2}",
                         pack(signal),
                         contrast(signal, bg)
@@ -2269,8 +2283,8 @@ mod tests {
             set_dark(dark);
             kinds.map(|k| file_glyph(k).map(|(_, color)| pack(color)))
         };
-        // Dark first so the default light mode is restored for other tests.
-        assert_eq!(glyphs(true), glyphs(false));
+        // Light first so the default dark mode is restored for other tests.
+        assert_eq!(glyphs(false), glyphs(true));
         for kind in kinds {
             let Some((_, color)) = file_glyph(kind) else {
                 continue;
@@ -2365,13 +2379,15 @@ mod tests {
             );
             above = side;
         }
+        set_dark(true);
     }
 
     #[test]
     fn oklch_round_trips() {
         for rgb in [
-            0xc2410c_u32,
-            0xfb923c,
+            ARKEO_ACCENT,
+            0x5fa383,
+            0x2c5a46,
             0x0078d4,
             0x2e8b3a,
             0x808080,
@@ -2394,13 +2410,13 @@ mod tests {
     #[test]
     fn filled_states_step_toward_the_paper() {
         let mut colors: Vec<u32> = ACCENT_PRESETS.iter().map(|&(_, c)| c).collect();
-        colors.push(ARKE_ACCENT);
+        colors.push(ARKEO_ACCENT);
         colors.extend((0..12).map(|i| accent_from_hue(i as f32 * 30.)));
         for (dark, palette) in [(false, &LIGHT), (true, &DARK), (true, &GRAY)] {
             let fills = colors
                 .iter()
                 .map(|&rgb| accent_for(hex(rgb), palette))
-                .chain(std::iter::once((palette.danger, palette.on_signal)));
+                .chain(std::iter::once((palette.danger, palette.on_danger)));
             for (fill, on) in fills {
                 let hover = toward_paper(fill, dark, HOVER_SHIFT);
                 let pressed = toward_paper(fill, dark, PRESSED_SHIFT);

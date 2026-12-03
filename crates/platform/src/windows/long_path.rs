@@ -1,7 +1,7 @@
 //! Paths past `MAX_PATH` (#645).
 //!
-//! The file system takes any path as a `\\?\` path ([`arke_core::path::verbatim`]), but the shell
-//! doesn't. Measured in a process that isn't long-path aware, as Arke isn't:
+//! The file system takes any path as a `\\?\` path ([`arkeo_core::path::verbatim`]), but the shell
+//! doesn't. Measured in a process that isn't long-path aware, as Arkeo isn't:
 //!
 //! - On a drive the shell parses a long path by looking up the 8.3 short names itself, and then
 //!   reports items by those (`C:\…\AAAAAA~1\ABCDEF~1.ZIP`): an undo that took them as recorded
@@ -22,7 +22,7 @@ use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 
-use arke_core::path::{over_max_path, unverbatim, verbatim};
+use arkeo_core::path::{over_max_path, unverbatim, verbatim};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Storage::FileSystem::{GetShortPathNameW, MOVE_FILE_FLAGS, MoveFileExW};
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
@@ -193,7 +193,7 @@ pub fn create(path: &Path, folder: bool) -> std::io::Result<()> {
 /// Tells Explorer windows and the desktop about a change made without the shell, by the paths'
 /// shell forms (it takes nothing longer).
 fn tell_shell(event: windows::Win32::UI::Shell::SHCNE_ID, path: &Path, new: Option<&Path>) {
-    use arke_core::wide;
+    use arkeo_core::wide;
     use windows::Win32::UI::Shell::{SHCNF_FLUSHNOWAIT, SHCNF_PATHW, SHChangeNotify};
     // After a rename the old path is gone, so only its folder has a short form.
     let first = wide(shell_form(path).as_os_str());
@@ -223,10 +223,10 @@ mod tests {
 
     impl Deep {
         fn new(tag: &str) -> Self {
-            let root = crate::windows::long_tempdir(&format!("arke-longpath-{tag}-"));
+            let root = crate::windows::long_tempdir(&format!("arkeo-longpath-{tag}-"));
             let deep = root
                 .path()
-                .join("a".repeat(arke_core::path::NAME_MAX))
+                .join("a".repeat(arkeo_core::path::NAME_MAX))
                 .join("b".repeat(100));
             fs::create_dir_all(verbatim(&deep)).unwrap();
             Self { _root: root, deep }
@@ -308,19 +308,19 @@ mod tests {
         fs::write(verbatim(&file), "other").unwrap();
         let taken = rename(&renamed, &file).unwrap_err();
         assert_eq!(
-            arke_core::failure::from_hresult(taken.code().0),
-            arke_core::failure::FailReason::NameTaken
+            arkeo_core::failure::from_hresult(taken.code().0),
+            arkeo_core::failure::FailReason::NameTaken
         );
         assert_eq!(fs::read_to_string(verbatim(&file)).unwrap(), "other");
 
-        let folder = deep.deep.join("c".repeat(arke_core::path::NAME_MAX));
+        let folder = deep.deep.join("c".repeat(arkeo_core::path::NAME_MAX));
         create(&folder, true).unwrap();
         assert!(fs::metadata(verbatim(&folder)).unwrap().is_dir());
         let empty = folder.join("new.txt");
         create(&empty, false).unwrap();
         assert_eq!(fs::metadata(verbatim(&empty)).unwrap().len(), 0);
         assert!(create(&empty, false).is_err(), "never replaced");
-        let too_long = deep.deep.join("d".repeat(arke_core::path::NAME_MAX + 1));
+        let too_long = deep.deep.join("d".repeat(arkeo_core::path::NAME_MAX + 1));
         assert!(create(&too_long, true).is_err());
         assert!(fs::symlink_metadata(verbatim(&too_long)).is_err());
     }

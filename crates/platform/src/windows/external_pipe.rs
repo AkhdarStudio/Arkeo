@@ -5,7 +5,7 @@
 //! Connecting never waits for a pipe that isn't there (`ERROR_FILE_NOT_FOUND` comes back at once,
 //! reported as [`io::ErrorKind::NotFound`]); a pipe that is busy with another client is waited for
 //! at most the time given. The pipe is opened for writing only, with the lowest impersonation
-//! level, so the server learns nothing about Arke and can't act as this user.
+//! level, so the server learns nothing about Arkeo and can't act as this user.
 
 use std::io::{self, Write as _};
 use std::os::windows::fs::OpenOptionsExt as _;
@@ -40,7 +40,7 @@ pub fn send_line(pipe: &str, line: &str, busy_wait: Duration) -> io::Result<()> 
                     ));
                 }
                 let ms = u32::try_from(left.as_millis()).unwrap_or(u32::MAX).max(1);
-                let name = arke_core::wide(pipe);
+                let name = arkeo_core::wide(pipe);
                 // Ignored: the loop tries to open the pipe again either way, until the deadline.
                 // SAFETY: name is a NUL-terminated UTF-16 string valid for the call.
                 let _ = unsafe { WaitNamedPipeW(PCWSTR(name.as_ptr()), ms) };
@@ -70,7 +70,7 @@ mod tests {
     fn unique_pipe() -> String {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         format!(
-            r"\\.\pipe\arke-test-{}-{}",
+            r"\\.\pipe\arkeo-test-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         )
@@ -79,7 +79,7 @@ mod tests {
     /// A server that takes one connection on `pipe` and returns every byte it reads. It has
     /// created the pipe when this returns.
     fn serve_once(pipe: &str) -> std::thread::JoinHandle<Vec<u8>> {
-        let name = arke_core::wide(pipe);
+        let name = arkeo_core::wide(pipe);
         let (ready_tx, ready_rx) = flume::bounded(1);
         let server = std::thread::spawn(move || {
             // SAFETY: name is a NUL-terminated UTF-16 string valid for the call.

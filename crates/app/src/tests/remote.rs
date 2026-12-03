@@ -1,5 +1,5 @@
 //! GPUI tests for remote locations, end to end against a real SFTP server on 127.0.0.1
-//! (`arke_remote::testing`): the add dialog with host key confirmation, browsing, new folder,
+//! (`arkeo_remote::testing`): the add dialog with host key confirmation, browsing, new folder,
 //! permanent delete with confirmation, and upload by copying in.
 
 use super::network::{alerts, field_text, press, type_in};
@@ -7,14 +7,14 @@ use super::screen::{self, Screen};
 use super::*;
 use crate::net_dialog::NetDialogKind;
 use crate::settings::SettingsStore;
-use arke_remote::mtp::Portable;
-use arke_remote::testing::{PASSWORD, USER, serve_sftp};
+use arkeo_remote::mtp::Portable;
+use arkeo_remote::testing::{PASSWORD, USER, serve_sftp};
 use std::sync::Arc;
 
 /// A folder of its own, and the guard that deletes it when dropped.
 fn temp_dir(tag: &str) -> (PathBuf, tempfile::TempDir) {
     let guard = tempfile::Builder::new()
-        .prefix(&format!("arke-app-remote-{tag}-"))
+        .prefix(&format!("arkeo-app-remote-{tag}-"))
         .tempdir()
         .unwrap();
     (guard.path().to_path_buf(), guard)
@@ -25,7 +25,7 @@ fn setup_remote<'a>(
     fs: Arc<FakeFs>,
     start: &str,
 ) -> (Entity<Workspace>, &'a mut VisualTestContext) {
-    arke_core::fs::mark_ui_thread();
+    arkeo_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -33,7 +33,7 @@ fn setup_remote<'a>(
     });
     let remotes = crate::remote_shell::test_remotes();
     let services = Services {
-        fs: Arc::new(arke_remote::RoutingFs::new(fs, Arc::clone(&remotes))),
+        fs: Arc::new(arkeo_remote::RoutingFs::new(fs, Arc::clone(&remotes))),
         shell: Arc::new(crate::remote_shell::RemoteShell::new(
             Arc::new(FakeShell::default()),
             Arc::clone(&remotes),
@@ -290,7 +290,7 @@ fn plain_http_sign_in_asks_before_sending_the_password(cx: &mut TestAppContext) 
     let shown = alerts(cx);
     assert!(!shown.contains(&warning), "{shown:?}");
     assert!(
-        !shown.contains(&arke_remote::RemoteError::Insecure.to_string()),
+        !shown.contains(&arkeo_remote::RemoteError::Insecure.to_string()),
         "{shown:?}"
     );
     // Nothing is remembered from a sign-in that did not work.
@@ -342,10 +342,10 @@ fn unreachable_server_fails_fast_with_retry(cx: &mut TestAppContext) {
 /// system and refuses them on servers.
 #[test]
 fn routing_fs_reads_local_link_targets_only() {
-    use arke_core::fs::Fs as _;
+    use arkeo_core::fs::Fs as _;
     let local = FakeFs::new();
     local.insert_link(r"C:\l\docs", r"D:\docs");
-    let fs = arke_remote::RoutingFs::new(local, crate::remote_shell::test_remotes());
+    let fs = arkeo_remote::RoutingFs::new(local, crate::remote_shell::test_remotes());
     assert_eq!(
         fs.read_link(Path::new(r"C:\l\docs")).ok(),
         Some(PathBuf::from(r"D:\docs"))
@@ -411,26 +411,26 @@ fn a_url_in_the_server_field_shows_its_port_and_path(cx: &mut TestAppContext) {
 
 /// A fake phone whose reads are counted.
 struct CountingPhone {
-    devices: arke_remote::testing_mtp::FakeDevices,
+    devices: arkeo_remote::testing_mtp::FakeDevices,
     reads: std::sync::atomic::AtomicUsize,
 }
 
 impl Portable for CountingPhone {
-    fn devices(&self) -> arke_remote::RemoteResult<Vec<arke_remote::mtp::Device>> {
+    fn devices(&self) -> arkeo_remote::RemoteResult<Vec<arkeo_remote::mtp::Device>> {
         self.devices.devices()
     }
     fn list(
         &self,
         device: &str,
         path: &str,
-    ) -> arke_remote::RemoteResult<Vec<arke_remote::mtp::Object>> {
+    ) -> arkeo_remote::RemoteResult<Vec<arkeo_remote::mtp::Object>> {
         self.devices.list(device, path)
     }
     fn stat(
         &self,
         device: &str,
         path: &str,
-    ) -> arke_remote::RemoteResult<arke_remote::mtp::Object> {
+    ) -> arkeo_remote::RemoteResult<arkeo_remote::mtp::Object> {
         self.devices.stat(device, path)
     }
     fn read(
@@ -439,15 +439,15 @@ impl Portable for CountingPhone {
         path: &str,
         out: &mut dyn std::io::Write,
         max: u64,
-        sink: &dyn arke_remote::TransferSink,
-    ) -> arke_remote::RemoteResult<u64> {
+        sink: &dyn arkeo_remote::TransferSink,
+    ) -> arkeo_remote::RemoteResult<u64> {
         self.reads.fetch_add(1, Ordering::Relaxed);
         self.devices.read(device, path, out, max, sink)
     }
 }
 
 /// Copying a phone's folder puts it on the clipboard (as virtual files, for other programs)
-/// without reading a byte from the phone or staging anything (#529); pasting it in Arke copies
+/// without reading a byte from the phone or staging anything (#529); pasting it in Arkeo copies
 /// the originals straight from the phone, with progress in bytes.
 #[test]
 #[expect(
@@ -455,8 +455,8 @@ impl Portable for CountingPhone {
     reason = "one copy followed from the clipboard to the pasted tree"
 )]
 fn copying_from_a_phone_downloads_nothing_and_pasting_downloads_with_progress() {
-    use arke_remote::testing_mtp::Node;
-    let devices = arke_remote::testing_mtp::FakeDevices::default();
+    use arkeo_remote::testing_mtp::Node;
+    let devices = arkeo_remote::testing_mtp::FakeDevices::default();
     devices.plug(
         "phone",
         "Phone",
@@ -567,10 +567,10 @@ fn copying_from_a_phone_downloads_nothing_and_pasting_downloads_with_progress() 
 }
 
 /// A program moved cut remote items out of a folder (#529): every pane showing that folder
-/// relists, the way panes do after Arke's own operations on a server (which sends no change
+/// relists, the way panes do after Arkeo's own operations on a server (which sends no change
 /// notifications). The folder is a fake local one here; the relist only compares paths.
 #[gpui::test]
-fn a_folder_changed_outside_arke_is_relisted_where_it_shows(cx: &mut TestAppContext) {
+fn a_folder_changed_outside_arkeo_is_relisted_where_it_shows(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![dir("moved"), file("a.txt", 1)]);
     let (ws, cx) = setup_workspace(cx, Arc::clone(&fs), r"C:\o");

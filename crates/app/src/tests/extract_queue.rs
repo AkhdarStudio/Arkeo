@@ -10,9 +10,10 @@ use super::*;
 use crate::op_center::{Job, JobState, OpCenter};
 use crate::shell::OpProgress;
 
-/// `%TEMP%\arke-extract-queue-<tag>-<pid>`, empty.
+/// `%TEMP%\arkeo-extract-queue-<tag>-<pid>`, empty.
 fn sandbox(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("arke-extract-queue-{tag}-{}", std::process::id()));
+    let dir =
+        std::env::temp_dir().join(format!("arkeo-extract-queue-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

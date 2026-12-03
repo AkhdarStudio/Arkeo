@@ -24,9 +24,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use arke_core::NavKind;
-use arke_core::entry::Entry;
-use arke_core::filetype::FileKind;
+use arkeo_core::NavKind;
+use arkeo_core::entry::Entry;
+use arkeo_core::filetype::FileKind;
 use gpui::{
     AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, Entity, FocusHandle,
     KeyBinding, MouseDownEvent, Pixels, SharedString, Window, actions, anchored, canvas, deferred,
@@ -104,7 +104,7 @@ enum Menu {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Go {
     Folder(PathBuf),
-    /// Arke's Home page (the workspace opens it).
+    /// Arkeo's Home page (the workspace opens it).
     Home,
 }
 
@@ -276,14 +276,14 @@ fn next_request() -> u64 {
 /// Everything in `dir`, or a server's shares for `\\nas` (no folder there to list). Blocks; call
 /// from a background thread.
 pub(super) fn list_blocking(
-    fs: &dyn arke_core::Fs,
-    probe: Option<&dyn arke_core::net::NetProbe>,
+    fs: &dyn arkeo_core::Fs,
+    probe: Option<&dyn arkeo_core::net::NetProbe>,
     dir: &Path,
 ) -> std::io::Result<Vec<Entry>> {
-    if let Some((probe, server)) = probe.zip(arke_core::net::share_server(dir)) {
+    if let Some((probe, server)) = probe.zip(arkeo_core::net::share_server(dir)) {
         return probe
             .shares(server)
-            .map(|shares| arke_core::net::share_entries(&shares));
+            .map(|shares| arkeo_core::net::share_entries(&shares));
     }
     if let Some(Err(err)) = probe.and_then(|probe| probe.reconnect(dir)) {
         return Err(err);
@@ -304,7 +304,7 @@ fn split_input(base: &Path, text: &str) -> Option<(PathBuf, String)> {
     }
     match text.rfind('\\') {
         Some(i) => {
-            let dir = arke_core::path::resolve_input(base, &text[..=i])?;
+            let dir = arkeo_core::path::resolve_input(base, &text[..=i])?;
             Some((dir, text[i + 1..].to_owned()))
         }
         None => Some((base.to_path_buf(), text)),
@@ -363,7 +363,7 @@ impl Explorer {
                 .into_iter()
                 .filter(Entry::is_dir_like)
                 .collect();
-            folders.sort_by(|a, b| arke_core::sort::natural_cmp(&a.sort_key, &b.sort_key));
+            folders.sort_by(|a, b| arkeo_core::sort::natural_cmp(&a.sort_key, &b.sort_key));
             let _ = tx.send(AppEvent::PathFolders {
                 request,
                 dir,
@@ -455,7 +455,7 @@ impl Explorer {
             return None;
         }
         self.display_path()
-            .map_or_default(arke_core::path::breadcrumbs)
+            .map_or_default(arkeo_core::path::breadcrumbs)
             .into_iter()
             .next()
             .map(|(_, path)| path)
@@ -503,8 +503,8 @@ impl Explorer {
             let detail = space.filter(|&(_, total)| total > 0).map(|(free, total)| {
                 t!(
                     "home.space",
-                    free = arke_core::format::format_size(free),
-                    total = arke_core::format::format_size(total)
+                    free = arkeo_core::format::format_size(free),
+                    total = arkeo_core::format::format_size(total)
                 )
                 .into_owned()
             });
@@ -768,7 +768,7 @@ impl Explorer {
     fn display_crumbs(&self) -> Vec<(String, PathBuf)> {
         let mut crumbs = self
             .display_path()
-            .map_or_default(arke_core::path::breadcrumbs);
+            .map_or_default(arkeo_core::path::breadcrumbs);
         for (label, path) in &mut crumbs {
             if let Some(name) = crate::place_names::shown_name(&self.display.place_names, path) {
                 *label = name;
@@ -838,7 +838,7 @@ impl Explorer {
     /// The path bar's room outside its breadcrumbs: the bar's line and padding, the leading and
     /// trailing › and the blank area for clicking to edit.
     fn path_chrome() -> Pixels {
-        px(2.) + theme::s_4() * 2. + theme::s_20() * 2. + path_blank_min()
+        px(2.) + theme::s_6() * 2. + theme::s_20() * 2. + path_blank_min()
     }
 
     /// Segments to draw (index, name and path; None is the collapsed "…"), total count, and the
@@ -1036,8 +1036,8 @@ impl Explorer {
             .h(theme::h_ctl())
             .flex()
             .items_center()
-            .px(theme::s_4())
-            .rounded(theme::r_8())
+            .px(theme::s_6())
+            .rounded(theme::R_FULL)
             .border_1()
             .bg(fill)
             .border_color(line)
@@ -1056,7 +1056,7 @@ impl Explorer {
                         this.stop_edit_path(window, cx);
                     }
                 }))
-                .px(theme::s_8())
+                .px(theme::s_12())
                 .child(div().flex_1().min_w_0().child(self.path_bar.input.clone()))
                 .into_any_element();
         }
@@ -1953,7 +1953,7 @@ mod tests {
 
     #[test]
     fn hidden_rules_follow_the_list() {
-        use arke_core::entry::EntryKind;
+        use arkeo_core::entry::EntryKind;
         // Hidden, and Hidden + System (protected), as Windows reports them.
         let hidden = Entry::new("ProgramData", EntryKind::Dir, 0, None, 0x2);
         let protected = Entry::new("System Volume Information", EntryKind::Dir, 0, None, 0x6);

@@ -18,7 +18,7 @@
 
 use std::path::Path;
 
-use arke_core::{NavKind, SortColumn, SortSpec};
+use arkeo_core::{NavKind, SortColumn, SortSpec};
 use gpui::{Context, Entity};
 
 use super::{Explorer, IconSize, ViewMode};

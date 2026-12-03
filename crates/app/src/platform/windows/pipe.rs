@@ -1,4 +1,4 @@
-//! The resident Arke's named pipe (`instance.rs` has the protocol): the first Arke holds its first
+//! The resident Arkeo's named pipe (`instance.rs` has the protocol): the first Arkeo holds its first
 //! instance and serves it on a thread; later launches connect, send one message and read the reply.
 
 use std::ffi::OsString;
@@ -40,14 +40,14 @@ fn pipe_name() -> Vec<u16> {
     let _ = unsafe { ProcessIdToSessionId(pid, &raw mut session) };
     let user = std::env::var("USERNAME").unwrap_or_default();
     let profile = if cfg!(debug_assertions) { "-dbg" } else { "" };
-    // A portable copy is an Arke of its own (#345): it neither takes nor hands over the folders
+    // A portable copy is an Arkeo of its own (#345): it neither takes nor hands over the folders
     // another copy is asked to open.
     let portable = crate::platform::paths::portable_dir().map_or_else(String::new, |dir| {
         let key = dir.to_string_lossy().to_lowercase();
-        format!("-p{:016x}", arke_core::hash::fnv1a(key.as_bytes()))
+        format!("-p{:016x}", arkeo_core::hash::fnv1a(key.as_bytes()))
     });
-    let name = format!(r"\\.\pipe\arke{profile}{portable}.{session}.{user}");
-    arke_core::wide(name)
+    let name = format!(r"\\.\pipe\arkeo{profile}{portable}.{session}.{user}");
+    arkeo_core::wide(name)
 }
 
 /// Owns a pipe HANDLE, closed on drop.
@@ -129,7 +129,7 @@ pub(crate) fn serve<R: Into<Reply>>(
     handler: impl Fn(Request) -> R + Send + 'static,
 ) {
     let spawned = std::thread::Builder::new()
-        .name("arke-instance".into())
+        .name("arkeo-instance".into())
         .spawn(move || {
             let Listener { first, name } = listener;
             let mut current = first;
@@ -144,7 +144,7 @@ pub(crate) fn serve<R: Into<Reply>>(
                     continue;
                 }
                 // Create the next instance before handling this connection so the pipe name always
-                // exists; otherwise an Arke launched in the gap would see no server and become a
+                // exists; otherwise an Arkeo launched in the gap would see no server and become a
                 // second resident.
                 let Some(next) = create_instance(&name, false) else {
                     log::error!("cannot create next pipe instance, stopping resident service");
@@ -207,7 +207,7 @@ fn send_to(name: Vec<u16>, req: &Request, timeout: Duration) -> SendOutcome {
     let message = encode(req);
     let (tx, rx) = flume::bounded(1);
     let spawned = std::thread::Builder::new()
-        .name("arke-instance-client".into())
+        .name("arkeo-instance-client".into())
         .spawn(move || {
             let _ = tx.send(exchange(&name, &message));
         });
@@ -305,7 +305,7 @@ fn talk(pipe: &Pipe, message: &[u8]) -> SendOutcome {
     }
 }
 
-/// Sends an integration API request (`arke.exe --api <json>`) to the resident process and waits
+/// Sends an integration API request (`arkeo.exe --api <json>`) to the resident process and waits
 /// at most `timeout` for its reply, on a helper thread like [`send`].
 pub(crate) fn ask(json: &str, timeout: Duration) -> Asked {
     ask_at(pipe_name(), json, timeout)
@@ -315,7 +315,7 @@ fn ask_at(name: Vec<u16>, json: &str, timeout: Duration) -> Asked {
     let message = encode(&Request::Api(json.to_owned()));
     let (tx, rx) = flume::bounded(1);
     let spawned = std::thread::Builder::new()
-        .name("arke-instance-api".into())
+        .name("arkeo-instance-api".into())
         .spawn(move || {
             let asked = match connect(&name) {
                 Ok(pipe) => talk_for_reply(&pipe, &message),
@@ -345,7 +345,7 @@ fn talk_for_reply(pipe: &Pipe, message: &[u8]) -> Asked {
         return Asked::Failed;
     }
     match read_message(pipe) {
-        // A single status byte: an older Arke, which can't read API requests.
+        // A single status byte: an older Arkeo, which can't read API requests.
         Some(reply) if reply.len() > 1 => Asked::Replied(reply),
         _ => Asked::Failed,
     }
@@ -379,9 +379,9 @@ fn pipe_exists(name: &[u16]) -> bool {
     free || unsafe { GetLastError() } == ERROR_SEM_TIMEOUT
 }
 
-/// Asks the resident Arke to quit and waits up to `timeout` for it to be gone (`--quit`, the
+/// Asks the resident Arkeo to quit and waits up to `timeout` for it to be gone (`--quit`, the
 /// installer, uninstall), but only when it runs `exe`. The pipe is per user, not per copy: with a
-/// second copy of Arke installed, the resident one may be the other copy, which must keep running.
+/// second copy of Arkeo installed, the resident one may be the other copy, which must keep running.
 pub(crate) fn quit_resident_of(exe: &Path, timeout: Duration) -> Quit {
     quit_at(&pipe_name(), exe, timeout)
 }
@@ -393,7 +393,7 @@ fn quit_at(name: &[u16], exe: &Path, timeout: Duration) -> Quit {
     let (tx, rx) = flume::bounded(1);
     let (pipe_name, exe) = (name.to_vec(), exe.to_path_buf());
     let spawned = std::thread::Builder::new()
-        .name("arke-instance-quit".into())
+        .name("arkeo-instance-quit".into())
         .spawn(move || {
             let Ok(pipe) = connect(&pipe_name) else {
                 let _ = tx.send(None);
@@ -459,9 +459,9 @@ mod tests {
 
     use crate::instance::OpenRequest;
 
-    /// Each test uses its own pipe name so it never touches a running Arke.
+    /// Each test uses its own pipe name so it never touches a running Arkeo.
     fn test_pipe(tag: &str) -> Vec<u16> {
-        arke_core::wide(format!(r"\\.\pipe\arke-test.{tag}.{}", std::process::id()))
+        arkeo_core::wide(format!(r"\\.\pipe\arkeo-test.{tag}.{}", std::process::id()))
     }
 
     fn open_req(ms: u64) -> Request {
@@ -506,7 +506,7 @@ mod tests {
         assert!(listen_at(name).is_none());
     }
 
-    /// `--quit` from one copy of Arke leaves another copy's resident process running.
+    /// `--quit` from one copy of Arkeo leaves another copy's resident process running.
     #[test]
     fn quit_only_asks_the_same_exe() {
         let name = test_pipe("quit");
@@ -517,7 +517,7 @@ mod tests {
         });
         // The resident process is this test binary.
         let me = std::env::current_exe().unwrap();
-        let other = Path::new(r"C:\Program Files\Arke\arke.exe");
+        let other = Path::new(r"C:\Program Files\Arkeo\arkeo.exe");
         match quit_at(&name, other, Duration::from_millis(100)) {
             Quit::OtherCopy(exe) => assert!(same_file(&exe, &me), "{}", exe.display()),
             outcome => panic!("expected another copy, got {outcome:?}"),
@@ -588,7 +588,7 @@ mod tests {
         );
     }
 
-    /// An Arke from before the API answers with one status byte, which is no reply.
+    /// An Arkeo from before the API answers with one status byte, which is no reply.
     #[test]
     fn an_older_resident_is_no_reply() {
         let name = test_pipe("api-old");
@@ -606,7 +606,7 @@ mod tests {
         assert_eq!(
             quit_at(
                 &name,
-                Path::new(r"C:\x\arke.exe"),
+                Path::new(r"C:\x\arkeo.exe"),
                 Duration::from_millis(10)
             ),
             Quit::Gone,

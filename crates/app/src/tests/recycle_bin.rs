@@ -171,7 +171,7 @@ fn offers_whole_bin(cx: &mut VisualTestContext) -> bool {
 /// closed nothing is marked.
 #[gpui::test]
 fn a_late_recycle_bin_window_shows_in_the_page_opened_early(cx: &mut TestAppContext) {
-    use arke_core::takeover::Target;
+    use arkeo_core::takeover::Target;
     let fs = FakeFs::new();
     fs.insert_many(r"C:\home", 1);
     let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\home");
@@ -215,7 +215,7 @@ fn a_late_recycle_bin_window_shows_in_the_page_opened_early(cx: &mut TestAppCont
 /// Explorer window goes to the newest mark, the next to the other, then none is left.
 #[gpui::test]
 fn the_newest_early_mark_takes_the_late_window(cx: &mut TestAppContext) {
-    use arke_core::takeover::Target;
+    use arkeo_core::takeover::Target;
     let fs = FakeFs::new();
     fs.insert_many(r"C:\home", 1);
     fs.insert_many(r"C:\work", 2);
@@ -339,7 +339,7 @@ fn recycle_bin_page_restores_and_purges(cx: &mut TestAppContext) {
     assert_eq!(*shell.purged.lock(), ["mid.txt", "new.txt"]);
 }
 
-/// Emptying the bin is Arke's own operation: after Arke's confirmation it runs in the background
+/// Emptying the bin is Arkeo's own operation: after Arkeo's confirmation it runs in the background
 /// with a progress toast and an operation center entry, and Cancel in the toast stops it before
 /// the next item. What was already deleted is gone; the rest stays listed.
 #[gpui::test]
@@ -624,7 +624,7 @@ fn a_big_bin_shows_its_first_items_while_the_rest_is_read(cx: &mut TestAppContex
     let summary = tn!(
         "recycle.summary",
         TOTAL,
-        size = arke_core::format::format_size(size)
+        size = arkeo_core::format::format_size(size)
     )
     .into_owned();
     wait_screen(cx, "the whole bin", |cx| bin_status(cx) == summary);

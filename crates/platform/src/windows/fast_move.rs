@@ -26,7 +26,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
-use arke_core::path::key;
+use arkeo_core::path::key;
 use windows::Win32::Storage::FileSystem::{MOVE_FILE_FLAGS, MoveFileExW};
 use windows::core::HSTRING;
 
@@ -205,7 +205,7 @@ fn rename_one(
         link: attributes & ATTR_REPARSE_POINT != 0,
         name_free: absent(&target.real.join(name)) && absent(&target.real.join(&stored)),
         name_unique: name_unique && stored_unique,
-        into_itself: arke_core::path::is_within(&target.real, &real),
+        into_itself: arkeo_core::path::is_within(&target.real, &real),
         same_folder: key(&parent_real) == key(&target.real),
     };
     if !can_rename(facts) {
@@ -260,7 +260,7 @@ fn notify(renamed: &[Renamed], dest: &Path) {
 
 /// `SHChangeNotify` for `event` on `path` (and the new path of a rename).
 fn send(event: windows::Win32::UI::Shell::SHCNE_ID, path: &Path, new: Option<&Path>) {
-    use arke_core::wide;
+    use arkeo_core::wide;
     use windows::Win32::UI::Shell::{SHCNF_FLUSHNOWAIT, SHCNF_PATHW, SHChangeNotify};
     let (first, second) = (wide(path), new.map(wide));
     // SAFETY: NUL-terminated paths that outlive the call.
@@ -289,7 +289,7 @@ mod tests {
     impl Scratch {
         fn new(tag: &str) -> Self {
             let dir = std::env::temp_dir()
-                .join(format!("arke-test-fastmove-{tag}-{}", std::process::id()));
+                .join(format!("arkeo-test-fastmove-{tag}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(dir.join("src")).unwrap();
             fs::create_dir_all(dir.join("dst")).unwrap();

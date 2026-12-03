@@ -1,9 +1,9 @@
-//! Saved passwords: Windows Credential Manager, generic credential `Arke:<host>`, written only
-//! when the user ticks "Remember". Never in settings or any file of Arke's.
+//! Saved passwords: Windows Credential Manager, generic credential `Arkeo:<host>`, written only
+//! when the user ticks "Remember". Never in settings or any file of Arkeo's.
 
-use arke_core::remote::RemoteUrl;
+use arkeo_core::remote::RemoteUrl;
 #[cfg(windows)]
-use arke_core::wide;
+use arkeo_core::wide;
 
 /// Where remembered secrets live.
 pub trait SecretStore: Send + Sync + 'static {
@@ -28,21 +28,21 @@ impl SecretStore for NoSecrets {
 
 /// Credential Manager target name.
 pub fn target_name(url: &RemoteUrl) -> String {
-    format!("Arke:{}", url.host)
+    format!("Arkeo:{}", url.host)
 }
 
-/// Prefix of every target name Arke writes (`Arke:<host>`).
-pub const TARGET_PREFIX: &str = "Arke:";
+/// Prefix of every target name Arkeo writes (`Arkeo:<host>`).
+pub const TARGET_PREFIX: &str = "Arkeo:";
 
-/// Whether a Credential Manager target name is one of Arke's (case as Windows compares them).
+/// Whether a Credential Manager target name is one of Arkeo's (case as Windows compares them).
 #[must_use]
-pub fn is_arke_target(name: &str) -> bool {
+pub fn is_arkeo_target(name: &str) -> bool {
     name.get(..TARGET_PREFIX.len())
         .is_some_and(|p| p.eq_ignore_ascii_case(TARGET_PREFIX))
         && name.len() > TARGET_PREFIX.len()
 }
 
-/// Deletes every saved Arke password (uninstall). Returns how many were removed.
+/// Deletes every saved Arkeo password (uninstall). Returns how many were removed.
 ///
 /// # Errors
 /// Listing the saved credentials failed (other than there being none).
@@ -82,7 +82,7 @@ pub fn forget_all() -> windows::core::Result<usize> {
         // SAFETY: TargetName is a NUL-terminated string inside the list, valid until CredFree.
         let name = unsafe { cred.TargetName.to_string() };
         if let Ok(name) = name
-            && is_arke_target(&name)
+            && is_arkeo_target(&name)
         {
             targets.push(name);
         }
@@ -221,7 +221,7 @@ impl SecretStore for CredentialManager {
 
 #[cfg(test)]
 mod tests {
-    use super::is_arke_target;
+    use super::is_arkeo_target;
 
     #[cfg(windows)]
     #[test]
@@ -240,12 +240,12 @@ mod tests {
     }
 
     #[test]
-    fn only_arke_targets_are_forgotten() {
-        assert!(is_arke_target("Arke:nas.local"));
-        assert!(is_arke_target("arke:files.example.com"));
-        assert!(!is_arke_target("Arke:"));
-        assert!(!is_arke_target("Arkey:host"));
-        assert!(!is_arke_target("git:https://github.com"));
-        assert!(!is_arke_target("Ark"));
+    fn only_arkeo_targets_are_forgotten() {
+        assert!(is_arkeo_target("Arkeo:nas.local"));
+        assert!(is_arkeo_target("arkeo:files.example.com"));
+        assert!(!is_arkeo_target("Arkeo:"));
+        assert!(!is_arkeo_target("Arkey:host"));
+        assert!(!is_arkeo_target("git:https://github.com"));
+        assert!(!is_arkeo_target("Ark"));
     }
 }

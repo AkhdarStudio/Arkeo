@@ -1,8 +1,8 @@
-//! The icons, from arke-ui, plus the colored place icon, which draws a plain folder as the file
+//! The icons, from arkeo-ui, plus the colored place icon, which draws a plain folder as the file
 //! list does (`explorer::kind_icon`).
 
-use arke_core::filetype::FileKind;
-pub(crate) use arke_ui::assets::{Assets, Icon, RING_TRACK, ring_arc};
+use arkeo_core::filetype::FileKind;
+pub(crate) use arkeo_ui::assets::{Assets, Icon, RING_TRACK, ring_arc};
 use gpui::{AnyElement, Hsla, IntoElement, ParentElement, Pixels, Styled, div, svg};
 
 use crate::theme;

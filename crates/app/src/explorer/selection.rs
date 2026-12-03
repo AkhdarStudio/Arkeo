@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use arke_core::{Entry, NavKind, SearchHit, Selection};
+use arkeo_core::{Entry, NavKind, SearchHit, Selection};
 use gpui::{App, Context, KeyDownEvent, MouseDownEvent, Pixels, ScrollStrategy, Window};
 
 use super::{
@@ -533,7 +533,7 @@ impl Explorer {
 
     /// Opens with the default app, in this view's sort order (Photos steps through the folder in
     /// it). ShellExecuteExW loads third-party shell extensions, so it runs on a dedicated STA
-    /// thread. Shortcuts (`.lnk`) to folders open in Arke instead of Explorer.
+    /// thread. Shortcuts (`.lnk`) to folders open in Arkeo instead of Explorer.
     pub(super) fn open_file(&self, path: PathBuf, cx: &mut App) {
         // Opened files rank first among same-name results in "This PC" search.
         crate::search_history::SearchHistory::record(&path, false, cx);
@@ -556,7 +556,7 @@ impl Explorer {
 
     /// Opens several files at once (#747): those that open with the same program go to it in one
     /// call, as File Explorer hands them over, so three videos open as one playlist in one
-    /// window. Shortcuts open one by one (one to a folder opens it in Arke). A single file
+    /// window. Shortcuts open one by one (one to a folder opens it in Arkeo). A single file
     /// takes [`Self::open_file`]'s way.
     pub(in crate::explorer) fn open_files(&self, mut paths: Vec<PathBuf>, cx: &mut App) {
         if paths.len() < 2 {
@@ -609,7 +609,7 @@ impl Explorer {
         self.press.rename = None;
         let alt_props_opened = std::mem::take(&mut self.press.alt_props_opened);
         // Explorer's slow second click: the item was already the only selection, the list
-        // already had focus (the click isn't the one bringing Arke or the list back), and the
+        // already had focus (the click isn't the one bringing Arkeo or the list back), and the
         // press is on the name.
         if on_name
             && list_was_focused

@@ -120,7 +120,7 @@ mod tests {
 
     /// The real system on a key nobody has: registers, and gives the key back so it can be
     /// registered again. No key is pressed. It does touch the desktop's hotkey table for a
-    /// moment, so it runs on request: `cargo test -p arke-platform live_ -- --ignored`.
+    /// moment, so it runs on request: `cargo test -p arkeo-platform live_ -- --ignored`.
     #[test]
     #[ignore = "registers a global key on the real desktop"]
     fn live_registration_is_given_back_on_drop() {

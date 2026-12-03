@@ -2,7 +2,7 @@
 //! along the bottom of each pane's paper, under the list, not in the pane row; one per pane,
 //! hidden by its setting, and never over a row since the list ends above it.
 
-use arke_core::format::format_size;
+use arkeo_core::format::format_size;
 use gpui::{Bounds, Modifiers, MouseButton, Pixels, point, px, size};
 
 use super::*;

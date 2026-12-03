@@ -1,9 +1,9 @@
 //! The cards (General, Times, Attributes, where the space goes) and the rows and controls
 //! they are built from.
 
-use arke_core::dirsize::Category;
-use arke_core::filetype::FileKind;
-use arke_core::format::format_size;
+use arkeo_core::dirsize::Category;
+use arkeo_core::filetype::FileKind;
+use arkeo_core::format::format_size;
 use gpui::{
     AnyElement, App, ClickEvent, Context, MouseButton, SharedString, Window, div, prelude::*, px,
     relative, svg,
@@ -206,7 +206,7 @@ fn check_box(state: Tri) -> gpui::Div {
                     .text_color(theme::on_signal())
                     .into_any_element(),
             ),
-            // The bar follows the box's size, as in `arke_ui::components::Checkbox`; its 2 px
+            // The bar follows the box's size, as in `arkeo_ui::components::Checkbox`; its 2 px
             // thickness is a hairline.
             Tri::Mixed => Some(
                 div()

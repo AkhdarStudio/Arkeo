@@ -68,7 +68,7 @@ fn two_windows(
     fs.insert_many(r"C:\a", 3);
     fs.insert_many(r"C:\b", 3);
     let services = Services {
-        fs: Arc::clone(&fs) as Arc<dyn arke_core::fs::Fs>,
+        fs: Arc::clone(&fs) as Arc<dyn arkeo_core::fs::Fs>,
         shell: Arc::new(FakeShell::default()),
         remotes: crate::remote_shell::test_remotes(),
     };

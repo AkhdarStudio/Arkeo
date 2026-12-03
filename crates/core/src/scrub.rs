@@ -8,7 +8,7 @@
 //! - Network servers (`\\server\share`, `sftp://user@host`, WebDAV `https://host`) become
 //!   `<server>`. GitHub hosts stay, since update checks log them.
 //! - With `mask_names`, names below the profile folder and on servers become `***` (an extension
-//!   is kept: `***.pdf`), except well-known folders (Documents, AppData...) and Arke's own files,
+//!   is kept: `***.pdf`), except well-known folders (Documents, AppData...) and Arkeo's own files,
 //!   so the structure still helps to diagnose.
 //!
 //! Best effort on free text: a path in a log line has no clear end, so the user always sees the
@@ -36,11 +36,11 @@ pub const SERVER: &str = "<server>";
 /// What a hidden file or folder name becomes.
 pub const HIDDEN: &str = "***";
 
-/// Folder names kept when names are masked: Windows' own and Arke's, never personal.
+/// Folder names kept when names are masked: Windows' own and Arkeo's, never personal.
 const KNOWN: &[&str] = &[
     "3D Objects",
     "AppData",
-    "Arke",
+    "Arkeo",
     "Contacts",
     "Desktop",
     "Documents",
@@ -70,9 +70,9 @@ const KNOWN: &[&str] = &[
     "scoop",
     "shims",
     "updates",
-    // Arke's own files
-    "arke.exe",
-    "arke.log",
+    // Arkeo's own files
+    "arkeo.exe",
+    "arkeo.log",
     "folder_views.json",
     "index.bin",
     "known_hosts",
@@ -480,11 +480,11 @@ mod tests {
         );
         assert_eq!(
             scrub(
-                r"C:\Users\alice\AppData\Roaming\Arke\settings.json",
+                r"C:\Users\alice\AppData\Roaming\Arkeo\settings.json",
                 &who,
                 true
             ),
-            r"%USERPROFILE%\AppData\Roaming\Arke\settings.json"
+            r"%USERPROFILE%\AppData\Roaming\Arkeo\settings.json"
         );
         // A path at the end of a sentence: the words after `name.ext` stay.
         assert_eq!(
@@ -532,8 +532,8 @@ mod tests {
         );
         // Device paths and pipes are not servers.
         assert_eq!(
-            scrub(r"\\.\pipe\arke.1.x", &who, false),
-            r"\\.\pipe\arke.1.x"
+            scrub(r"\\.\pipe\arkeo.1.x", &who, false),
+            r"\\.\pipe\arkeo.1.x"
         );
         assert_eq!(scrub(r"\\?\C:\x", &who, false), r"\\?\C:\x");
     }

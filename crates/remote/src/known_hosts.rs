@@ -1,5 +1,5 @@
-//! Trusted SSH host keys, in OpenSSH `known_hosts` format, kept in Arke's own file
-//! (`%APPDATA%\Arke\known_hosts`), not the user's `~/.ssh`.
+//! Trusted SSH host keys, in OpenSSH `known_hosts` format, kept in Arkeo's own file
+//! (`%APPDATA%\Arkeo\known_hosts`), not the user's `~/.ssh`.
 //!
 //! Lines are `host[,host...] algorithm base64 [comment]`; non-default ports are written
 //! `[host]:port`. Hashed (`|1|`) and marker (`@revoked`) lines from a copied OpenSSH file are
@@ -76,7 +76,7 @@ fn parse_line(line: &str) -> Option<(&str, &str, &str)> {
 }
 
 /// The known_hosts file. Reads it fresh on every check (it is tiny and connects are rare), so
-/// edits made while Arke runs take effect.
+/// edits made while Arkeo runs take effect.
 pub struct KnownHosts {
     path: Option<PathBuf>,
     /// In-memory content when there is no file (tests); also serializes writes.
@@ -201,7 +201,7 @@ other ecdsa-sha2-nistp256 KEY3
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
         // The folder doesn't exist yet either.
-        let path = dir.join("Arke").join("known_hosts");
+        let path = dir.join("Arkeo").join("known_hosts");
         let hosts = KnownHosts::new(Some(path.clone()));
         let k = key("[127.0.0.1]:2222", "DATA");
         assert_eq!(hosts.verdict(&k), Verdict::Unknown);

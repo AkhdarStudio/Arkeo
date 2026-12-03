@@ -1,18 +1,18 @@
 //! Thumbnail and system icon cache, one per app, shared by all tabs and windows.
 //!
 //! - Thumbnails: up to 3 background threads read via `Fs::read` and decode with
-//!   `arke_core::thumbs` (a loader's threads start with work and end after a while without any,
-//!   `arke_core::loader`).
-//!   Each result is also kept compressed ([`arke_core::thumb_cache`]) in memory and on disk, so
+//!   `arkeo_core::thumbs` (a loader's threads start with work and end after a while without any,
+//!   `arkeo_core::loader`).
+//!   Each result is also kept compressed ([`arkeo_core::thumb_cache`]) in memory and on disk, so
 //!   seeing it again costs a 0.1–0.2 ms decode instead of reading the original.
 //! - Design files (PSD, PSB, AI) get the thumbnail they carry, on the same threads
-//!   (`arke_core::design`, #365); one without falls back to its type's icon.
+//!   (`arkeo_core::design`, #365); one without falls back to its type's icon.
 //! - System icons: 1 background thread (COM STA), only for `.exe`, `.lnk`, `.ico`, and folders'
 //!   custom icons from their `desktop.ini` (#274).
 //! - Both only on local fixed drives (cached per drive letter; the check itself runs in the
 //!   background).
 //! - The visible tab calls [`MediaStore::want`] every frame with visible items first; requests
-//!   scrolled away are dropped before work starts (`arke_core::loader`).
+//!   scrolled away are dropped before work starts (`arkeo_core::loader`).
 //! - Decoded images have a small budget: least recently used ones are freed and removed from the GPU
 //!   atlas, but never the ones on screen or one page around it, in any window or pane, nor a
 //!   picture of another size standing in for one (`media_budget.rs` has the rules). Scrolling back
@@ -26,15 +26,15 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, LazyLock, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
-use arke_core::Entry;
-use arke_core::filetype::{
+use arkeo_core::Entry;
+use arkeo_core::filetype::{
     FileKind, MAX_THUMBNAIL_SOURCE, can_audio_thumbnail, can_design_thumbnail,
     can_office_thumbnail, can_pdf_thumbnail, can_thumbnail, can_video_thumbnail, design_file,
     maybe_transport_stream, sniffed_kind, wants_system_icon, wants_type_icon,
 };
-use arke_core::loader::Loader;
-use arke_core::thumb_cache::{ThumbCache, ThumbKey};
-use arke_core::thumbs::{SOURCE_SIZES, THUMBNAIL_SIZE, Thumbnail, decode_thumbnail};
+use arkeo_core::loader::Loader;
+use arkeo_core::thumb_cache::{ThumbCache, ThumbKey};
+use arkeo_core::thumbs::{SOURCE_SIZES, THUMBNAIL_SIZE, Thumbnail, decode_thumbnail};
 use gpui::{
     App, AppContext, Context, Entity, EntityId, Global, RenderImage, Subscription, Task, WindowId,
 };
@@ -55,7 +55,7 @@ const TYPE_ICON_PREFIX: &str = "*.";
 const CACHE_BUDGET: usize = 16 * 1024 * 1024;
 /// Compressed thumbnails in memory: 5–15 KB each, so several thousand.
 const COMPRESSED_BUDGET: usize = 48 * 1024 * 1024;
-/// The disk cache folder's cap (`%LOCALAPPDATA%\Arke\thumbs`): tens of thousands of thumbnails.
+/// The disk cache folder's cap (`%LOCALAPPDATA%\Arkeo\thumbs`): tens of thousands of thumbnails.
 const DISK_CAP: u64 = 256 * 1024 * 1024;
 /// Time per frame for decoding compressed thumbnails on the UI thread (the rest go to the loader).
 const SYNC_DECODE: Duration = Duration::from_millis(3);
@@ -175,7 +175,7 @@ pub(crate) fn start_icon_probe(
         .spawn(move || {
             while let Ok(ext) = rx.recv() {
                 let per_file = source(&ext)
-                    .is_some_and(|icon| arke_core::filetype::default_icon_is_the_file(&icon));
+                    .is_some_and(|icon| arkeo_core::filetype::default_icon_is_the_file(&icon));
                 PER_FILE_ICONS.lock().known.insert(ext, per_file);
                 changed();
             }
@@ -395,10 +395,10 @@ pub(crate) fn icon_source_px(logical: f32, scale: f32) -> u32 {
 
 /// The custom icon of the folder `dir` at `px`, as its `desktop.ini` names it (#274); `None`
 /// when it names none, the folder isn't one Windows reads a `desktop.ini` for, or the icon is one
-/// Windows itself gave a folder of its own (Documents, Downloads...: those keep Arke's icons).
+/// Windows itself gave a folder of its own (Documents, Downloads...: those keep Arkeo's icons).
 /// Reads the disk: background thread. Nothing is ever written.
 fn folder_icon(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn arkeo_core::Fs,
     shell: &dyn crate::shell::Shell,
     dir: &Path,
     px: u32,
@@ -632,7 +632,7 @@ impl MediaStore {
                     .and_then(|ext| design_file(&ext.to_ascii_lowercase()));
                 let thumb = thumb_cache().load(&key.thumb_key(), || match design {
                     // Only the part that holds the picture is read, however big the file is.
-                    Some(design) => arke_core::thumbs::design_thumbnail(
+                    Some(design) => arkeo_core::thumbs::design_thumbnail(
                         fs.as_ref(),
                         &key.path,
                         design,
@@ -975,7 +975,7 @@ impl MediaStore {
             }
             if let Some(thumb) = thumb_cache()
                 .in_memory(&key.thumb_key())
-                .and_then(|bytes| arke_core::thumb_cache::decode(&bytes))
+                .and_then(|bytes| arkeo_core::thumb_cache::decode(&bytes))
             {
                 self.insert(key.clone(), Some(thumb));
                 self.decoded_in_frame = true;
@@ -1056,7 +1056,7 @@ fn is_ts_path(path: &Path) -> bool {
 /// Whether the `.ts` file at `path` (as listed: `modified`, `size`) is a recording, read and
 /// remembered by [`sniffed_kind`] so the preview and Quick Look know it too. Background thread.
 fn is_ts_stream(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn arkeo_core::Fs,
     path: &Path,
     modified: Option<SystemTime>,
     size: u64,
@@ -1064,7 +1064,7 @@ fn is_ts_stream(
     let name = path
         .file_name()
         .map_or_default(|n| n.to_string_lossy().into_owned());
-    let entry = Entry::new(name, arke_core::EntryKind::File, size, modified, 0);
+    let entry = Entry::new(name, arkeo_core::EntryKind::File, size, modified, 0);
     sniffed_kind(fs, path, &entry) == FileKind::Video
 }
 
@@ -1149,7 +1149,7 @@ mod dark_mono_tests {
 #[cfg(test)]
 mod icon_fit_tests {
     use super::{MediaKey, MediaKind, fit_icon, icon_request_px, icon_source_px};
-    use arke_core::thumbs::Thumbnail;
+    use arkeo_core::thumbs::Thumbnail;
     use std::path::PathBuf;
 
     /// `side` x `side`, opaque `ink` in the first `stripe` columns, transparent elsewhere.

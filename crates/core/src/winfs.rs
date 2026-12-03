@@ -205,7 +205,7 @@ fn open_dir(path: &Path) -> io::Result<Handle> {
 }
 
 /// `ReadDirectoryChangesExW`, looked up at run time: kernel32 has it from Windows 10 1709 on, and
-/// a static import of a missing function would keep Arke from starting at all.
+/// a static import of a missing function would keep Arkeo from starting at all.
 type ReadChangesEx = unsafe extern "system" fn(
     HANDLE,
     *mut core::ffi::c_void,
@@ -1555,7 +1555,7 @@ mod tests {
     /// describe is what stat says, and a deleted file needs no lookup. Closing returns at once.
     #[test]
     fn described_changes_match_stat() {
-        let dir = std::env::temp_dir().join(format!("arke-winfs-ex-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("arkeo-winfs-ex-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let seen: Arc<Mutex<Vec<Change>>> = Arc::default();
@@ -1605,7 +1605,7 @@ mod tests {
     /// the folder was opened with (#645).
     #[test]
     fn a_folder_past_260_characters_is_watched() {
-        let base = std::env::temp_dir().join(format!("arke-winfs-long-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("arkeo-winfs-long-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let dir = base.join("a".repeat(200)).join("b".repeat(100));
         assert!(dir.as_os_str().len() > 260);

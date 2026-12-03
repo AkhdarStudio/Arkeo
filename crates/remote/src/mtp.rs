@@ -17,7 +17,7 @@
 use std::io::Write;
 use std::time::SystemTime;
 
-use arke_core::{Entry, EntryKind};
+use arkeo_core::{Entry, EntryKind};
 
 use crate::error::{RemoteError, RemoteResult};
 use crate::hub::TransferSink;
@@ -61,7 +61,7 @@ impl Object {
     }
 }
 
-/// What Arke needs from the devices: the WPD backend, or a fake one in tests.
+/// What Arkeo needs from the devices: the WPD backend, or a fake one in tests.
 pub trait Portable: Send + Sync {
     /// The devices connected now.
     fn devices(&self) -> RemoteResult<Vec<Device>>;
@@ -121,7 +121,7 @@ pub fn device_key(name: &str, pnp_id: &str) -> String {
     }
     let slug = slug.trim_end_matches('-');
     let hash = sha2::Sha256::digest(pnp_id.to_ascii_lowercase().as_bytes());
-    let tail = arke_core::format::hex(&hash[..3]);
+    let tail = arkeo_core::format::hex(&hash[..3]);
     if slug.is_empty() {
         format!("device-{tail}")
     } else {
@@ -175,7 +175,7 @@ mod tests {
         assert!(device_key("相機", "x").starts_with("device-"));
         // A valid host for a location.
         let url = format!("mtp://{a}/DCIM");
-        assert!(arke_core::remote::RemoteUrl::parse_input(&url).is_some());
+        assert!(arkeo_core::remote::RemoteUrl::parse_input(&url).is_some());
     }
 
     fn info(id: &str) -> DeviceInfo {

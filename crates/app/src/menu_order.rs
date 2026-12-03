@@ -1,4 +1,4 @@
-//! The order of Arke's context menu entries, as dragged in Settings › Context menu (#263).
+//! The order of Arkeo's context menu entries, as dragged in Settings › Context menu (#263).
 //!
 //! Each row of that list has a stable key ([`DEFAULT`]). `Settings::menu_order` holds the keys
 //! in the order they were dragged to, and stays empty while it is the built-in one, so such a

@@ -6,8 +6,8 @@ use rust_i18n::t;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use arke_core::format::format_count;
-use arke_core::search::MAX_HITS;
+use arkeo_core::format::format_count;
+use arkeo_core::search::MAX_HITS;
 use gpui::{
     AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels, SharedString,
     Window, div, prelude::*, px, svg,
@@ -94,7 +94,7 @@ impl Explorer {
             .gap(theme::s_6())
             .when(collapsed, gpui::Styled::justify_center)
             .when(!collapsed, |d| d.pl(theme::s_12()).pr(theme::s_4()))
-            .rounded(theme::r_8())
+            .rounded(theme::R_FULL)
             .border_1()
             .map(|d| {
                 let (fill, line) = crate::components::search_field(focused, active);
@@ -554,12 +554,12 @@ impl Explorer {
         let layout = fold::row_layout(room, share, &parts);
         // Once per change: the row draws on every hover.
         let seen = (path, info, tools, share, layout);
-        if log::log_enabled!(target: "arke::fold", log::Level::Debug)
+        if log::log_enabled!(target: "arkeo::fold", log::Level::Debug)
             && self.row_slots.logged.replace(Some(seen)) != Some(seen)
         {
             let (info_width, tools_width) = parts.widths(&layout);
             log::debug!(
-                target: "arke::fold",
+                target: "arkeo::fold",
                 "room {room} = path slot {path} + info {info} + tools {tools}; path bar's share \
                  {share}, info {info_width} and tools {tools_width} wide: {layout:?}",
             );
@@ -702,7 +702,7 @@ impl Explorer {
         if entry.is_dir_like() {
             return Some((model.path.join(&*entry.name), true));
         }
-        arke_core::tree::parent(&entry.name).map(|parent| (model.path.join(parent), false))
+        arkeo_core::tree::parent(&entry.name).map(|parent| (model.path.join(parent), false))
     }
 
     /// The program, batch script or shortcut item `ix` is, which opens files dropped on it

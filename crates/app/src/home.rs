@@ -27,8 +27,8 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use arke_core::filetype::kind_for_extension;
-use arke_core::format::format_size;
+use arkeo_core::filetype::kind_for_extension;
+use arkeo_core::format::format_size;
 
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
@@ -678,7 +678,7 @@ impl HomePage {
         }
     }
 
-    /// Reload recent files (when the home page opens or Arke regains focus).
+    /// Reload recent files (when the home page opens or Arkeo regains focus).
     pub(crate) fn reload(&mut self, cx: &mut Context<Self>) {
         let shell = Arc::clone(&self.shell);
         let (tx, rx) = flume::bounded::<(bool, Vec<RecentFile>)>(1);
