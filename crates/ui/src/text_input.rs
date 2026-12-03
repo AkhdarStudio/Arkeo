@@ -1299,29 +1299,41 @@ struct VisualGlyph {
     rtl: bool,
 }
 
-/// The line's glyphs in visual order, tagging each with its run's direction. A run's glyphs are
-/// sorted left to right, so an RTL run's cluster bytes descend; a single-glyph run (one character
-/// typed) asks the character itself, except a directionless space, which takes the direction of
-/// the runs around it (the paragraph's at the line's edges) so a trailing space stays RTL.
+/// The line's glyphs in visual order, tagging each with its run's direction. Direction comes from
+/// the script of the run's characters (the first strong one), never from the order of the cluster
+/// byte indices, which the platform may hand over ascending for RTL. A directionless whitespace
+/// run takes the direction of the runs around it (the paragraph's at the line's edges) so a
+/// trailing space stays RTL.
 fn visual_glyphs(line: &ShapedLine) -> Vec<VisualGlyph> {
-    // Each run's direction: from its cluster order when it spans several clusters, from the
-    // character when it is one. A lone whitespace glyph carries no direction of its own: the bidi
-    // algorithm gives it the direction of the runs around it, and the paragraph's at the line's
-    // edges. Reading the space itself would always call it LTR and put the caret on its wrong
-    // edge, so a trailing space in RTL text jumped the caret right instead of staying left.
     let mut directions: Vec<Option<bool>> = Vec::with_capacity(line.runs.len());
     for run in &line.runs {
-        directions.push(match (run.glyphs.first(), run.glyphs.last()) {
-            (Some(first), Some(last)) if first.index != last.index => {
-                Some(first.index > last.index)
+        // The script of the run's characters decides, not the order of their byte indices:
+        // DirectWrite's RTL cluster map can hand the glyphs over with ascending indices, which
+        // the old `first.index > last.index` test read as LTR and put the caret on the right.
+        // A run is single-direction (the shaper splits at bidi boundaries), so the first strong
+        // character in any order gives its direction.
+        let mut direction = None;
+        let mut saw_non_space = false;
+        for glyph in &run.glyphs {
+            let c = match line.text[glyph.index..].chars().next() {
+                Some(c) => c,
+                None => continue,
+            };
+            if c.is_whitespace() {
+                continue;
             }
-            (Some(first), _) => match line.text[first.index..].chars().next() {
-                Some(c) if c.is_whitespace() => None,
-                Some(c) => Some(is_rtl_char(c)),
-                None => Some(false),
-            },
-            _ => None,
-        });
+            saw_non_space = true;
+            if is_rtl_char(c) {
+                direction = Some(true);
+                break;
+            }
+            if c.is_alphabetic() {
+                direction = Some(false);
+                break;
+            }
+        }
+        // Digits/punctuation-only reads LTR; a whitespace-only run stays directionless.
+        directions.push(direction.or(saw_non_space.then_some(false)));
     }
     let base_rtl = text_is_rtl(&line.text);
     let mut glyphs = Vec::new();
@@ -1343,6 +1355,9 @@ fn visual_glyphs(line: &ShapedLine) -> Vec<VisualGlyph> {
             });
         }
     }
+    // `right_edge` walks the array expecting left-to-right order, so establish it here rather
+    // than trusting the order the platform handed the glyphs over in.
+    glyphs.sort_by(|a, b| a.x.partial_cmp(&b.x).unwrap_or(std::cmp::Ordering::Equal));
     glyphs
 }
 
@@ -2427,6 +2442,25 @@ mod rtl_tests {
         assert_eq!(caret_x(&line, 7), px(0.)); // after the space: far left, not its right edge
         assert_eq!(caret_x(&line, 6), px(4.)); // before the space: its right edge
         assert_eq!(index_for_x(&line, px(0.)), 7); // clicking the far left lands at the end
+    }
+
+    // The shaper can hand an RTL run's glyphs over in logical order (byte indices ascending,
+    // x descending) instead of visual order. Reading the direction from the index order called
+    // that LTR and put the caret at the far right of the Arabic word instead of the far left.
+    #[test]
+    fn rtl_glyphs_in_logical_order_still_put_the_caret_at_the_left() {
+        let line = shaped(
+            "سطح",
+            30.,
+            vec![vec![glyph(0, 20.), glyph(2, 10.), glyph(4, 0.)]],
+        );
+        let glyphs = visual_glyphs(&line);
+        assert!(glyphs.iter().all(|g| g.rtl), "the Arabic run is RTL");
+        assert_eq!(caret_x(&line, 6), px(0.)); // end: far left
+        assert_eq!(caret_x(&line, 0), px(30.)); // start: far right
+        assert_eq!(caret_x(&line, 2), px(20.)); // between the first two letters
+        assert_eq!(index_for_x(&line, px(0.)), 6);
+        assert_eq!(index_for_x(&line, px(30.)), 0);
     }
 
     #[test]
