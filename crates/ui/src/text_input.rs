@@ -925,7 +925,10 @@ impl TextInput {
             Pixels::ZERO
         } else {
             let caret = if rtl {
-                line_width - cursor_pos
+                // The caret quad extends right from its x; mirror its left edge so the
+                // scroll-follow reserves the caret's width on the side it actually paints,
+                // keeping a trailing space's far-left caret inside a narrow box (Ctrl+F).
+                line_width - cursor_pos - caret_width()
             } else {
                 cursor_pos
             };
@@ -1298,18 +1301,40 @@ struct VisualGlyph {
 
 /// The line's glyphs in visual order, tagging each with its run's direction. A run's glyphs are
 /// sorted left to right, so an RTL run's cluster bytes descend; a single-glyph run (one character
-/// typed) asks the character itself.
+/// typed) asks the character itself, except a directionless space, which takes the direction of
+/// the runs around it (the paragraph's at the line's edges) so a trailing space stays RTL.
 fn visual_glyphs(line: &ShapedLine) -> Vec<VisualGlyph> {
-    let mut glyphs = Vec::new();
+    // Each run's direction: from its cluster order when it spans several clusters, from the
+    // character when it is one. A lone whitespace glyph carries no direction of its own: the bidi
+    // algorithm gives it the direction of the runs around it, and the paragraph's at the line's
+    // edges. Reading the space itself would always call it LTR and put the caret on its wrong
+    // edge, so a trailing space in RTL text jumped the caret right instead of staying left.
+    let mut directions: Vec<Option<bool>> = Vec::with_capacity(line.runs.len());
     for run in &line.runs {
-        let rtl = match (run.glyphs.first(), run.glyphs.last()) {
-            (Some(first), Some(last)) if first.index != last.index => first.index > last.index,
-            (Some(first), _) => line.text[first.index..]
-                .chars()
-                .next()
-                .is_some_and(is_rtl_char),
-            _ => false,
-        };
+        directions.push(match (run.glyphs.first(), run.glyphs.last()) {
+            (Some(first), Some(last)) if first.index != last.index => {
+                Some(first.index > last.index)
+            }
+            (Some(first), _) => match line.text[first.index..].chars().next() {
+                Some(c) if c.is_whitespace() => None,
+                Some(c) => Some(is_rtl_char(c)),
+                None => Some(false),
+            },
+            _ => None,
+        });
+    }
+    let base_rtl = text_is_rtl(&line.text);
+    let mut glyphs = Vec::new();
+    for (run_ix, run) in line.runs.iter().enumerate() {
+        let rtl = directions[run_ix].unwrap_or_else(|| {
+            // The nearest resolved run on each side bounds the neutral group (bidi N1/N2).
+            let left = directions[..run_ix].iter().rev().find_map(|d| *d);
+            let right = directions[run_ix + 1..].iter().find_map(|d| *d);
+            match (left, right) {
+                (Some(a), Some(b)) if a == b => a,
+                _ => base_rtl,
+            }
+        });
         for glyph in &run.glyphs {
             glyphs.push(VisualGlyph {
                 index: glyph.index,
@@ -1523,11 +1548,17 @@ impl Element for TextElement {
         let cursor_pos = caret_x(&line, cursor);
         let (scroll_x, origin_x) = input.scroll_and_origin(rtl, cursor_pos, line.width(), bounds);
         let (selection, cursor) = if selected_range.is_empty() {
+            // Never let the caret leave the field, even when a trailing space or a narrow box
+            // (the Ctrl+F bar) would otherwise push it past an edge.
+            let caret_x = (origin_x + cursor_pos).clamp(
+                bounds.left(),
+                (bounds.right() - caret_width()).max(bounds.left()),
+            );
             (
                 None,
                 Some(fill(
                     Bounds::new(
-                        point(origin_x + cursor_pos, bounds.top()),
+                        point(caret_x, bounds.top()),
                         size(caret_width(), bounds.bottom() - bounds.top()),
                     ),
                     theme::signal(),
@@ -2248,6 +2279,7 @@ pub fn next_word(text: &str, offset: usize) -> usize {
 #[cfg(test)]
 mod rtl_tests {
     use super::*;
+    use gpui::{FontId, GlyphId, ShapedGlyph, ShapedRun};
 
     #[test]
     fn auto_direction_follows_the_first_strong_character() {
@@ -2347,6 +2379,89 @@ mod rtl_tests {
                 assert!(input.is_rtl());
                 input.set_masked(true, cx);
                 assert!(!input.is_rtl(), "password dots are LTR");
+            });
+        });
+    }
+
+    fn glyph(index: usize, x: f32) -> ShapedGlyph {
+        ShapedGlyph {
+            id: GlyphId(0),
+            position: point(px(x), px(0.)),
+            index,
+            is_emoji: false,
+        }
+    }
+
+    fn shaped(text: &str, width: f32, runs: Vec<Vec<ShapedGlyph>>) -> ShapedLine {
+        let mut line = ShapedLine::default();
+        line.text = SharedString::from(text.to_owned());
+        line.len = text.len();
+        line.width = px(width);
+        line.runs = runs
+            .into_iter()
+            .map(|glyphs| ShapedRun {
+                font_id: FontId(0),
+                glyphs,
+            })
+            .collect();
+        line
+    }
+
+    // "سطح " in an RTL paragraph: the trailing space is its own run at the far left (x=0), then
+    // the Arabic right-to-left — ح (byte 4) at x=4, ط (byte 2) at x=12, س (byte 0) at x=20.
+    #[test]
+    fn a_trailing_space_in_rtl_keeps_the_caret_at_the_far_left() {
+        let line = shaped(
+            "سطح ",
+            28.,
+            vec![
+                vec![glyph(6, 0.)],
+                vec![glyph(4, 4.), glyph(2, 12.), glyph(0, 20.)],
+            ],
+        );
+        let glyphs = visual_glyphs(&line);
+        assert!(
+            glyphs[0].rtl,
+            "the trailing space takes the paragraph's RTL direction"
+        );
+        assert_eq!(caret_x(&line, 7), px(0.)); // after the space: far left, not its right edge
+        assert_eq!(caret_x(&line, 6), px(4.)); // before the space: its right edge
+        assert_eq!(index_for_x(&line, px(0.)), 7); // clicking the far left lands at the end
+    }
+
+    #[test]
+    fn a_trailing_space_in_ltr_stays_at_the_far_right() {
+        // "ab " with the space as its own run: the neighbor rule keeps it LTR.
+        let line = shaped(
+            "ab ",
+            24.,
+            vec![vec![glyph(0, 0.), glyph(1, 8.)], vec![glyph(2, 16.)]],
+        );
+        assert_eq!(caret_x(&line, 3), px(24.)); // after the space: far right
+        assert_eq!(caret_x(&line, 2), px(16.)); // before the space
+    }
+
+    #[gpui::test]
+    fn the_trailing_space_caret_stays_inside_a_narrow_field(cx: &mut gpui::TestAppContext) {
+        let (input, cx) = cx.add_window_view(|_, cx| TextInput::new("", cx));
+        cx.update(|_, cx| {
+            input.update(cx, |input, cx| {
+                input.set_text("سطح ", cx);
+                // A Ctrl+F-sized box narrower than the 28px line; the caret sits after the space.
+                let bounds = Bounds::new(point(px(100.), px(0.)), size(px(20.), px(20.)));
+                let (scroll_x, origin_x) = input.scroll_and_origin(true, px(0.), px(28.), bounds);
+                assert!(
+                    scroll_x > px(0.),
+                    "the narrow box scrolls to reveal the caret"
+                );
+                assert!(
+                    origin_x >= bounds.left(),
+                    "the caret must not clip past the left edge"
+                );
+                assert!(
+                    origin_x + caret_width() <= bounds.right(),
+                    "the caret fits inside the box"
+                );
             });
         });
     }
