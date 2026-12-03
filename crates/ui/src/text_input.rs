@@ -1291,6 +1291,39 @@ fn text_is_rtl(text: &str) -> bool {
     false
 }
 
+/// U+200F RIGHT-TO-LEFT MARK: a strong right-to-left character with no width of its own.
+const DIRECTION_MARK: char = '\u{200F}';
+
+/// The text to shape, with a direction mark after right-to-left text.
+///
+/// DirectWrite lays every line out in a left-to-right paragraph — nothing here sets a reading
+/// direction — so the neutral characters a right-to-left line ends with (the spaces typed after an
+/// Arabic word) resolve left-to-right and are placed to the *right* of the word. The logical end of
+/// the text is then on the right, and the caret follows it there: typing «السلام   » left the caret
+/// past the word's first letter instead of past its last. A strong right-to-left character after
+/// those neutrals keeps them on the reading side (bidi N1), so they extend leftwards and the caret
+/// lands at the far left. gpui-pre's `directional_affix` marks the truncation ellipsis the same way.
+///
+/// The mark is only shaped, never stored: the field's content, cursor and selection stay in its own
+/// offsets, and [`logical_len`] takes the mark back off for hit testing.
+fn with_direction_mark(text: SharedString) -> SharedString {
+    if text_is_rtl(&text) {
+        SharedString::from(format!("{text}{DIRECTION_MARK}"))
+    } else {
+        text
+    }
+}
+
+/// The shaped line's length without its direction mark, so a click or an IME hit test never lands
+/// past the text the field holds.
+fn logical_len(line: &ShapedLine) -> usize {
+    if text_is_rtl(&line.text) && line.text.ends_with(DIRECTION_MARK) {
+        line.len() - DIRECTION_MARK.len_utf8()
+    } else {
+        line.len()
+    }
+}
+
 /// A shaped glyph in visual (left-to-right) order: the first byte of its cluster, its left x, and
 /// whether its run is right-to-left.
 struct VisualGlyph {
@@ -1300,18 +1333,16 @@ struct VisualGlyph {
 }
 
 /// The line's glyphs in visual order, tagging each with its run's direction. Direction comes from
-/// the script of the run's characters (the first strong one), never from the order of the cluster
-/// byte indices, which the platform may hand over ascending for RTL. A directionless whitespace
-/// run takes the direction of the runs around it (the paragraph's at the line's edges) so a
-/// trailing space stays RTL.
+/// the script of the run's characters (the first strong one), not from the order of their cluster
+/// bytes: a run of spaces has no script and no order to read either. A directionless whitespace run
+/// takes the direction of the runs around it (the paragraph's at the line's edges) so a trailing
+/// space stays RTL.
 fn visual_glyphs(line: &ShapedLine) -> Vec<VisualGlyph> {
     let mut directions: Vec<Option<bool>> = Vec::with_capacity(line.runs.len());
     for run in &line.runs {
-        // The script of the run's characters decides, not the order of their byte indices:
-        // DirectWrite's RTL cluster map can hand the glyphs over with ascending indices, which
-        // the old `first.index > last.index` test read as LTR and put the caret on the right.
-        // A run is single-direction (the shaper splits at bidi boundaries), so the first strong
-        // character in any order gives its direction.
+        // A run is single-direction (the shaper splits at bidi boundaries), so its first strong
+        // character gives its direction whichever way its glyphs are ordered. The mark
+        // `with_direction_mark` appends is strong right-to-left, so it answers for a run of its own.
         let mut direction = None;
         let mut saw_non_space = false;
         for glyph in &run.glyphs {
@@ -1346,26 +1377,12 @@ fn visual_glyphs(line: &ShapedLine) -> Vec<VisualGlyph> {
                 _ => base_rtl,
             }
         });
-        let start = glyphs.len();
         for glyph in &run.glyphs {
             glyphs.push(VisualGlyph {
                 index: glyph.index,
                 x: glyph.position.x,
                 rtl,
             });
-        }
-        // DirectWrite hands an RTL run's cluster bytes ascending in visual order (its cluster
-        // map is reversed), while the caret math expects them descending like the reference
-        // shaper. Flip an ascending RTL run so the caret and clicks land on the right byte.
-        let run_glyphs = &mut glyphs[start..];
-        if rtl
-            && let (Some(first), Some(last)) = (run_glyphs.first(), run_glyphs.last())
-            && first.index < last.index
-        {
-            let indices: Vec<usize> = run_glyphs.iter().map(|g| g.index).rev().collect();
-            for (glyph, index) in run_glyphs.iter_mut().zip(indices) {
-                glyph.index = index;
-            }
         }
     }
     // `right_edge` walks the array expecting left-to-right order, so establish it here rather
@@ -1458,7 +1475,7 @@ fn caret_x(line: &ShapedLine, index: usize) -> Pixels {
 
 /// The byte index of the caret boundary nearest x in the shaped line (see [`index_for_x_in`]).
 fn index_for_x(line: &ShapedLine, x: Pixels) -> usize {
-    index_for_x_in(&visual_glyphs(line), line.width(), line.len(), x)
+    index_for_x_in(&visual_glyphs(line), line.width(), logical_len(line), x)
 }
 
 /// The selection and caret quads for the line drawn at `origin_x`. An empty selection draws the
@@ -1572,6 +1589,8 @@ impl Element for TextElement {
         } else {
             (content, style.color)
         };
+
+        let display_text = with_direction_mark(display_text);
 
         let run = TextRun {
             len: display_text.len(),
@@ -2468,23 +2487,52 @@ mod rtl_tests {
         assert_eq!(index_for_x(&line, px(0.)), 7); // clicking the far left lands at the end
     }
 
-    // DirectWrite hands an RTL run's glyphs over in visual order (x ascending) but with the
-    // cluster bytes ascending too — its cluster map is reversed. The caret math expects the
-    // bytes descending, so visual_glyphs flips them; the caret still lands at the far left.
+    // The line is laid out in a left-to-right paragraph, so the spaces typed after an Arabic word
+    // land to its right and take the caret with them. A direction mark after them keeps them on the
+    // reading side; left-to-right text needs none.
     #[test]
-    fn rtl_glyphs_with_ascending_cluster_bytes_still_put_the_caret_at_the_left() {
-        let line = shaped(
-            "سطح",
-            30.,
-            vec![vec![glyph(0, 0.), glyph(2, 10.), glyph(4, 20.)]],
+    fn right_to_left_text_is_shaped_with_a_direction_mark() {
+        assert_eq!(
+            &*with_direction_mark(SharedString::from("سطح ")),
+            "سطح \u{200F}"
         );
-        let glyphs = visual_glyphs(&line);
-        assert!(glyphs.iter().all(|g| g.rtl), "the Arabic run is RTL");
-        assert_eq!(caret_x(&line, 6), px(0.)); // end: far left
-        assert_eq!(caret_x(&line, 0), px(30.)); // start: far right
-        assert_eq!(caret_x(&line, 2), px(20.)); // between the first two letters
-        assert_eq!(index_for_x(&line, px(0.)), 6);
-        assert_eq!(index_for_x(&line, px(30.)), 0);
+        assert_eq!(
+            &*with_direction_mark(SharedString::from("الصور")),
+            "الصور\u{200F}"
+        );
+        assert_eq!(&*with_direction_mark(SharedString::from("ab ")), "ab ");
+        assert_eq!(&*with_direction_mark(SharedString::from("123")), "123");
+        assert_eq!(&*with_direction_mark(SharedString::from("")), "");
+    }
+
+    #[test]
+    fn the_direction_mark_is_not_part_of_the_text() {
+        let one_glyph = || vec![vec![glyph(0, 0.)]];
+        let marked = shaped("سطح \u{200F}", 28., one_glyph());
+        assert_eq!(logical_len(&marked), 7); // ends at the space, not at the mark
+        let plain = shaped("سطح ", 28., one_glyph());
+        assert_eq!(logical_len(&plain), 7);
+        // A mark in left-to-right text is the user's own character, not one of ours.
+        let ltr = shaped("ab\u{200F}", 20., one_glyph());
+        assert_eq!(logical_len(&ltr), 5);
+    }
+
+    // «سطح » shaped with the mark: the trailing space is right-to-left now, so it sits at the far
+    // left (x=0) with the widthless mark, and the word to its right — ح (byte 4) at x=4, ط (2) at
+    // x=12, س (0) at x=20.
+    #[test]
+    fn the_marked_line_puts_the_caret_past_the_trailing_space() {
+        let line = shaped(
+            "سطح \u{200F}",
+            28.,
+            vec![
+                vec![glyph(7, 0.), glyph(6, 0.)],
+                vec![glyph(4, 4.), glyph(2, 12.), glyph(0, 20.)],
+            ],
+        );
+        assert_eq!(caret_x(&line, 7), px(0.)); // end of the text: far left
+        assert_eq!(index_for_x(&line, px(0.)), 7); // a click there lands at the end, not past it
+        assert_eq!(index_for_x(&line, px(28.)), 0);
     }
 
     #[test]
