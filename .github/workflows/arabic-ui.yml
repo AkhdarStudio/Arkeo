@@ -2,6 +2,13 @@ name: arabic-ui
 
 # On-demand Windows validation and real desktop screenshots for the Arabic interface.
 on:
+  pull_request:
+    paths:
+      - .github/workflows/arabic-ui.yml
+      - tools/arabic-ui-check.ps1
+      - tools/window-shots.ps1
+      - crates/ui/assets/fonts/**
+      - crates/app/src/tests/arabic.rs
   workflow_dispatch:
 
 permissions:
