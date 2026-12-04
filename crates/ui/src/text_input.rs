@@ -1363,7 +1363,7 @@ fn visual_glyphs(line: &ShapedLine) -> Vec<VisualGlyph> {
             }
         }
         // Digits/punctuation-only reads LTR; a whitespace-only run stays directionless.
-        directions.push(direction.or(saw_non_space.then_some(false)));
+        directions.push(direction.or_else(|| saw_non_space.then_some(false)));
     }
     let base_rtl = text_is_rtl(&line.text);
     let mut glyphs = Vec::new();
@@ -2453,9 +2453,10 @@ mod rtl_tests {
     fn shaped(text: &str, width: f32, runs: Vec<Vec<ShapedGlyph>>) -> ShapedLine {
         let mut line = ShapedLine::default();
         line.text = SharedString::from(text.to_owned());
-        line.len = text.len();
-        line.width = px(width);
-        line.runs = runs
+        let layout = std::sync::Arc::get_mut(&mut *line).expect("a new line has a unique layout");
+        layout.len = text.len();
+        layout.width = px(width);
+        layout.runs = runs
             .into_iter()
             .map(|glyphs| ShapedRun {
                 font_id: FontId(0),

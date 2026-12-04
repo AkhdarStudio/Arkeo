@@ -16,6 +16,9 @@ function CargoCheck([string] $Name, [string[]] $CargoArgs) {
     Write-Host "::error title=$Name::$escaped"
     throw "$Name failed with exit code $code"
   }
+  $summary = (Get-Content $log -Tail 24) -join "`n"
+  $summary = $summary.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+  Write-Host "::notice title=$Name::$summary"
 }
 if ($Stage -eq 'build') {
   CargoCheck 'build' @('build', '--locked', '-p', 'arkeo-app')

@@ -748,7 +748,7 @@ pub fn read_reg_string(
 
 #[cfg(test)]
 mod locale_tests {
-    use super::{display_locale_for, locale_for, text_locale};
+    use super::{display_locale_for, locale_for, preferred_ui_locale, text_locale};
 
     #[test]
     fn display_language_without_a_translation_is_none() {
