@@ -315,7 +315,7 @@ mod access_tests {
     /// The pane row's "⋯" adds to a menu (#474): "Sort by" to the selection's, and in a split
     /// tab synchronized browsing and compare to it or to the folder's.
     fn more_menus() -> Vec<(String, String)> {
-        const SELECTION: [&str; 8] = [
+        const SELECTION: [&str; 7] = [
             "folder",
             "folder_rm",
             "file_archive",

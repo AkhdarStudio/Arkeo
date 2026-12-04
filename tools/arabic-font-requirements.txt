@@ -1,0 +1,5 @@
+fonttools==4.69.1
+freetype-py==2.5.1
+pillow==13.0.0
+PyYAML==6.0.4
+uharfbuzz==0.57.0

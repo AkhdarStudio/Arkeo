@@ -407,7 +407,11 @@ impl PopupState {
                     row_top,
                     size,
                     work,
-                    parent.left.get(),
+                    if matches!(&parent.anchor, Anchor::Beside { .. }) {
+                        parent.left.get()
+                    } else {
+                        crate::theme::is_rtl()
+                    },
                     phys(OVERLAP, scale),
                 )
             }

@@ -71,6 +71,16 @@ pub trait UiDirection: gpui::Styled + Sized {
         }
     }
 
+    /// Margin at the reading end (left in RTL, right in LTR).
+    #[must_use]
+    fn ui_margin_end(self, margin: gpui::Pixels) -> Self {
+        if is_rtl() {
+            self.ml(margin)
+        } else {
+            self.mr(margin)
+        }
+    }
+
     /// Align interface labels to the reading start. This is inherited by child text;
     /// text inputs continue to choose their direction from their own content.
     #[must_use]
@@ -120,9 +130,11 @@ static FONT: parking_lot::RwLock<Option<gpui::SharedString>> = parking_lot::RwLo
 
 /// UI font.
 pub(crate) fn ui_font() -> gpui::SharedString {
-    FONT.read()
-        .clone()
-        .unwrap_or_else(|| default_ui_font().into())
+    chosen_font(FONT.read().clone(), is_rtl())
+}
+
+fn chosen_font(custom: Option<gpui::SharedString>, rtl: bool) -> gpui::SharedString {
+    custom.unwrap_or_else(|| default_font(rtl).into())
 }
 
 /// Sets the UI font (empty string means default). Returns whether it changed.
@@ -2093,6 +2105,12 @@ mod tests {
     fn arabic_default_font_does_not_change_other_languages() {
         assert_eq!(default_font(true), ARABIC_UI_FONT);
         assert_eq!(default_font(false), DEFAULT_UI_FONT);
+        for rtl in [true, false] {
+            assert_eq!(
+                chosen_font(Some("Custom Font".into()), rtl).as_ref(),
+                "Custom Font"
+            );
+        }
     }
 
     /// Inner corners follow the outer ones: a menu's rows, inset from its sides, round off with

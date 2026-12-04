@@ -69,7 +69,7 @@ fn switching_to_arabic_and_back_mirrors_the_sidebar_and_settings(cx: &mut TestAp
     let _restore = RestoreUi::new();
     let (ws, cx) = arabic_window(cx);
     assert!(theme::is_rtl());
-    assert_eq!(rust_i18n::locale().as_ref(), "ar");
+    assert_eq!(&*rust_i18n::locale(), "ar");
     assert_eq!(t!("settings.title").as_ref(), "الإعدادات");
     let sidebar = cx.debug_bounds("sidebar-column").expect("sidebar drawn");
     assert!(
@@ -140,5 +140,32 @@ fn arabic_horizontal_tab_title_does_not_overlap_close_button(cx: &mut TestAppCon
     assert!(
         title.right() <= close.left(),
         "title {title:?}, close {close:?}"
+    );
+}
+
+#[gpui::test]
+fn arabic_submenu_uses_left_to_enter_and_right_to_return(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    right_click(&view, cx, None);
+    wait_until(cx, &view, "Windows menu loaded", |v| {
+        v.context_menu
+            .open
+            .as_ref()
+            .is_some_and(|m| m.shell_state().0)
+    });
+    super::popup_menus::highlight_row(cx, &t!("menu.more_options"));
+    cx.simulate_keystrokes("left");
+    redraw(cx);
+    assert_eq!(
+        view.update(cx, |v, _| v.context_menu.open.as_ref().unwrap().depth()),
+        1
+    );
+    cx.simulate_keystrokes("right");
+    redraw(cx);
+    assert_eq!(
+        view.update(cx, |v, _| v.context_menu.open.as_ref().unwrap().depth()),
+        0
     );
 }

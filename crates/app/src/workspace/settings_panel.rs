@@ -1202,7 +1202,7 @@ impl Render for SettingsPanel {
                     .flex_col()
                     .flex_1()
                     .min_h_0()
-                    .mr(theme::paper_gap())
+                    .ui_margin_end(theme::paper_gap())
                     .mb(theme::paper_gap())
                     .rounded(theme::r_paper())
                     .bg(theme::paper())

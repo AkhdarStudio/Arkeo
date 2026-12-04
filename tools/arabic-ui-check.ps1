@@ -1,6 +1,6 @@
 # Runs on a Windows desktop runner, not a browser simulation. Keep the last diagnostic lines
 # in check annotations too, so compilation failures can be read without downloading artifacts.
-param([ValidateSet('build', 'test')] [string] $Stage = 'test')
+param([ValidateSet('build', 'test', 'lint')] [string] $Stage = 'test')
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force 'arabic-checks' | Out-Null
 function CargoCheck([string] $Name, [string[]] $CargoArgs) {
@@ -19,6 +19,9 @@ function CargoCheck([string] $Name, [string[]] $CargoArgs) {
 }
 if ($Stage -eq 'build') {
   CargoCheck 'build' @('build', '--locked', '-p', 'arkeo-app')
+} elseif ($Stage -eq 'lint') {
+  CargoCheck 'format' @('fmt', '--all', '--check')
+  CargoCheck 'clippy' @('clippy', '--locked', '--workspace', '--all-targets', '--', '-D', 'warnings')
 } else {
   CargoCheck 'arabic-app' @('test', '--locked', '-p', 'arkeo-app', 'arabic', '--', '--test-threads=1')
   CargoCheck 'arabic-theme' @('test', '--locked', '-p', 'arkeo-ui', 'arabic', '--', '--test-threads=1')

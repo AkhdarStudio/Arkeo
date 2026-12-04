@@ -60,3 +60,14 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 توجد الصور وسجلات الأخطاء ضمن artifact باسم `arabic-ui-<commit>`.
 يمكن تشغيله بواسطة `gh workflow run arabic-ui.yml --ref <branch>`.
 محليًا على Windows: `./tools/window-shots.ps1 -Theme light -Language ar` بعد بناء التطبيق.
+
+لفحص تغطية الخط وتشكيل الحروف محليًا (حتى على Linux)، من جذر المستودع:
+
+```sh
+python -m venv .arena/venv
+.arena/venv/bin/pip install -r tools/arabic-font-requirements.txt
+.arena/venv/bin/python tools/check-arabic-font.py
+```
+
+ينتج الفحص عيّنة خط في `.arena/arabic-font-preview.png` باستخدام HarfBuzz وFreeType؛
+هذه عيّنة للخط وليست لقطة من التطبيق أو بديلًا عن اختبار واجهة Windows.

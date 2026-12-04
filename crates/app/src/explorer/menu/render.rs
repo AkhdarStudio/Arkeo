@@ -19,7 +19,7 @@ use crate::explorer::Explorer;
 use crate::media::MenuIcon;
 use crate::settings::SettingsStore;
 use crate::shell::Access;
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 /// A row's text with its access key underlined, when the underlines are shown. The CJK form
 /// writes the key after the text, as `(O)`, which is there whether underlined or not.
@@ -324,6 +324,7 @@ impl Explorer {
             .bg(theme::overlay())
             .shadow(theme::elev_menu())
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_14())
             .text_color(theme::text())
             .relative()
@@ -363,7 +364,7 @@ impl Explorer {
     ) -> AnyElement {
         div()
             .mx(theme::s_4())
-            .flex()
+            .ui_row()
             .gap(theme::s_2())
             .children(items.iter().enumerate().map(|(ix, item)| {
                 let command = item.command;
@@ -448,7 +449,7 @@ impl Explorer {
             })
             .flex_none()
             .size(crate::theme::scaled_px(22.))
-            .mr(-theme::s_4())
+            .map(|d| if theme::is_rtl() { d.ml(-theme::s_4()) } else { d.mr(-theme::s_4()) })
             .flex()
             .items_center()
             .justify_center()
@@ -522,11 +523,16 @@ impl Explorer {
         let mark = marks.then(|| row_mark(icon, glyph, checked));
         // Chevrons point left when this level's submenu opens to the left, and in a level that
         // itself opened to the left.
-        let chevron_left = menu
-            .popups
-            .get(level + 1)
-            .or_else(|| menu.popups.get(level))
-            .is_some_and(|p| p.state.opens_left());
+        let chevron_left = menu.popups.get(level + 1).map_or_else(
+            || {
+                if level == 0 {
+                    theme::is_rtl()
+                } else {
+                    menu.popups.get(level).is_some_and(|p| p.state.opens_left())
+                }
+            },
+            |p| p.state.opens_left(),
+        );
         let group: SharedString = format!("menu-row-{key}").into();
         let pin_button = pin.map(|pin| Self::pin_button(key, pin, pinned, group.clone(), cx));
         div()
@@ -545,7 +551,7 @@ impl Explorer {
             .h(theme::h_ctl_sm() + theme::s_4())
             .mx(theme::s_4())
             .px(theme::s_8())
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_8())
             .rounded(theme::r_8())
@@ -616,7 +622,8 @@ impl Explorer {
             .children(shortcut.map(|s| {
                 div()
                     .flex_none()
-                    .pl(theme::s_16())
+                    .map(|d| if theme::is_rtl() { d.pr(theme::s_16()) } else { d.pl(theme::s_16()) })
+                    .text_left()
                     .text_size(theme::fs_12())
                     .text_color(theme::text_subtle())
                     .child(s)

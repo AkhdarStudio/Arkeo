@@ -425,8 +425,13 @@ pub(in crate::workspace) fn choice_with<T: Copy + PartialEq + 'static>(
         .key_stop()
         .h(theme::h_ctl())
         .min_w(dropdown_min_w())
-        .pl(theme::s_12())
-        .pr(theme::s_8())
+        .map(|d| {
+            if theme::is_rtl() {
+                d.pr(theme::s_12()).pl(theme::s_8())
+            } else {
+                d.pl(theme::s_12()).pr(theme::s_8())
+            }
+        })
         .ui_row()
         .items_center()
         .justify_between()
