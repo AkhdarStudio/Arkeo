@@ -649,3 +649,66 @@ fn arabic_menu_hides_latin_suffixes_until_keyboard_cues_are_used(cx: &mut TestAp
         "hidden mnemonic still operates the submenu"
     );
 }
+
+/// Mirror the preview's chrome, not its file data. Exercise runtime switching too: translating
+/// the labels alone used to leave the icons on the English side of a wide, right-aligned label.
+#[gpui::test]
+fn arabic_preview_info_mirrors_icons_labels_values_and_title(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    cx.update(|_, cx| crate::prefs::set_preview_width(Some(px(420.)), cx));
+    view.update(cx, |v, cx| {
+        v.display.preview_pane = true;
+        cx.notify();
+    });
+    cx.simulate_keystrokes("down");
+    wait_until_app(cx, &view, "preview loaded", |v, cx| {
+        v.preview
+            .read(cx)
+            .shown()
+            .is_some_and(|p| !matches!(p.body, crate::explorer::PreviewBody::Loading(_)))
+    });
+    for language in [Language::Ar, Language::En, Language::Ar] {
+        choose_language(language, cx);
+        let label = cx.debug_bounds("pane-info-label-0").expect("type label");
+        let key = cx.debug_bounds("pane-info-key-0").expect("type text");
+        let icon = cx.debug_bounds("pane-info-icon-0").expect("type icon");
+        let value = cx.debug_bounds("pane-info-value-0").expect("type value");
+        let kind = cx.debug_bounds("pane-kind").expect("title icon");
+        let name = cx.debug_bounds("pane-name").expect("title name");
+        let actions = cx.debug_bounds("pane-actions").expect("title actions");
+        if theme::is_rtl() {
+            assert!(label.left() >= value.right(), "Arabic label right of value");
+            assert!(
+                icon.left() >= key.right(),
+                "Arabic icon right of label text"
+            );
+            assert!(
+                kind.left() >= name.right(),
+                "Arabic title icon on the right"
+            );
+            assert!(actions.right() <= name.left(), "Arabic actions on the left");
+        } else {
+            assert!(label.right() <= value.left(), "English label left of value");
+            assert!(
+                icon.right() <= key.left(),
+                "English icon left of label text"
+            );
+            assert!(
+                kind.right() <= name.left(),
+                "English title icon on the left"
+            );
+            assert!(
+                actions.left() >= name.right(),
+                "English actions on the right"
+            );
+        }
+        let rows = view.update(cx, |v, cx| v.preview.read(cx).preview_info_for_test());
+        assert!(
+            rows.iter()
+                .any(|(key, value)| key == t!("col.location").as_ref() && value == r"C:\arabic"),
+            "locale switching preserves the literal location"
+        );
+    }
+}

@@ -2743,7 +2743,7 @@ mod rtl_tests {
                 // Normal fields keep their existing boundary convention.
                 input.path_mode = false;
                 assert_eq!(input.caret_x(&line, 6), px(64.));
-            })
+            });
         });
     }
 
