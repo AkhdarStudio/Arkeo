@@ -94,6 +94,7 @@ impl Dropdown {
             .bg(theme::overlay())
             .shadow(theme::elev_menu())
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_14())
             .text_color(theme::text())
             .when(scrolls, StatefulInteractiveElement::overflow_y_scroll)

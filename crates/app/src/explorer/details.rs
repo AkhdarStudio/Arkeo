@@ -67,6 +67,7 @@ pub(super) struct DetailsView {
     /// Dates as their columns show them (see [`DateTexts`]); drawing reads them through `&self`.
     dates: RefCell<DateTexts>,
     pub(super) scroll_direction: Rc<Cell<Option<(bool, Pixels)>>>,
+    pub(super) search_scroll_direction: Rc<Cell<Option<(bool, Pixels)>>>,
 }
 
 impl DetailsView {
@@ -77,6 +78,7 @@ impl DetailsView {
             link_targets: LinkTargets::default(),
             dates: RefCell::default(),
             scroll_direction: Rc::default(),
+            search_scroll_direction: Rc::default(),
         }
     }
 
@@ -793,16 +795,25 @@ impl Explorer {
     /// Tests: each header column's left edge and width, in window coordinates.
     #[cfg(test)]
     pub(crate) fn header_columns_for_test(&self) -> Vec<(Col, Pixels, Pixels)> {
+        let rtl = theme::is_rtl();
         let mut left = self.list_bounds.get().left()
-            + theme::list_inset()
-            + layout::row_pad_l()
+            + if rtl {
+                theme::s_8() + layout::list_gutter() + self.details_content_width()
+                    - layout::row_pad_l()
+            } else {
+                theme::list_inset() + layout::row_pad_l()
+            }
             + self.measured.header_x.get().unwrap_or_default();
         std::iter::once(Col::Name)
             .chain(self.detail_columns())
             .map(|col| {
                 let width = self.column_width(col);
-                let at = left;
-                left += width + layout::col_gap();
+                let at = if rtl { left - width } else { left };
+                left += if rtl {
+                    -(width + layout::col_gap())
+                } else {
+                    width + layout::col_gap()
+                };
                 (col, at, width)
             })
             .collect()

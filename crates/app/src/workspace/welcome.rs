@@ -37,7 +37,7 @@ use crate::assets::Icon;
 use crate::keynav::KeyStop as _;
 use crate::onboarding::{Connect, Source, Takeover};
 use crate::settings::{Density, Material, Settings, SettingsStore};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 actions!(workspace, [GuideNextStop, GuidePrevStop, GuideSkip]);
 
@@ -432,7 +432,7 @@ fn header(step: Step) -> AnyElement {
         .gap(theme::s_4())
         .child(
             div()
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_8())
                 .text_size(theme::fs_12())
@@ -455,7 +455,7 @@ fn header(step: Step) -> AnyElement {
         // Progress: one segment per step, filled up to this one.
         .child(
             div()
-                .flex()
+                .ui_row()
                 .gap(theme::s_4())
                 .children((0..count).map(|ix| {
                     div()
@@ -493,7 +493,7 @@ fn footer(step: Step, cx: &mut Context<Workspace>) -> AnyElement {
         t!("onboarding.next")
     };
     div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_8())
         .child(div().flex_1().min_w_0().child(
@@ -668,7 +668,7 @@ fn changes(picked: Option<Source>, settings: &Settings) -> AnyElement {
         )
         .children(items.into_iter().map(|item| {
             div()
-                .flex()
+                .ui_row()
                 .gap(theme::s_8())
                 .child(
                     div()
@@ -823,7 +823,7 @@ fn connect_step(window: &Window, cx: &App) -> AnyElement {
         .child(group)
         .child(
             div()
-                .flex()
+                .ui_row()
                 .items_start()
                 .gap(theme::s_8())
                 .text_size(theme::fs_12())
@@ -932,7 +932,7 @@ fn option_row(
         )
         .w_full()
         .p(theme::s_6())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_12())
         .rounded(theme::r_8())
@@ -1042,14 +1042,14 @@ fn pin_row(ix: usize, path: &std::path::Path, on: bool) -> AnyElement {
         .a11y_lazy(gpui::Role::CheckBox, move || label)
         .key_stop()
         .aria_toggled(crate::a11y::toggled(on))
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_8())
         .cursor_pointer()
         .child(
             div()
                 .size(theme::icon())
-                .flex()
+                .ui_row()
                 .flex_none()
                 .items_center()
                 .justify_center()
@@ -1119,7 +1119,7 @@ pub(super) fn whats_new_entry(page: FocusHandle, cx: &App) -> Option<AnyElement>
             .id("whats-new-guide")
             .debug_selector(|| "whats-new-guide".to_owned())
             .p(theme::s_16())
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_12())
             .rounded(theme::r_8())
@@ -1184,7 +1184,7 @@ fn bar(width: f32, color: gpui::Rgba) -> gpui::Div {
 /// A list row: a small icon and text lines of `widths` (the first is the name).
 fn list_row(widths: &[f32], selected: bool, c: TileLook) -> gpui::Div {
     div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap(px(4.))
         .px(px(2.))
@@ -1205,7 +1205,7 @@ fn tab_strip(c: TileLook) -> gpui::Div {
     div()
         .h(px(9.))
         .flex_none()
-        .flex()
+        .ui_row()
         .items_end()
         .gap(px(3.))
         .child(
@@ -1214,7 +1214,7 @@ fn tab_strip(c: TileLook) -> gpui::Div {
                 .h(px(8.))
                 .rounded(px(2.))
                 .bg(c.paper)
-                .flex()
+                .ui_row()
                 .items_center()
                 .px(px(3.))
                 .child(bar(18., c.ink)),
@@ -1223,7 +1223,7 @@ fn tab_strip(c: TileLook) -> gpui::Div {
             div()
                 .w(px(30.))
                 .h(px(8.))
-                .flex()
+                .ui_row()
                 .items_center()
                 .px(px(3.))
                 .child(bar(16., c.faint)),
@@ -1260,7 +1260,7 @@ fn source_preview(source: Source, (width, height): (f32, f32)) -> gpui::Div {
         paper(c)
             .child(
                 div()
-                    .flex()
+                    .ui_row()
                     .gap(px(4.))
                     .pb(px(1.))
                     .border_b_1()
@@ -1274,7 +1274,7 @@ fn source_preview(source: Source, (width, height): (f32, f32)) -> gpui::Div {
         Source::Explorer => frame.child(tab_strip(c)).child(
             div()
                 .flex_1()
-                .flex()
+                .ui_row()
                 .gap(px(5.))
                 .child(nav_pane(c, false))
                 .child(details(&[46., 22., 16.])),
@@ -1294,13 +1294,13 @@ fn source_preview(source: Source, (width, height): (f32, f32)) -> gpui::Div {
                 .child(
                     div()
                         .flex_1()
-                        .flex()
+                        .ui_row()
                         .gap(px(4.))
                         .child(panel())
                         .child(panel()),
                 )
                 .child(
-                    div().h(px(5.)).flex_none().flex().gap(px(2.)).children(
+                    div().h(px(5.)).flex_none().ui_row().gap(px(2.)).children(
                         (0..7).map(|_| div().flex_1().h_full().rounded(px(1.)).bg(c.paper)),
                     ),
                 )
@@ -1309,7 +1309,7 @@ fn source_preview(source: Source, (width, height): (f32, f32)) -> gpui::Div {
         Source::Opus => frame.child(tab_strip(c)).child(
             div()
                 .flex_1()
-                .flex()
+                .ui_row()
                 .gap(px(5.))
                 .child(nav_pane(c, true))
                 .child(details(&[42., 20., 18.])),
@@ -1317,13 +1317,13 @@ fn source_preview(source: Source, (width, height): (f32, f32)) -> gpui::Div {
         // Window buttons, the sidebar, and icons.
         Source::Finder => {
             frame
-                .child(div().flex().gap(px(3.)).children(
+                .child(div().ui_row().gap(px(3.)).children(
                     (0..3).map(|_| div().size(px(5.)).rounded(theme::R_FULL).bg(c.faint)),
                 ))
                 .child(
                     div()
                         .flex_1()
-                        .flex()
+                        .ui_row()
                         .gap(px(5.))
                         .child(nav_pane(c, false))
                         .child(icon_grid(c)),
@@ -1357,7 +1357,7 @@ fn nav_pane(c: TileLook, tree: bool) -> gpui::Div {
 fn icon_grid(c: TileLook) -> gpui::Div {
     paper(c).child(
         div()
-            .flex()
+            .ui_row()
             .flex_wrap()
             .gap(px(6.))
             .children((0..8).map(|ix| {
@@ -1388,7 +1388,7 @@ fn density_preview(density: Density, (width, height): (f32, f32)) -> gpui::Div {
         .h(px(height))
         .flex_none()
         .p(px(6.))
-        .flex()
+        .ui_row()
         .bg(c.frame)
         .child(
             paper(c)
@@ -1428,7 +1428,7 @@ fn material_preview(material: Material, (width, height): (f32, f32)) -> gpui::Di
                 .absolute()
                 .inset_0()
                 .p(px(6.))
-                .flex()
+                .ui_row()
                 .gap(px(6.))
                 .bg(gpui::Rgba {
                     a: frame_alpha,
@@ -1464,7 +1464,7 @@ fn takeover_preview(takeover: Takeover, (width, height): (f32, f32)) -> gpui::Di
         .h(px(20.))
         .flex_none()
         .p(px(2.))
-        .flex()
+        .ui_row()
         .rounded(px(3.))
         .border_1()
         .border_color(c.accent)
@@ -1478,7 +1478,7 @@ fn takeover_preview(takeover: Takeover, (width, height): (f32, f32)) -> gpui::Di
     let base = div()
         .w(px(width))
         .h(px(height))
-        .flex()
+        .ui_row()
         .items_center()
         .justify_center()
         .gap(px(4.))

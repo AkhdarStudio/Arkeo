@@ -185,13 +185,7 @@ impl Sidebar {
         // Just clicked: the chevron turns and, opening, the items drop in, as in a section.
         let cue = self.shelf_cue;
         let turning = cue.live_at(std::time::Instant::now()).then(|| cue.serial());
-        let turn = move |t: f32| {
-            gpui::Transformation::rotate(gpui::percentage(if open {
-                0.25 * t
-            } else {
-                0.25 * (1. - t)
-            }))
-        };
+        let turn = move |t: f32| theme::disclosure_rotation(open, t);
         let glyph = svg()
             .path(Icon::ChevronRight.path())
             .size(theme::icon_sm())

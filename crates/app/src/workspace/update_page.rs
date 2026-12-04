@@ -18,7 +18,7 @@ use crate::assets::Icon;
 use crate::build_info::{self, Channel};
 use crate::keynav::KeyStop as _;
 use crate::settings::Settings;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::update::{self, UpdateState};
 
 /// Summary text on the right side of the card: the update status. The version itself is shown
@@ -179,7 +179,7 @@ fn body(
         UpdateState::Available(release) => {
             let notes = release.clone();
             let actions = div()
-                .flex()
+                .ui_row()
                 .gap(theme::s_8())
                 .child(button(
                     "update-notes",
@@ -263,7 +263,7 @@ fn route_row(
     let a11y = crate::a11y::active();
     let spoken = SharedString::from(desc.clone());
     div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_12())
         .when(a11y, |d| {
@@ -387,7 +387,7 @@ fn row(
     let a11y = crate::a11y::active();
     let spoken = desc.as_ref().map(|d| SharedString::from(d.to_string()));
     div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_12())
         .when(a11y, |d| {
@@ -432,7 +432,7 @@ fn status_line(
         .min_h(crate::theme::scaled_px(40.))
         .px(theme::s_12())
         .py(theme::s_8())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_8())
         .rounded(theme::r_8())
@@ -488,7 +488,7 @@ pub(super) fn sidebar_badge(cx: &App) -> Option<AnyElement> {
         .mr(theme::s_8())
         .px(theme::s_6())
         .h(theme::s_20())
-        .flex()
+        .ui_row()
         .items_center()
         .rounded(theme::R_FULL)
         .bg(theme::signal_wash())
@@ -639,7 +639,7 @@ fn notice_card(version: &str, body: String, actions: Vec<AnyElement>) -> AnyElem
             .text_size(theme::fs_13())
             .child(
                 div()
-                    .flex()
+                    .ui_row()
                     .items_start()
                     .gap(theme::s_12())
                     .child(
@@ -670,7 +670,7 @@ fn notice_card(version: &str, body: String, actions: Vec<AnyElement>) -> AnyElem
             .when(!actions.is_empty(), |d| {
                 d.child(
                     div()
-                        .flex()
+                        .ui_row()
                         .justify_end()
                         .gap(theme::s_8())
                         .children(actions),

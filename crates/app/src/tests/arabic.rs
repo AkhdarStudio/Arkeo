@@ -351,7 +351,13 @@ fn arabic_details_resize_handle_grows_column_to_the_left(cx: &mut TestAppContext
     let _restore = RestoreUi::new();
     let (ws, cx) = arabic_window(cx);
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    let before = view.update(cx, |v, _| v.column_width(crate::prefs::Col::Name));
+    let before = view.update(cx, |v, _| {
+        v.header_columns_for_test()
+            .into_iter()
+            .find(|(c, _, _)| *c == crate::prefs::Col::Name)
+            .expect("Name width")
+            .2
+    });
     let handle = cx.debug_bounds("column-resize-name").expect("Name divider");
     let at = handle.center();
     let end = at - point(theme::s_24(), px(0.));
@@ -359,7 +365,13 @@ fn arabic_details_resize_handle_grows_column_to_the_left(cx: &mut TestAppContext
     cx.simulate_mouse_move(end, Some(MouseButton::Left), Modifiers::none());
     cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
     redraw(cx);
-    let after = view.update(cx, |v, _| v.column_width(crate::prefs::Col::Name));
+    let after = view.update(cx, |v, _| {
+        v.header_columns_for_test()
+            .into_iter()
+            .find(|(c, _, _)| *c == crate::prefs::Col::Name)
+            .expect("Name width")
+            .2
+    });
     assert!(
         (after - before - theme::s_24()).abs() < px(1.),
         "{before:?} -> {after:?}"
@@ -383,4 +395,59 @@ fn arabic_icon_grid_starts_right_and_left_arrow_selects_next(cx: &mut TestAppCon
         view.update(cx, |v, _| selected_name(v)),
         Some("example.txt".to_owned())
     );
+}
+
+#[gpui::test]
+fn arabic_details_marquee_selects_drawn_rows_not_the_blank_left_gutter(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    let list = view.update(cx, |v, _| v.list_bounds_for_test());
+    let first = cx.debug_bounds("name:folder").expect("first name");
+    let last = cx.debug_bounds("name:second.txt").expect("last name");
+    for (x, expected) in [(first.center().x, 3), (list.left() + px(1.), 0)] {
+        let start = point(x, last.bottom() + theme::h_row() * 2.);
+        let end = point(x + px(1.), first.center().y);
+        cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(end, Some(MouseButton::Left), Modifiers::none());
+        cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
+        redraw(cx);
+        assert_eq!(view.update(cx, |v, _| selected_names(v).len()), expected);
+    }
+}
+
+#[gpui::test]
+fn arabic_narrow_details_keep_name_visible_at_the_reading_start(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    cx.simulate_resize(gpui::size(px(800.), px(700.)));
+    redraw(cx);
+    let name = cx.debug_bounds("name:folder").expect("folder name");
+    let list = view.update(cx, |v, _| v.list_bounds_for_test());
+    assert!(
+        name.right() <= list.right(),
+        "Name remains visible after horizontal overflow"
+    );
+    assert!(name.left() > list.left());
+}
+
+#[gpui::test]
+fn arabic_column_parent_and_navigation_follow_reading_direction(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    cx.dispatch_action(crate::explorer::ViewColumns);
+    redraw(cx);
+    let parent = cx.debug_bounds("parent-column").expect("parent column");
+    let folder = cx.debug_bounds("name:folder").expect("current column");
+    assert!(
+        parent.left() > folder.right(),
+        "parent precedes current on the right"
+    );
+    cx.simulate_click(folder.center(), Modifiers::none());
+    cx.simulate_keystrokes("left");
+    wait_until(cx, &view, "left enters folder", loaded(r"C:\arabic\folder"));
+    cx.simulate_keystrokes("right");
+    wait_until(cx, &view, "right returns to parent", loaded(r"C:\arabic"));
 }

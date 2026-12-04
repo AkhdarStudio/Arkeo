@@ -547,7 +547,13 @@ impl Explorer {
             div()
                 .absolute()
                 .top(theme::s_6())
-                .left(theme::s_6())
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.right(theme::s_6())
+                    } else {
+                        d.left(theme::s_6())
+                    }
+                })
                 .child(self.item_checkbox(ix, is_selected, cx))
         })
     }
@@ -777,7 +783,11 @@ impl Explorer {
             list.with_horizontal_sizing_behavior(gpui::ListHorizontalSizingBehavior::Unconstrained);
         let base = handle.0.borrow().base_handle.clone();
         let watch_handle = base.clone();
-        let direction = Rc::clone(&self.details.scroll_direction);
+        let direction = Rc::clone(if self.search.mode {
+            &self.details.search_scroll_direction
+        } else {
+            &self.details.scroll_direction
+        });
         let rtl = theme::is_rtl();
         let watch = gpui::canvas(
             move |_, window, _| {
