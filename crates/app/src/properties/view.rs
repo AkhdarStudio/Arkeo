@@ -17,7 +17,7 @@ use super::{
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::explorer::{caption_buttons, kind_icon};
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 /// From this width on the cards sit in two columns, below it in one.
 const TWO_COLUMNS_FROM: f32 = 680.;
@@ -81,7 +81,7 @@ impl Properties {
             .debug_selector(|| "props-hero".to_owned())
             .size(HERO)
             .flex_none()
-            .flex()
+            .ui_row()
             .items_center()
             .justify_center()
             .overflow_hidden()
@@ -100,7 +100,7 @@ impl Properties {
                 .min_w_0()
                 .h(theme::h_ctl())
                 .px(theme::s_12())
-                .flex()
+                .ui_row()
                 .items_center()
                 .rounded(theme::R_FULL)
                 .bg(theme::input_surface())
@@ -143,7 +143,7 @@ impl Properties {
             + actions.as_ref().map_or(0., |(_, h)| h + 8.))
         .max(HERO_H);
         let element = div()
-            .flex()
+            .ui_row()
             .items_start()
             .gap(theme::s_16())
             .child(thumb)
@@ -182,7 +182,7 @@ impl Properties {
     fn actions(&self, cx: &mut Context<Self>) -> Option<(AnyElement, f32)> {
         self.loaded.as_ref()?;
         let single = self.single();
-        let mut row = div().flex().flex_wrap().gap(theme::s_8());
+        let mut row = div().ui_row().flex_wrap().gap(theme::s_8());
         if let Some(item) = single {
             row = row.child(action(
                 "props-act-open",
@@ -261,7 +261,7 @@ impl Properties {
         div()
             .flex_none()
             .h(px(EST_TITLE))
-            .flex()
+            .ui_row()
             .items_center()
             .child(
                 div()
@@ -270,7 +270,7 @@ impl Properties {
                     .flex_1()
                     .h_full()
                     .px(theme::s_16())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .gap(theme::s_8())
                     .child(
@@ -289,7 +289,17 @@ impl Properties {
                             .child(title),
                     ),
             )
-            .child(div().pr(theme::s_8()).child(caption_buttons(window)))
+            .child(
+                div()
+                    .map(|d| {
+                        if theme::is_rtl() {
+                            d.pl(theme::s_8())
+                        } else {
+                            d.pr(theme::s_8())
+                        }
+                    })
+                    .child(caption_buttons(window)),
+            )
             .into_any_element()
     }
 
@@ -313,7 +323,7 @@ impl Properties {
             })
             .child(
                 div()
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .justify_between()
                     .child(button(
@@ -373,7 +383,7 @@ impl Render for Properties {
             let grid = if columns {
                 estimate += left_h.max(right_h);
                 div()
-                    .flex()
+                    .ui_row()
                     .items_start()
                     .gap(theme::s_16())
                     .child(
@@ -431,6 +441,7 @@ impl Render for Properties {
             .flex_col()
             .bg(theme::frame())
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_13())
             .text_color(theme::text())
             .child(self.title_bar(window))

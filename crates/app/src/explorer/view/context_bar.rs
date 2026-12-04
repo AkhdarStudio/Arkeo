@@ -26,7 +26,7 @@ use super::buttons::vertical_divider;
 use super::cells::lists_shares;
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::TooltipBelowExt as _;
 
 /// Below this pane width context bar buttons show icons only
@@ -89,11 +89,13 @@ impl Explorer {
             })
             .when(summary, |d| d.tooltip_below(self.query.clone()))
             .h(theme::h_ctl())
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_6())
             .when(collapsed, gpui::Styled::justify_center)
-            .when(!collapsed, |d| d.pl(theme::s_12()).pr(theme::s_4()))
+            .when(!collapsed, |d| {
+                if theme::is_rtl() { d.pr(theme::s_12()).pl(theme::s_4()) } else { d.pl(theme::s_12()).pr(theme::s_4()) }
+            })
             .rounded(theme::R_FULL)
             .border_1()
             .map(|d| {
@@ -121,6 +123,8 @@ impl Explorer {
                         .overflow_hidden()
                         .when(summary, |d| {
                             d.relative()
+                                // Keep the caret hit-test origin used by search_summary_pressed.
+                                .text_left()
                                 .truncate()
                                 .text_color(theme::text())
                                 .child(self.search_summary_measure())
@@ -184,7 +188,7 @@ impl Explorer {
         div()
             .relative()
             .child(self.info_probe())
-            .flex()
+            .ui_row()
             .min_w_0()
             // Squeezed past its buttons (a small window at a large scale): cut off, rather than
             // drawn over the view buttons.
@@ -204,7 +208,7 @@ impl Explorer {
         div()
             .relative()
             .child(slot_probe(&self.row_slots.rest))
-            .flex()
+            .ui_row()
             .min_w_0()
             .items_center()
             .gap(theme::s_4())
@@ -248,7 +252,7 @@ impl Explorer {
         let tools = div()
             .relative()
             .child(self.tools_probe())
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_4())
@@ -265,7 +269,7 @@ impl Explorer {
                 d.child(self.render_dual_toggles(cx))
             });
         div()
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_4())
@@ -354,7 +358,7 @@ impl Explorer {
             .debug_selector(|| "selection-actions".to_owned())
             .relative()
             .child(self.info_probe())
-            .flex()
+            .ui_row()
             .min_w_0()
             .items_center()
             .gap(theme::s_4())
@@ -630,7 +634,7 @@ impl Explorer {
             .debug_selector(|| "selection-actions".to_owned())
             .relative()
             .child(self.info_probe())
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .child(more_button("sel-more", cx))
@@ -657,7 +661,7 @@ impl Explorer {
         let name = peer_name(self.peer_target().filter(|_| copy || moves)?);
         Some(
             div()
-                .flex()
+                .ui_row()
                 .min_w_0()
                 .items_center()
                 .gap(theme::s_4())
@@ -965,7 +969,7 @@ fn peer_button(
         .id(id)
         .h(theme::h_ctl_sm())
         .px(theme::s_8())
-        .flex()
+        .ui_row()
         // Truncate the folder name when space is short so the button isn't squeezed out.
         .when(show_label, |d| d.flex_shrink(1.).min_w(theme::s_32()))
         .when(!show_label, gpui::Styled::flex_none)
@@ -1006,7 +1010,7 @@ fn segment(
         .id(id)
         .w(crate::theme::scaled_px(28.))
         .h(super::super::viewopts::segment_h())
-        .flex()
+        .ui_row()
         .items_center()
         .justify_center()
         .cursor_pointer()

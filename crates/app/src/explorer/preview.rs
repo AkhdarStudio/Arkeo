@@ -730,7 +730,7 @@ impl Explorer {
             .bottom_0()
             // Starts on the border and covers the pane's padding: the list's scrollbar stops at
             // the border, so both stay easy to grab.
-            .when(!in_gap, |d| d.left_0().w(theme::s_8()))
+            .when(!in_gap, |d| if theme::is_rtl() { d.right_0().w(theme::s_8()) } else { d.left_0().w(theme::s_8()) })
             // The gap lies over the right pane's box: keep the press from reaching that pane,
             // which would make it the active side and hand the preview (and this drag) over.
             .when(in_gap, |d| d.left(-(gap + hit_w) / 2.).w(hit_w).occlude());
@@ -738,7 +738,14 @@ impl Explorer {
             .absolute()
             .top(if in_gap { theme::r_paper() } else { px(0.) })
             .bottom(if in_gap { theme::r_paper() } else { px(0.) })
-            .left(if in_gap { hit_w / 2. - px(1.) } else { px(0.) })
+            .map(|d| {
+                let inset = if in_gap { hit_w / 2. - px(1.) } else { px(0.) };
+                if !in_gap && theme::is_rtl() {
+                    d.right(inset)
+                } else {
+                    d.left(inset)
+                }
+            })
             .w(px(2.))
             .when(in_gap, |d| d.rounded(theme::R_FULL));
         Splitter::new("preview-resize", gpui::CursorStyle::ResizeColumn)
@@ -791,7 +798,7 @@ impl Explorer {
     /// dragging left widens it by as much as the cursor moved since the press.
     fn drag_preview_edge(&mut self, x: Pixels, cx: &mut Context<Self>) {
         if let Some((col, from, start)) = self.column_view.drag {
-            self.drag_view_column(col, start + x - from, cx);
+            self.drag_view_column(col, start + super::layout::inline_delta(x - from), cx);
             return;
         }
         let Some((from, start)) = self.preview_edge.drag_start else {
@@ -803,7 +810,12 @@ impl Explorer {
                 &self.fit_input(self.measured.paper_width, self.measured.screen.0.width),
             ),
         };
-        let width = (start + from - x).clamp(super::layout::preview_min(), room);
+        let delta = if self.hosts_shared_preview() {
+            from - x
+        } else {
+            super::layout::inline_delta(from - x)
+        };
+        let width = (start + delta).clamp(super::layout::preview_min(), room);
         crate::prefs::set_preview_width(Some(width), cx);
         self.preview_edge.resized = true;
         cx.notify();

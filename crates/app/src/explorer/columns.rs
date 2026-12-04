@@ -43,7 +43,7 @@ use crate::prefs::ViewColumn;
 use crate::settings::{Density, KeepsUnknownKeys};
 use crate::shell::{Place, PlaceKind};
 use crate::splitter::{DragEnd, Splitter};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Default width of the left (parent) column
 pub(super) fn parent_w() -> gpui::Pixels {
@@ -422,7 +422,7 @@ impl Explorer {
                     .relative()
                     .h(parent_row_h)
                     .px(theme::s_8())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .gap(theme::s_8())
                     .rounded(theme::r_8())
@@ -516,7 +516,7 @@ impl Explorer {
                     .relative()
                     .h(row_h)
                     .px(theme::s_8())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .gap(theme::s_8())
                     .rounded(theme::r_8())
@@ -547,7 +547,13 @@ impl Explorer {
             .flex()
             .flex_col()
             .pt(theme::s_4())
-            .border_r_1()
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.border_l_1()
+                } else {
+                    d.border_r_1()
+                }
+            })
             .border_color(theme::line());
         let Some(parent) = &self.column_view.parent else {
             return column.into_any_element();
@@ -791,7 +797,7 @@ impl Explorer {
             .absolute()
             .top_0()
             .bottom_0()
-            .left(self.parent_column_drawn() - theme::s_4())
+            .map(|d| if theme::is_rtl() { d.right(self.parent_column_drawn() - theme::s_4()) } else { d.left(self.parent_column_drawn() - theme::s_4()) })
             .w(theme::s_8())
             // Presses stay here: the list under it would clear the selection.
             .occlude();
@@ -817,7 +823,7 @@ impl Explorer {
             }))
             .on_drag(cx.listener(|this, e: &gpui::MouseMoveEvent, _, cx| {
                 if let Some((ViewColumn::Parent, from, start)) = this.column_view.drag {
-                    this.drag_view_column(ViewColumn::Parent, start + e.position.x - from, cx);
+                    this.drag_view_column(ViewColumn::Parent, start + layout::inline_delta(e.position.x - from), cx);
                 }
             }))
             .on_end(cx.listener(|this, _: &DragEnd, _, cx| {
@@ -931,6 +937,11 @@ fn chevron() -> impl IntoElement {
         .size(theme::icon_sm())
         .flex_none()
         .text_color(theme::text_subtle())
+        .when(theme::is_rtl(), |d| {
+            d.with_transformation(gpui::Transformation::rotate(gpui::radians(
+                std::f32::consts::PI,
+            )))
+        })
 }
 
 impl Explorer {

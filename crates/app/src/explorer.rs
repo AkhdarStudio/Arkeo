@@ -306,7 +306,10 @@ pub(crate) struct Services {
 pub(crate) enum AppEvent {
     Io(IoEvent),
     Search(SearchResults),
-    Places(Vec<Place>),
+    Places {
+        locale: String,
+        places: Vec<Place>,
+    },
     /// Refreshed disk capacity: (root, (free, total)).
     DiskSpace(Vec<(PathBuf, (u64, u64))>),
     OpenFailed {
@@ -1059,9 +1062,12 @@ impl Explorer {
     ) -> Self {
         let (events_tx, dir_service, search, event_loop) = Self::start_services(&services, cx);
 
-        let path_input = cx.new(|cx| TextInput::new(t!("path.placeholder").to_string(), cx));
+        let path_input = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("path.placeholder").into_owned(), cx).path_mode()
+        });
         let input_focus = path_input.read(cx).focus_handle(cx);
-        let filter_input = cx.new(|cx| TextInput::new(t!("filter.placeholder").to_string(), cx));
+        let filter_input = cx
+            .new(|cx| TextInput::dynamic_placeholder(|| t!("filter.placeholder").into_owned(), cx));
         // Thumbnail and system icon cache is shared app-wide; repaint when new images load.
         let media = MediaStore::global(&services, cx);
         let settings = SettingsStore::global(cx);
@@ -1266,7 +1272,9 @@ impl Explorer {
             let shell = Arc::clone(&services.shell);
             let tx = events_tx.clone();
             spawn_thread("places", move || {
-                let _ = tx.send(AppEvent::Places(shell.load_places()));
+                let locale = rust_i18n::locale().to_string();
+                let places = shell.load_places();
+                let _ = tx.send(AppEvent::Places { locale, places });
             });
         }
 

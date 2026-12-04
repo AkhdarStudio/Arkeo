@@ -37,7 +37,7 @@ use crate::redraw::Stores;
 use crate::scrollbar::ScrollbarDrag;
 use crate::settings::{Accent, Settings, SettingsStore};
 use crate::text_input::TextInput;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 mod about;
 mod appearance;
@@ -342,12 +342,13 @@ impl super::sidebar::Sidebar {
             .flex_none()
             .h(theme::h_row_side())
             // The places and tabs' left edge, so its icon and text line up with theirs (#686).
-            .ml(theme::s_12())
-            .mr(theme::s_8())
+            .map(|d| if theme::is_rtl() {
+                d.mr(theme::s_12()).ml(theme::s_8())
+            } else { d.ml(theme::s_12()).mr(theme::s_8()) })
             // Its bottom lines up with the paper's.
             .mb(theme::paper_gap())
-            .pl(theme::s_8())
-            .flex()
+            .map(|d| if theme::is_rtl() { d.pr(theme::s_8()) } else { d.pl(theme::s_8()) })
+            .ui_row()
             .items_center()
             .gap(theme::s_8())
             .rounded(theme::r_8())
@@ -577,7 +578,7 @@ impl Workspace {
                 .flex_1()
                 .min_w_0()
                 .h_full()
-                .flex()
+                .ui_row()
                 .child(panel)
                 .children(strip)
                 .into_any_element(),
@@ -616,7 +617,8 @@ impl SettingsPanel {
         subscriptions.push(cx.subscribe_in(&accent_input, window, Self::on_accent_input));
         let image_input = cx.new(|cx| {
             let mut input =
-                TextInput::new(t!("settings.background_path").to_string(), cx).key_stop();
+                TextInput::dynamic_placeholder(|| t!("settings.background_path").into_owned(), cx)
+                    .key_stop();
             input.set_text(
                 settings
                     .background_image
@@ -627,15 +629,20 @@ impl SettingsPanel {
             input
         });
         subscriptions.push(cx.subscribe_in(&image_input, window, Self::on_image_input));
-        let import_input =
-            cx.new(|cx| TextInput::new(t!("backup.import_placeholder").to_string(), cx).key_stop());
+        let import_input = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("backup.import_placeholder").into_owned(), cx)
+                .key_stop()
+        });
         subscriptions.push(cx.subscribe_in(&import_input, window, Self::on_import_input));
-        let app_input =
-            cx.new(|cx| TextInput::new(t!("openwith.placeholder").to_string(), cx).key_stop());
+        let app_input = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("openwith.placeholder").into_owned(), cx)
+                .key_stop()
+        });
         subscriptions.push(cx.subscribe_in(&app_input, window, Self::on_app_input));
         let route_input = cx.new(|cx| {
             let mut input =
-                TextInput::new(t!("update.route_placeholder").to_string(), cx).key_stop();
+                TextInput::dynamic_placeholder(|| t!("update.route_placeholder").into_owned(), cx)
+                    .key_stop();
             input.set_text(settings.update_route.clone(), cx);
             input
         });
@@ -924,13 +931,19 @@ impl SettingsPanel {
         div()
             .h(theme::h_bar())
             .flex_none()
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_2())
-            .pr(theme::s_8())
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.pl(theme::s_8())
+                } else {
+                    d.pr(theme::s_8())
+                }
+            })
             .child(
                 div()
-                    .flex()
+                    .ui_row()
                     .flex_none()
                     .items_center()
                     .gap(theme::s_8())
@@ -969,6 +982,7 @@ impl SettingsPanel {
         let nav_ring = nav_held && window.last_input_was_keyboard();
         div()
             .id("settings-nav")
+            .debug_selector(|| "settings-nav".to_owned())
             .a11y(gpui::Role::TabList, t!("settings.title"))
             .track_focus(&self.nav_focus)
             .key_stop_plain()
@@ -985,7 +999,7 @@ impl SettingsPanel {
             .flex()
             .flex_col()
             .gap(theme::s_2())
-            .border_r_1()
+            .map(|d| if theme::is_rtl() { d.border_l_1() } else { d.border_r_1() })
             .border_color(theme::line())
             .children(
                 PAGES
@@ -1008,7 +1022,7 @@ impl SettingsPanel {
                             .relative()
                             .h(theme::h_row() + theme::s_4())
                             .px(theme::s_12())
-                            .flex()
+                            .ui_row()
                             .items_center()
                             .gap(theme::s_12())
                             .rounded(theme::r_8())
@@ -1160,7 +1174,7 @@ impl Render for SettingsPanel {
                     .px(theme::s_32())
                     .pt(theme::s_24())
                     .pb(theme::s_32())
-                    .flex()
+                    .ui_row()
                     .justify_center()
                     .child(
                         div()
@@ -1200,7 +1214,7 @@ impl Render for SettingsPanel {
                     .flex_col()
                     .flex_1()
                     .min_h_0()
-                    .mr(theme::paper_gap())
+                    .ui_margin_end(theme::paper_gap())
                     .mb(theme::paper_gap())
                     .rounded(theme::r_paper())
                     .bg(theme::paper())
@@ -1209,7 +1223,7 @@ impl Render for SettingsPanel {
                     .child(
                         div()
                             .size_full()
-                            .flex()
+                            .ui_row()
                             .child(nav)
                             .child(div().flex_1().min_w_0().h_full().child(body)),
                     )
@@ -1225,6 +1239,17 @@ impl Render for SettingsPanel {
 /// What tests read of the Settings view.
 #[cfg(test)]
 impl SettingsPanel {
+    pub(crate) fn localized_inputs_for_test(&self) -> [(&'static str, Entity<TextInput>); 6] {
+        [
+            ("settings.find_setting", self.search.input.clone()),
+            ("shortcuts.search", self.shortcuts.input_for_test()),
+            ("settings.background_path", self.image_input.clone()),
+            ("backup.import_placeholder", self.import_input.clone()),
+            ("openwith.placeholder", self.app_input.clone()),
+            ("update.route_placeholder", self.route_input.clone()),
+        ]
+    }
+
     pub(crate) fn accent_input_for_test(&self) -> Entity<TextInput> {
         self.accent_input.clone()
     }

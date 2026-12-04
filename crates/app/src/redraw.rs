@@ -12,7 +12,21 @@
 //! Globals no view follows say why in `tests/source_checks.rs` (`drawn_globals_are_observed`), and
 //! so does every process-wide static with interior mutability (`shared_state_is_listed`).
 
-use gpui::{Context, Subscription};
+use gpui::{App, Context, Global, Subscription};
+
+/// Locale is process-wide. Notify views *after* it changes, independently of settings-observer
+/// order and even when both languages use the same direction and fallback font locale.
+#[derive(Default)]
+struct LanguageRevision(u64);
+
+impl Global for LanguageRevision {}
+
+pub(crate) fn language_changed(cx: &mut App) {
+    let next = cx
+        .try_global::<LanguageRevision>()
+        .map_or(1, |r| r.0.wrapping_add(1));
+    cx.set_global(LanguageRevision(next));
+}
 
 /// The shared state a view draws from, for [`follow`]; combine them with `|`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -63,7 +77,7 @@ impl std::ops::BitOr for Stores {
 /// Redraws the view of `cx` whenever one of `stores` changes. Call once, in the view's
 /// constructor, and keep what it returns for as long as the view lives.
 pub(crate) fn follow<V: 'static>(stores: Stores, cx: &mut Context<V>) -> Vec<Subscription> {
-    let mut watch = Vec::new();
+    let mut watch = vec![cx.observe_global::<LanguageRevision>(|_, cx| cx.notify())];
     if stores.has(Stores::SETTINGS) {
         // Read only: the settings exist before any view (memory-only in tests), and one made here
         // would be replaced by the app's own, leaving this one followed.

@@ -33,6 +33,14 @@ pub(super) fn close_room() -> Pixels {
     theme::s_20() + theme::s_4()
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Reveal {
+    active: usize,
+    count: usize,
+    width: Pixels,
+    rtl: bool,
+}
+
 /// The strip's own state, apart from the sidebar's: tabs on top don't draw the sidebar's tab list.
 #[derive(Default)]
 pub(super) struct Strip {
@@ -40,7 +48,7 @@ pub(super) struct Strip {
     pub(super) scroll: ScrollHandle,
     /// The tab last scrolled into view there (the active one, once each time it changes), and
     /// the strip's width then.
-    pub(super) revealed: std::cell::Cell<Option<(usize, Pixels)>>,
+    pub(super) revealed: Rc<std::cell::Cell<Option<Reveal>>>,
     /// The tab on top the pointer rests on (its place), as the strip was last laid out: its
     /// close button shows and takes its room from the title.
     pub(super) hovered: Rc<std::cell::Cell<Option<usize>>>,
@@ -97,6 +105,16 @@ fn step_to(
     target.clamp(-max, px(0.))
 }
 
+/// Convert between a logical tab index and its physical left-to-right scroll slot. This is
+/// its own inverse, and leaves the scroll handle's negative-offset convention unchanged.
+pub(super) const fn visual_slot(index: usize, count: usize, rtl: bool) -> usize {
+    if rtl {
+        count.saturating_sub(index + 1)
+    } else {
+        index
+    }
+}
+
 /// The tab under `mouse` in the strip, if any: only where the strip shows it, not where it is
 /// scrolled out of view.
 fn tab_at(scroll: &ScrollHandle, mouse: Point<Pixels>) -> Option<usize> {
@@ -118,6 +136,7 @@ fn hovered_tab(scroll: &ScrollHandle, window: &Window, cx: &App) -> Option<usize
         return None;
     }
     tab_at(scroll, window.mouse_position())
+        .map(|slot| visual_slot(slot, scroll.children_count(), theme::is_rtl()))
 }
 
 impl Workspace {
@@ -201,8 +220,28 @@ impl Workspace {
         let scroll = self.strip.scroll.clone();
         let hovered = Rc::clone(&self.strip.hovered);
         let drawn_hover = hovered.get();
+        let revealed = Rc::clone(&self.strip.revealed);
+        let active = self.active;
+        let count = self.tabs.len();
+        let rtl = theme::is_rtl();
         canvas(
             move |_, window, cx| {
+                // Read the new layout, not last frame's physical slots (which may still use
+                // the old direction or tab count after a language switch/open/close).
+                let reveal = Reveal {
+                    active,
+                    count,
+                    width: scroll.bounds().size.width,
+                    rtl,
+                };
+                if revealed.get() != Some(reveal) && scroll.children_count() == count {
+                    let slot = visual_slot(active, count, rtl);
+                    if scroll.bounds_for_item(slot).is_some() {
+                        revealed.set(Some(reveal));
+                        scroll.scroll_to_item(slot);
+                        window.refresh();
+                    }
+                }
                 let hover = hovered_tab(&scroll, window, cx);
                 if StripEdges::of(&scroll) != drawn || hover != drawn_hover {
                     hovered.set(hover);
@@ -301,5 +340,22 @@ mod tests {
             .map(|(l, r)| (l + px(200.), r + px(200.)))
             .collect();
         assert_eq!(step_to(view, &items, px(0.), px(650.), true), px(-50.));
+    }
+}
+
+#[cfg(test)]
+mod arabic_tests {
+    use super::*;
+
+    #[test]
+    fn arabic_visual_slots_reverse_order_and_round_trip() {
+        for count in 1..20 {
+            for index in 0..count {
+                let slot = visual_slot(index, count, true);
+                assert_eq!(slot, count - 1 - index);
+                assert_eq!(visual_slot(slot, count, true), index);
+                assert_eq!(visual_slot(index, count, false), index);
+            }
+        }
     }
 }

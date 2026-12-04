@@ -1,10 +1,10 @@
 //! Caption buttons that reach the screen edges when the window is maximized.
 //!
-//! A maximized window's top and right edges are the screen's, and Windows gives the pixels above
+//! A maximized window's top and trailing edges are the screen's, and Windows gives the pixels above
 //! the caption buttons, and the top-right corner, to those buttons (Fitts's law: a flick into the
 //! corner closes the window). Arkeo's buttons sit inset in its own title bar, so those pixels used
 //! to fall through to the bar. Each button therefore adds an invisible hit area that runs up to
-//! the top edge (and for Close, out to the right edge), registered as the same window control, so
+//! the top edge (and for Close, out to the trailing edge), registered as the same window control, so
 //! the system hit test (`WM_NCHITTEST`) answers `HTCLOSE` there.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,14 +23,14 @@ pub(crate) fn close_edge_hovered() -> bool {
 }
 
 /// How far from an edge a button may sit and still be stretched to it: the title bar's padding.
-/// A button further in (not in the window's top-right corner) keeps its own size.
+/// A button further in (not in the window's caption corner) keeps its own size.
 fn edge_reach() -> gpui::Pixels {
     crate::theme::s_16()
 }
 
 /// The extra hit area of a caption button drawn at `button` when the window is maximized: from
-/// the top edge down to the button's bottom, widened by `gap` to the right so the strip above the
-/// space between two buttons isn't dead, and for the `last` button out to the right edge. None
+/// the top edge down to the button's bottom, widened by `gap` toward the next button so the
+/// space between buttons isn't dead, and for Close out to the trailing screen edge. None
 /// when not maximized or when the button isn't next to the top edge.
 pub(crate) fn edge_hit_bounds(
     button: Bounds<Pixels>,
@@ -38,19 +38,32 @@ pub(crate) fn edge_hit_bounds(
     maximized: bool,
     last: bool,
     gap: Pixels,
+    rtl: bool,
 ) -> Option<Bounds<Pixels>> {
     if !maximized || button.top() > edge_reach() {
         return None;
     }
-    let right = if !last {
-        button.right() + gap
-    } else if viewport.width - button.right() <= edge_reach() {
-        viewport.width
+    let (left, right) = if rtl {
+        let left = if !last {
+            button.left() - gap
+        } else if button.left() <= edge_reach() {
+            px(0.)
+        } else {
+            button.left()
+        };
+        (left, button.right())
     } else {
-        button.right()
+        let right = if !last {
+            button.right() + gap
+        } else if viewport.width - button.right() <= edge_reach() {
+            viewport.width
+        } else {
+            button.right()
+        };
+        (button.left(), right)
     };
     Some(Bounds::from_corners(
-        point(button.left(), px(0.)),
+        point(left, px(0.)),
         point(right, button.bottom()),
     ))
 }
@@ -68,6 +81,7 @@ pub(crate) fn edge_hit(area: WindowControlArea, last: bool, gap: Pixels) -> impl
                 window.is_maximized(),
                 last,
                 gap,
+                crate::theme::is_rtl(),
             )
             .map(|b| window.insert_hitbox(b, HitboxBehavior::Normal))
         },
@@ -139,7 +153,7 @@ mod tests {
         let buttons = buttons();
         buttons.iter().enumerate().position(|(ix, b)| {
             b.contains(&at)
-                || edge_hit_bounds(*b, SCREEN, maximized, ix == 2, s_2())
+                || edge_hit_bounds(*b, SCREEN, maximized, ix == 2, s_2(), false)
                     .is_some_and(|e| e.contains(&at))
         })
     }
@@ -181,14 +195,34 @@ mod tests {
             point(crate::theme::scaled_px(100.), crate::theme::scaled_px(200.)),
             size(h_ctl(), h_ctl()),
         );
-        assert_eq!(edge_hit_bounds(low, SCREEN, true, true, s_2()), None);
+        assert_eq!(edge_hit_bounds(low, SCREEN, true, true, s_2(), false), None);
         // Close far from the right edge reaches the top, not across the window.
         let inner = Bounds::new(
             point(crate::theme::scaled_px(100.), crate::theme::scaled_px(8.)),
             size(h_ctl(), h_ctl()),
         );
-        let hit = edge_hit_bounds(inner, SCREEN, true, true, s_2()).expect("near the top");
+        let hit = edge_hit_bounds(inner, SCREEN, true, true, s_2(), false).expect("near the top");
         assert_eq!(hit.right(), inner.right());
         assert_eq!(hit.top(), px(0.));
+    }
+}
+
+#[cfg(test)]
+mod arabic_tests {
+    use super::*;
+    use gpui::size;
+
+    #[test]
+    fn arabic_maximized_close_reaches_the_top_left_corner() {
+        let viewport = size(px(1920.), px(1080.));
+        let close = Bounds::new(point(crate::theme::s_8(), px(4.)), size(px(32.), px(32.)));
+        let hit = edge_hit_bounds(close, viewport, true, true, px(2.), true).unwrap();
+        assert!(hit.contains(&point(px(0.), px(0.))));
+        assert_eq!(hit.right(), close.right());
+        assert!(edge_hit_bounds(close, viewport, false, true, px(2.), true).is_none());
+        let min = Bounds::new(point(px(80.), px(4.)), size(px(32.), px(32.)));
+        let hit = edge_hit_bounds(min, viewport, true, false, px(2.), true).unwrap();
+        assert_eq!(hit.left(), px(78.));
+        assert!(!hit.contains(&point(px(0.), px(0.))));
     }
 }

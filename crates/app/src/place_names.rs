@@ -91,9 +91,9 @@ pub(crate) fn share_label(share: &Path) -> String {
 pub(crate) fn place_label(names: &Names, place: &Place) -> String {
     match place.kind {
         PlaceKind::Drive { remote: true, .. } => {
-            shown_name(names, &place.path).unwrap_or_else(|| place.label.clone())
+            shown_name(names, &place.path).unwrap_or_else(|| place.display_label())
         }
-        _ => place.label.clone(),
+        _ => place.display_label(),
     }
 }
 

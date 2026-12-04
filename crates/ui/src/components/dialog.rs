@@ -10,7 +10,7 @@ use gpui::{
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::motion;
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 actions!(
     dialog,
@@ -237,6 +237,7 @@ impl RenderOnce for Dialog {
             .bg(theme::overlay())
             .shadow(theme::elev_3())
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_14())
             .text_color(theme::text())
             .child(theme::type_dialog_title(div().flex_none()).child(title))

@@ -892,12 +892,20 @@ impl ContextMenu {
     /// drawn (the CJK form with the key after it, as `(N)`).
     #[cfg(test)]
     pub(crate) fn key_of(&self, label: &str) -> Option<(char, String)> {
-        self.level(0).iter().find_map(|entry| match entry {
-            MenuEntry::Item(row) if row.label.as_ref() == label => row.access.map(|access| {
-                let text = drawn_text(row.label.clone(), access).0;
+        self.level(0).iter().find_map(|entry| {
+            let (text, access) = match entry {
+                MenuEntry::Item(row) => (&row.label, row.access),
+                MenuEntry::Submenu { label, access, .. } => (label, *access),
+                _ => return None,
+            };
+            if text.as_ref() != label {
+                return None;
+            }
+            access.map(|access| {
+                let text = access::visible_access(Some(access), self.cues, &rust_i18n::locale())
+                    .map_or_else(|| text.clone(), |a| drawn_text(text.clone(), a).0);
                 (access.key.to_ascii_uppercase(), text.to_string())
-            }),
-            _ => None,
+            })
         })
     }
 

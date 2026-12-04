@@ -19,19 +19,123 @@ use gpui::{BoxShadow, FontWeight, Hsla, Pixels, Rgba, point, px};
 
 use crate::assets::Icon;
 
+// --- UI direction ---
+
+/// The interface direction, not the direction of file paths or text entered by the user.
+static RTL: AtomicBool = AtomicBool::new(false);
+
+/// Whether a UI locale uses a right-to-left layout. Accept regional overrides as well.
+pub fn locale_is_rtl(locale: &str) -> bool {
+    locale
+        .split(['-', '_'])
+        .next()
+        .is_some_and(|language| language.eq_ignore_ascii_case("ar"))
+}
+
+/// Whether the interface is laid out from right to left.
+pub fn is_rtl() -> bool {
+    RTL.load(Ordering::Relaxed)
+}
+
+/// Sets the interface direction. The app refreshes all windows when this changes.
+pub fn set_rtl(rtl: bool) -> bool {
+    if RTL.swap(rtl, Ordering::Relaxed) == rtl {
+        return false;
+    }
+    touch();
+    true
+}
+
+/// Rotation of a disclosure chevron: inward when collapsed, down when expanded. `progress`
+/// runs from zero to one during the state change.
+pub fn disclosure_rotation(expanded: bool, progress: f32) -> gpui::Transformation {
+    let progress = if expanded { progress } else { 1. - progress };
+    let turns = if is_rtl() {
+        0.5 - 0.25 * progress
+    } else {
+        0.25 * progress
+    };
+    gpui::Transformation::rotate(gpui::percentage(turns))
+}
+
+/// Direction-aware layout for interface groups. Coordinate-based file views must mirror hit
+/// testing and keyboard navigation together with their rows. Keep media timelines, raw paths,
+/// document content and keyboard shortcut notation in their own physical order.
+pub trait UiDirection: gpui::Styled + Sized {
+    /// A horizontal UI row, with its first child at the reading start.
+    #[must_use]
+    fn ui_row(self) -> Self {
+        if is_rtl() {
+            self.flex().flex_row_reverse()
+        } else {
+            self.flex().flex_row()
+        }
+    }
+
+    /// Margin at the reading end (left in RTL, right in LTR).
+    #[must_use]
+    fn ui_margin_end(self, margin: gpui::Pixels) -> Self {
+        if is_rtl() {
+            self.ml(margin)
+        } else {
+            self.mr(margin)
+        }
+    }
+
+    /// Align interface labels to the reading start. This is inherited by child text;
+    /// text inputs continue to choose their direction from their own content.
+    #[must_use]
+    fn ui_text(self) -> Self {
+        if is_rtl() {
+            self.text_right()
+        } else {
+            self.text_left()
+        }
+    }
+}
+
+impl<T: gpui::Styled> UiDirection for T {}
+
 // --- Type ---
 
 /// Default UI font.
 pub const DEFAULT_UI_FONT: &str = "Segoe UI Variable Text";
+
+/// Default Arabic UI font, embedded in the executable (no system installation required).
+pub const ARABIC_UI_FONT: &str = "Noto Sans Arabic";
+
+/// Installs the bundled Arabic regular and semibold faces into this app's text system.
+/// Call before opening windows, so popup windows and text measurements use the same faces.
+pub fn register_fonts(cx: &gpui::App) -> gpui::Result<()> {
+    use std::borrow::Cow;
+
+    cx.text_system().add_fonts(vec![
+        Cow::Borrowed(include_bytes!("../assets/fonts/NotoSansArabic-Regular.ttf")),
+        Cow::Borrowed(include_bytes!(
+            "../assets/fonts/NotoSansArabic-SemiBold.ttf"
+        )),
+    ])
+}
+
+fn default_font(rtl: bool) -> &'static str {
+    if rtl { ARABIC_UI_FONT } else { DEFAULT_UI_FONT }
+}
+
+/// The default UI font for the current interface language (ignores a custom font).
+pub fn default_ui_font() -> &'static str {
+    default_font(is_rtl())
+}
 
 /// User-selected UI font (`None` if unchanged).
 static FONT: parking_lot::RwLock<Option<gpui::SharedString>> = parking_lot::RwLock::new(None);
 
 /// UI font.
 pub(crate) fn ui_font() -> gpui::SharedString {
-    FONT.read()
-        .clone()
-        .unwrap_or_else(|| DEFAULT_UI_FONT.into())
+    chosen_font(FONT.read().clone(), is_rtl())
+}
+
+fn chosen_font(custom: Option<gpui::SharedString>, rtl: bool) -> gpui::SharedString {
+    custom.unwrap_or_else(|| default_font(rtl).into())
 }
 
 /// Sets the UI font (empty string means default). Returns whether it changed.
@@ -1985,6 +2089,30 @@ fn to_oklch(color: Rgba) -> (f32, f32, f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_arabic_ui_locales_mirror_the_interface() {
+        for locale in ["ar", "ar-EG", "AR-sa", "ar_AE"] {
+            assert!(locale_is_rtl(locale), "{locale}");
+        }
+        for locale in [
+            "en", "zh-TW", "zh-CN", "ja", "de", "es", "pt-BR", "arn-CL", "",
+        ] {
+            assert!(!locale_is_rtl(locale), "{locale}");
+        }
+    }
+
+    #[test]
+    fn arabic_default_font_does_not_change_other_languages() {
+        assert_eq!(default_font(true), ARABIC_UI_FONT);
+        assert_eq!(default_font(false), DEFAULT_UI_FONT);
+        for rtl in [true, false] {
+            assert_eq!(
+                chosen_font(Some("Custom Font".into()), rtl).as_ref(),
+                "Custom Font"
+            );
+        }
+    }
 
     /// Inner corners follow the outer ones: a menu's rows, inset from its sides, round off with
     /// it; and a dialog's button bar, with the space above it, keeps the dialog's padding.

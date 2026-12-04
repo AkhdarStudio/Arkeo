@@ -11,7 +11,7 @@ use super::rows::set;
 use crate::a11y::A11yExt as _;
 use crate::keynav::KeyStop as _;
 use crate::settings::{DarkShade, Settings, ThemeMode};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Colors of a preview tile's mini window.
 #[derive(Clone, Copy)]
@@ -73,7 +73,7 @@ pub(super) fn mini_window(look: TileLook, width: f32) -> gpui::Div {
         .h_full()
         .flex_none()
         .p(theme::s_6())
-        .flex()
+        .ui_row()
         .gap(theme::s_6())
         .bg(look.frame)
         // Sidebar.
@@ -101,7 +101,7 @@ pub(super) fn mini_window(look: TileLook, width: f32) -> gpui::Div {
                 // Selected row: the accent wash, as in the file list.
                 .child(
                     div()
-                        .flex()
+                        .ui_row()
                         .px(theme::s_4())
                         .py(theme::s_2())
                         .rounded(theme::r_4())
@@ -114,7 +114,7 @@ pub(super) fn mini_window(look: TileLook, width: f32) -> gpui::Div {
                 .child(bar(42., look.faint))
                 .child(bar(28., look.faint))
                 .child(
-                    div().flex().justify_end().child(
+                    div().ui_row().justify_end().child(
                         div()
                             .w(crate::theme::scaled_px(16.))
                             .h(crate::theme::scaled_px(8.))
@@ -221,7 +221,7 @@ pub(in crate::workspace) fn radio_group_with(
             cx.stop_propagation();
             picks[to](cx);
         })
-        .flex()
+        .ui_row()
         .flex_wrap()
         .gap(theme::s_8())
         .children(tiles)
@@ -277,12 +277,18 @@ pub(in crate::workspace) fn tile_with(
             d.border_color(theme::line())
                 .hover(|s| s.border_color(theme::line_strong()))
         })
-        .child(div().h(px(height)).flex().overflow_hidden().child(preview))
+        .child(
+            div()
+                .h(px(height))
+                .ui_row()
+                .overflow_hidden()
+                .child(preview),
+        )
         .child(
             div()
                 .h(crate::theme::scaled_px(26.))
                 .px(theme::s_6())
-                .flex()
+                .ui_row()
                 .items_center()
                 .justify_center()
                 .text_size(theme::fs_12())
@@ -322,7 +328,7 @@ pub(in crate::workspace) fn theme_tiles(
     // The dark half shows the right side of the same window, so the two halves line up.
     let half = width / 2.;
     let system = div()
-        .flex()
+        .ui_row()
         .child(
             div()
                 .w(px(half))

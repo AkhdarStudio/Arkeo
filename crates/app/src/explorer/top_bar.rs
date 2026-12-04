@@ -36,7 +36,7 @@ use super::scope::Scope;
 use super::{Explorer, ExplorerEvent, GoUp};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Share of the title row the search box takes at rest.
 const SEARCH_SHARE: f32 = 0.45;
@@ -88,8 +88,8 @@ pub(crate) struct TopRow {
     /// it moves the window, like the rest of the title bar.
     search_press: Option<Point<Pixels>>,
     /// What the search box's placeholder was made for: the scope, the folder it names, and
-    /// whether it is the short one.
-    placeholder_for: Option<(Scope, Option<String>, bool)>,
+    /// whether it is the short one, and the UI locale.
+    placeholder_for: Option<(Scope, Option<String>, bool, String)>,
 }
 
 /// Records `bounds` of the element it's drawn in; draws once more when they change (they don't
@@ -226,6 +226,7 @@ impl Explorer {
             self.scope(),
             self.search_in_name().or_else(|| self.folder_label()),
             short,
+            locale.to_string(),
         );
         if self.top_row.placeholder_for.as_ref() == Some(&key) {
             return;
@@ -290,7 +291,7 @@ impl Explorer {
             .id("title-row")
             .debug_selector(|| "title-row".to_owned())
             .relative()
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .h(theme::h_bar())
@@ -368,15 +369,25 @@ impl Explorer {
             Self::title_drag("title-band-top", cx)
                 .absolute()
                 .top_0()
-                .left_0()
-                .right(right)
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.left(right).right_0()
+                    } else {
+                        d.left_0().right(right)
+                    }
+                })
                 .h(band)
                 .into_any_element(),
             Self::title_drag("title-band-bottom", cx)
                 .absolute()
                 .bottom_0()
-                .left_0()
-                .right(right)
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.left(right).right_0()
+                    } else {
+                        d.left_0().right(right)
+                    }
+                })
                 .h(band)
                 .into_any_element(),
         ]
@@ -445,7 +456,7 @@ impl Explorer {
                         Self::toolbar_press(&this, event, window, cx);
                     })
             })
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_4())
@@ -455,7 +466,7 @@ impl Explorer {
             .child(up)
             .child(
                 div()
-                    .flex()
+                    .ui_row()
                     .flex_1()
                     .min_w(if self.pane.split {
                         path_min_split()
@@ -491,7 +502,7 @@ impl Explorer {
             .id("home-path-row")
             .debug_selector(|| "home-path-row".to_owned())
             .a11y(gpui::Role::Toolbar, t!("a11y.toolbar"))
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_4())
@@ -499,7 +510,14 @@ impl Explorer {
             .pl(theme::s_8())
             .pr(theme::s_12())
             .child(up)
-            .child(div().flex().flex_1().min_w(path_min()).h_full().child(path))
+            .child(
+                div()
+                    .ui_row()
+                    .flex_1()
+                    .min_w(path_min())
+                    .h_full()
+                    .child(path),
+            )
             .children(overlays)
             .into_any_element()
     }

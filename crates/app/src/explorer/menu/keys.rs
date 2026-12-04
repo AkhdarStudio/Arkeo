@@ -124,13 +124,25 @@ impl Explorer {
         }
     }
 
-    /// Right: opens the highlighted submenu and selects its first item.
+    /// Toward the submenu: Right in LTR, Left in RTL.
     pub(super) fn menu_right(&mut self, _: &MenuRight, _: &mut Window, cx: &mut Context<Self>) {
-        self.enter_submenu(cx);
+        if crate::theme::is_rtl() {
+            self.leave_submenu(cx);
+        } else {
+            self.enter_submenu(cx);
+        }
     }
 
-    /// Left: closes the innermost submenu and returns to the row that opened it.
+    /// Toward the parent: Left in LTR, Right in RTL.
     pub(super) fn menu_left(&mut self, _: &MenuLeft, _: &mut Window, cx: &mut Context<Self>) {
+        if crate::theme::is_rtl() {
+            self.enter_submenu(cx);
+        } else {
+            self.leave_submenu(cx);
+        }
+    }
+
+    fn leave_submenu(&mut self, cx: &mut Context<Self>) {
         if let Some(menu) = self.context_menu.open.as_mut()
             && let Some(ix) = menu.open.pop()
         {

@@ -737,6 +737,7 @@ pub(crate) enum Language {
     De,
     Es,
     PtBr,
+    Ar,
 }
 
 impl Language {
@@ -754,6 +755,7 @@ impl Language {
             Self::De => "de".into(),
             Self::Es => "es".into(),
             Self::PtBr => "pt-BR".into(),
+            Self::Ar => "ar".into(),
         }
     }
 }
@@ -2187,6 +2189,32 @@ pub(crate) fn parse_export(bytes: &[u8]) -> Result<Settings, BackupError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arabic_language_survives_settings_save_and_export() {
+        let settings = Settings {
+            language: Language::Ar,
+            show_hidden: true,
+            ..Settings::default()
+        };
+        let bytes = serde_json::to_vec(&settings).unwrap();
+        let back = parse_settings(&bytes, Path::new("settings.json")).unwrap();
+        assert_eq!(back.language, Language::Ar);
+        assert!(back.show_hidden);
+        assert_eq!(serde_json::to_value(back.language).unwrap(), "ar");
+        let exported = export_json(&settings).unwrap();
+        assert_eq!(parse_export(&exported).unwrap().language, Language::Ar);
+        assert_eq!(Settings::default().language, Language::System);
+    }
+
+    #[test]
+    fn first_launch_uses_system_language_and_default_font() {
+        for bytes in [b"{}".as_slice(), b"{\"show_hidden\":true}".as_slice()] {
+            let settings = parse_settings(bytes, Path::new("settings.json")).unwrap();
+            assert_eq!(settings.language, Language::System);
+            assert!(settings.font.is_empty());
+        }
+    }
 
     /// 0.10's enum: three variants, same rename rule. It must read what this version saves.
     #[derive(Deserialize)]

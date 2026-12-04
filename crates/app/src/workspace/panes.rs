@@ -165,7 +165,12 @@ impl Workspace {
             .shared_preview
             .map_or(px(0.), crate::explorer::SharedPreview::reserve);
         let width = window.viewport_size().width - theme::sidebar_width() - reserve;
-        let ratio = (x - theme::sidebar_width()) / width;
+        let left = if theme::is_rtl() {
+            px(0.)
+        } else {
+            theme::sidebar_width()
+        };
+        let ratio = (x - left) / width;
         let min = (pane_min() / width).min(0.5);
         self.tabs[self.active].ratio = ratio.clamp(min, 1. - min);
         cx.notify();
@@ -311,7 +316,14 @@ impl Workspace {
                     theme::h_bar()
                 })
                 .bottom(theme::paper_gap())
-                .right(theme::paper_gap())
+                .right(
+                    theme::paper_gap()
+                        + if theme::is_rtl() {
+                            theme::sidebar_width()
+                        } else {
+                            px(0.)
+                        },
+                )
                 .w((self.panes_width_hint() - theme::paper_gap()) / 2.)
                 .flex()
                 .items_center()

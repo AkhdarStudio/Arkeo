@@ -18,7 +18,7 @@ use crate::assets::Icon;
 use crate::explorer::drop_policy::Target as DropTarget;
 use crate::settings::{SettingsStore, SidebarSection};
 use crate::splitter::{DragEnd, Splitter};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::Workspace;
 use crate::workspace::tabdrag::PlaceRow;
 
@@ -98,8 +98,9 @@ fn scroll_shadow() -> AnyElement {
         .absolute()
         .top_0()
         // The sidebar's whole width, past its padding.
-        .left(-theme::s_12())
-        .right(-theme::s_8())
+        .map(|d| if theme::is_rtl() {
+            d.right(-theme::s_12()).left(-theme::s_8())
+        } else { d.left(-theme::s_12()).right(-theme::s_8()) })
         .h(theme::s_8())
         .border_t_1()
         .border_color(theme::line())
@@ -253,7 +254,9 @@ impl Sidebar {
         // while the places don't fit.
         .child(
             crate::scrollbar::scrollbar(self.places_scroll.clone(), Rc::clone(&self.places_bar))
-                .right(px(2.) - theme::s_8()),
+                .map(|d| if theme::is_rtl() {
+                    d.left(px(2.) - theme::s_8())
+                } else { d.right(px(2.) - theme::s_8()) }),
         );
         let keys_here = self.keys.focused.get();
         let sidebar = div().id("sidebar");
@@ -277,8 +280,13 @@ impl Sidebar {
             .flex_col()
             .flex_1()
             .min_h_0()
-            .pl(theme::s_12())
-            .pr(theme::s_8())
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.pr(theme::s_12()).pl(theme::s_8())
+                } else {
+                    d.pl(theme::s_12()).pr(theme::s_8())
+                }
+            })
             .pb(theme::s_8())
             .gap(theme::s_2())
             // A right click that no row, tab or heading takes (the space below the tabs, between
@@ -301,7 +309,7 @@ impl Sidebar {
         let header = div()
             .debug_selector(|| "tabs-header".to_owned())
             .relative()
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             // Fixed, so the pin zone taking its place doesn't move the tabs; a row tall in every
@@ -321,7 +329,7 @@ impl Sidebar {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .flex()
+                            .ui_row()
                             .items_center()
                             .child(section_label(
                                 "tabs-header",
@@ -332,7 +340,9 @@ impl Sidebar {
                                 super::super::saved::workspace_label_of(
                                     self.props.workspace_name.clone(),
                                 )
-                                .map(|label| label.pr(theme::s_8())),
+                                .map(|label| if theme::is_rtl() {
+                                    label.pl(theme::s_8())
+                                } else { label.pr(theme::s_8()) }),
                             ),
                     )
                     .child(self.new_tab_button())
@@ -387,7 +397,9 @@ impl Sidebar {
                         self.tabs_scroll.clone(),
                         Rc::clone(&self.tabs_bar),
                     )
-                    .right(px(2.) - theme::s_8()),
+                    .map(|d| if theme::is_rtl() {
+                    d.left(px(2.) - theme::s_8())
+                } else { d.right(px(2.) - theme::s_8()) }),
                 ),
             )
         };

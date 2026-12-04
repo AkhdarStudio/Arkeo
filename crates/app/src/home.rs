@@ -40,7 +40,7 @@ use crate::press_guard::is_double_click;
 use crate::settings::{SettingsStore, SidebarSection};
 use crate::shell::{Place, PlaceKind, Shell};
 use crate::text_input::TextInput;
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 actions!(
     home,
@@ -377,6 +377,7 @@ impl Render for CardPreview {
             .bg(theme::overlay())
             .shadow(theme::elev_float())
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_13() * lift)
             .text_color(theme::text())
             .child(crate::assets::tinted(
@@ -569,7 +570,7 @@ pub(crate) fn short_folder(folder: &Path, places: &[Place]) -> String {
         .max_by_key(|p| p.path.components().count());
     if let Some(place) = best {
         let rest = folder.strip_prefix(&place.path).map_or_default(names);
-        let mut parts = vec![place.label.clone()];
+        let mut parts = vec![place.display_label()];
         parts.extend(tail(rest));
         return parts.join(SEP);
     }
@@ -866,7 +867,7 @@ impl HomePage {
                 .group(group.clone())
                 .h(recent_row_h())
                 .px(theme::s_12())
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_12())
                 .when(ix > 0, |d| d.border_t_1().border_color(theme::line()))
@@ -904,7 +905,7 @@ impl HomePage {
                         .id(("home-reveal", ix))
                         .a11y_button(t!("home.reveal"))
                         .size(theme::h_ctl_sm())
-                        .flex()
+                        .ui_row()
                         .flex_none()
                         .items_center()
                         .justify_center()
@@ -1251,7 +1252,7 @@ impl HomePage {
             .w(place_w())
             .h(place_h())
             .px(theme::s_16())
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_12())
             .rounded(theme::r_8())
@@ -1427,6 +1428,11 @@ impl HomePage {
             .collect();
         let Some(last) = shapes.len().checked_sub(1) else {
             return;
+        };
+        let to = match to {
+            Move::Step(Step::Left) if theme::is_rtl() => Move::Step(Step::Right),
+            Move::Step(Step::Right) if theme::is_rtl() => Move::Step(Step::Left),
+            other => other,
         };
         let to = match (to, self.acting_ix()) {
             (Move::Last, _) => Some(last),
@@ -1742,8 +1748,13 @@ impl Render for HomePage {
                 .into_any_element()
             })
             .collect();
-        let cards =
-            |items: Vec<AnyElement>| div().flex().flex_wrap().gap(theme::s_12()).children(items);
+        let cards = |items: Vec<AnyElement>| {
+            div()
+                .ui_row()
+                .flex_wrap()
+                .gap(theme::s_12())
+                .children(items)
+        };
         let has_quick = !quick.is_empty();
         let has_net = !net.is_empty();
         let page = div()
@@ -1770,7 +1781,7 @@ impl Render for HomePage {
                     // The first section's own top space is enough below the path bar.
                     .pt(theme::s_4())
                     .pb(theme::s_32())
-                    .flex()
+                    .ui_row()
                     .justify_center()
                     .child(
                         div()

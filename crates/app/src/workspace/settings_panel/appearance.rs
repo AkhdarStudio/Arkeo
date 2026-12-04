@@ -27,7 +27,7 @@ use crate::settings::{
     SettingsStore, TabLayout, ThemeMode, Tint,
 };
 use crate::text_input::{InputEvent, TextInput};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::chosen_accent;
 
 #[expect(
@@ -152,6 +152,7 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
                     (Language::ZhTw, t!("settings.language_zh")),
                     (Language::ZhCn, t!("settings.language_zh_cn")),
                     (Language::En, t!("settings.language_en")),
+                    (Language::Ar, t!("settings.language_ar")),
                     (Language::Ja, t!("settings.language_ja")),
                     (Language::De, t!("settings.language_de")),
                     (Language::Es, t!("settings.language_es")),
@@ -280,7 +281,7 @@ fn text_summary(label: String) -> AnyElement {
 /// Right side of an expander header: current color and name.
 fn look_summary(color: gpui::Rgba, label: String) -> AnyElement {
     div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_8())
         .text_size(theme::fs_12())
@@ -437,7 +438,7 @@ fn accent_body(
         .child(tiles)
         .child(
             div()
-                .flex()
+                .ui_row()
                 .flex_wrap()
                 .items_center()
                 .gap(theme::s_12())
@@ -522,7 +523,7 @@ fn font_card(s: &Settings, fonts: &std::rc::Rc<Vec<SharedString>>, ui: &Ui) -> A
             .enumerate()
             .map(|(ix, (_, name))| {
                 if ix == 0 {
-                    SharedString::from(theme::DEFAULT_UI_FONT)
+                    SharedString::from(theme::default_ui_font())
                 } else {
                     SharedString::from(name.to_string())
                 }
@@ -577,7 +578,7 @@ fn background_summary(s: &Settings, page: &SettingsPanel) -> AnyElement {
         );
     let image = page.backdrop.as_ref().and_then(|t| t.image.clone());
     div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_8())
         .children(image.map(|image| {
@@ -681,7 +682,7 @@ fn background_body(
         }),
     );
     let chooser = div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_16())
         .child(frame(thumbnail))
@@ -695,7 +696,7 @@ fn background_body(
                 .child(field)
                 .child(
                     div()
-                        .flex()
+                        .ui_row()
                         .items_center()
                         .gap(theme::s_8())
                         .child(browse)
@@ -728,7 +729,7 @@ fn background_body(
             div()
                 .h(crate::theme::scaled_px(16.))
                 .px(theme::s_6())
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_6())
                 .rounded(theme::r_4())
@@ -784,7 +785,7 @@ fn background_body(
             .into_any_element()
     };
     let strength = div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_16())
         .child(frame(preview))
@@ -798,7 +799,7 @@ fn background_body(
                 .child(t!("settings.background_opacity").into_owned())
                 .child(
                     div()
-                        .flex()
+                        .ui_row()
                         .items_center()
                         .gap(theme::s_12())
                         .child(opacity_slider(opacity, Rc::clone(&page.slider_drag)))
@@ -904,7 +905,7 @@ fn accent_name(name: &str) -> Cow<'static, str> {
 /// Hue strip: 36 cells, click to pick that hue.
 fn hue_strip() -> impl IntoElement {
     div()
-        .flex()
+        .ui_row()
         .rounded(theme::R_FULL)
         .overflow_hidden()
         .children((0..HUE_STEPS).map(|ix| {

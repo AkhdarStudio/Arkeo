@@ -392,12 +392,14 @@ impl PreviewPane {
     // ───────────────────────── Rendering ─────────────────────────
 
     /// Under the preview, like File Explorer's details pane: the kind's icon and the name on the
-    /// left, the item's actions as icon buttons on the right. The row wraps: when the name and the
-    /// actions don't fit side by side (a narrow pane, a long name), the actions move to a line of
+    /// leading side, the item's actions as icon buttons on the trailing side. The row wraps: when
+    /// the name and actions don't fit side by side (a narrow pane, a long name), actions move to a line of
     /// their own and the name gets the whole width, wrapping instead of being cut.
     pub(super) fn pane_title(preview: &Preview, cx: &mut Context<Self>) -> AnyElement {
+        let rtl = theme::is_rtl();
         div()
             .flex()
+            .when(rtl, gpui::Styled::flex_row_reverse)
             .flex_wrap()
             .items_center()
             .gap_x(theme::s_12())
@@ -410,12 +412,18 @@ impl PreviewPane {
                     .flex_shrink_1()
                     .min_w_0()
                     .flex()
+                    .when(rtl, gpui::Styled::flex_row_reverse)
                     .items_start()
                     .gap(theme::s_12())
-                    .child(div().flex_none().child(kind_icon(
-                        known_kind(&preview.path, &preview.entry),
-                        theme::icon_lg(),
-                    )))
+                    .child(
+                        div()
+                            .debug_selector(|| "pane-kind".into())
+                            .flex_none()
+                            .child(kind_icon(
+                                known_kind(&preview.path, &preview.entry),
+                                theme::icon_lg(),
+                            )),
+                    )
                     .child(
                         div()
                             .debug_selector(|| "pane-name".into())
@@ -430,7 +438,8 @@ impl PreviewPane {
             .child(
                 div()
                     .debug_selector(|| "pane-actions".into())
-                    .ml_auto()
+                    .when(rtl, gpui::Styled::mr_auto)
+                    .when(!rtl, gpui::Styled::ml_auto)
                     .child(Self::pane_actions(preview, cx)),
             )
             .into_any_element()
@@ -442,6 +451,7 @@ impl PreviewPane {
         let is_dir = preview.entry.is_dir_like();
         div()
             .flex()
+            .when(theme::is_rtl(), gpui::Styled::flex_row_reverse)
             .flex_none()
             .items_center()
             .gap(theme::s_2())
@@ -504,7 +514,7 @@ impl PreviewPane {
             .into_any_element()
     }
 
-    /// The details as a titled list: label on the left, value on the right, grouped by spacing
+    /// The details as a titled list: label on the leading side, value after it, grouped by spacing
     /// rather than lines. Values wrap instead of being cut, so a narrow pane still shows all of
     /// them. `raised`: drawn on Quick Look's card, which needs the stronger subtle text.
     pub(super) fn pane_info(
@@ -513,6 +523,7 @@ impl PreviewPane {
         raised: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let rtl = theme::is_rtl();
         let location = t!("col.location").into_owned();
         let dates = [
             (t!("col.created").into_owned(), preview.entry.created),
@@ -564,18 +575,24 @@ impl PreviewPane {
                 // cross the pane to pair them.
                 div()
                     .flex()
+                    .when(rtl, gpui::Styled::flex_row_reverse)
                     .items_start()
                     .gap(theme::s_12())
                     .child(
                         div()
+                            .debug_selector(move || format!("pane-info-label-{ix}"))
                             .w(label_w)
                             .flex_none()
                             .flex()
+                            .when(rtl, gpui::Styled::flex_row_reverse)
+                            .when(rtl, gpui::Styled::text_right)
+                            .when(!rtl, gpui::Styled::text_left)
                             .items_center()
                             .gap(theme::s_6())
                             .text_color(subtle)
                             .children(icon.map(|icon| {
                                 gpui::svg()
+                                    .debug_selector(move || format!("pane-info-icon-{ix}"))
                                     .path(icon.path())
                                     .size(crate::theme::scaled_px(14.))
                                     .flex_none()
@@ -583,7 +600,7 @@ impl PreviewPane {
                             }))
                             // Wraps inside the column when a label is longer than it was sized
                             // for, instead of running over the value (#597).
-                            .child(div().flex_1().min_w_0().child(key)),
+                            .child(div().debug_selector(move || format!("pane-info-key-{ix}")).flex_1().min_w_0().child(key)),
                     )
                     .child(div().flex_1().min_w_0().map(|d| {
                         if link {

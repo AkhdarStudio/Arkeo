@@ -34,7 +34,7 @@ use crate::assets::Icon;
 use crate::settings::RemotePlace;
 use crate::shell::{NetConnect, Shell};
 use crate::text_input::{InputEvent, TextInput};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 actions!(net_dialog, [NetDialogCancel]);
 
@@ -127,11 +127,13 @@ impl NetDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let folder = cx.new(|cx| TextInput::new(r"\\server\share", cx));
-        let host = cx.new(|cx| TextInput::new(t!("net.host_hint").to_string(), cx));
+        let host =
+            cx.new(|cx| TextInput::dynamic_placeholder(|| t!("net.host_hint").into_owned(), cx));
         let port = cx.new(|cx| TextInput::new("22", cx));
         let path = cx.new(|cx| TextInput::new("/", cx));
         let key_file = cx.new(|cx| TextInput::new(r"C:\Users\me\.ssh\id_ed25519", cx));
-        let user = cx.new(|cx| TextInput::new(t!("net.user_hint").to_string(), cx));
+        let user =
+            cx.new(|cx| TextInput::dynamic_placeholder(|| t!("net.user_hint").into_owned(), cx));
         let password = cx.new(|cx| {
             let mut input = TextInput::new("", cx);
             input.set_masked(true, cx);
@@ -605,7 +607,7 @@ fn chip(
         .aria_toggled(crate::a11y::toggled(on))
         .h(theme::s_24())
         .px(theme::s_8())
-        .flex()
+        .ui_row()
         .items_center()
         .justify_center()
         .rounded(theme::r_4())
@@ -627,7 +629,7 @@ fn chip(
 /// doesn't rely on the color alone.
 fn warning_title(text: String, danger: bool) -> gpui::Div {
     div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_6())
         .font_weight(theme::FW_STRONG)
@@ -700,7 +702,7 @@ impl NetDialog {
     }
 
     fn render_protocols(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        div().flex().gap(theme::s_4()).children(
+        div().ui_row().gap(theme::s_4()).children(
             [
                 (Protocol::Smb, t!("net.proto_smb")),
                 (Protocol::Sftp, t!("net.proto_sftp")),
@@ -735,7 +737,7 @@ impl NetDialog {
                 d.child(label(t!("net.folder").into_owned()))
                     .child(field(&self.folder, window, cx))
                     .child(label(t!("net.letter").into_owned()))
-                    .child(div().flex().flex_wrap().gap(theme::s_4()).children(
+                    .child(div().ui_row().flex_wrap().gap(theme::s_4()).children(
                         letters.into_iter().enumerate().map(|(ix, letter)| {
                             chip(
                                 ("net-letter", ix),
@@ -774,7 +776,7 @@ impl NetDialog {
             .when(!login, |d| {
                 d.child(
                     div()
-                        .flex()
+                        .ui_row()
                         .gap(theme::s_8())
                         .child(
                             labeled(t!("net.host").into_owned(), field(&self.host, window, cx))
@@ -810,7 +812,7 @@ impl NetDialog {
             .when(sftp, |d| {
                 d.child(
                     div()
-                        .flex()
+                        .ui_row()
                         .items_center()
                         .gap(theme::s_4())
                         .child(

@@ -42,7 +42,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::components::MenuRow;
 use crate::text_input::TextInput;
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 actions!(explorer, [PathUp, PathDown, PathAccept, PathClose]);
 
@@ -492,7 +492,7 @@ impl Explorer {
         {
             items.push(PopupItem {
                 icon: Some(Icon::KfDocuments),
-                ..PopupItem::folder(docs.label.clone(), docs.path.clone())
+                ..PopupItem::folder(docs.display_label(), docs.path.clone())
             });
         }
         let mut group = true;
@@ -1000,6 +1000,10 @@ impl Explorer {
             }))
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "address field states and literal breadcrumb layout read together"
+    )]
     fn render_path_bar(
         &mut self,
         compact: bool,
@@ -1028,6 +1032,8 @@ impl Explorer {
         let (fill, line) = path_field(self.path_bar.editing);
         let bar = div()
             .id("path-bar")
+            // Paths and their breadcrumb hierarchy keep their literal order in every UI locale.
+            .text_left()
             .debug_selector(|| "path-bar".to_owned())
             .a11y(gpui::Role::Toolbar, t!("a11y.address"))
             .relative()
@@ -1090,7 +1096,7 @@ impl Explorer {
             .map(|dir| Self::tail_chevron(dir, tail_open, cx));
         // The bar fills its slot. Pointed at, its hairline shows, as a text box's at rest; the
         // crumbs light up inside it.
-        bar.cursor_text()
+        bar.ui_row().cursor_text()
             .hover(|s| s.border_color(theme::line()))
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.start_edit_path(window, cx);
@@ -1106,10 +1112,14 @@ impl Explorer {
                     }),
                 )
             })
-            .children(lead)
-            .child(div().flex().items_center().min_w_0().children(crumbs))
-            .children(search_tag)
-            .children(tail)
+            .child(
+                div().debug_selector(|| "path-literal-group".to_owned())
+                    .ui_row().items_center().min_w_0()
+                    .children(lead)
+                    .child(div().ui_row().items_center().min_w_0().children(crumbs))
+                    .children(search_tag)
+                    .children(tail)
+            )
             // The blank end: a click edits the path. Tooltip only here, so it doesn't cover the
             // menus from segments and ›.
             .child(
@@ -1206,7 +1216,7 @@ impl Explorer {
                 };
                 div()
                     .debug_selector(move || format!("crumb-{i}"))
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .min_w_0()
                     .flex_shrink(shrink)
@@ -1252,7 +1262,7 @@ impl Explorer {
         popup.popup.ensure(
             || crate::popup::Anchor::Below {
                 control,
-                align_right: false,
+                align_right: theme::is_rtl(),
             },
             |this: &mut Self| this.path_bar.popup.as_mut().map(|p| &mut p.popup),
             Self::path_popup_panel,
@@ -1312,7 +1322,19 @@ impl Explorer {
         Some(
             deferred(
                 anchored()
-                    .position(point(popup.control.left(), bar.bottom() + theme::s_4()))
+                    .anchor(if theme::is_rtl() {
+                        gpui::Anchor::TopRight
+                    } else {
+                        gpui::Anchor::TopLeft
+                    })
+                    .position(point(
+                        if theme::is_rtl() {
+                            popup.control.right()
+                        } else {
+                            popup.control.left()
+                        },
+                        bar.bottom() + theme::s_4(),
+                    ))
                     .snap_to_window_with_margin(theme::s_8())
                     .child(menu_panel("path-drop-panel").w(popup_w()).children(rows)),
             )
@@ -1436,7 +1458,19 @@ impl Explorer {
             });
         deferred(
             anchored()
-                .position(point(bar.left(), bar.bottom() + theme::s_4()))
+                .anchor(if theme::is_rtl() {
+                    gpui::Anchor::TopRight
+                } else {
+                    gpui::Anchor::TopLeft
+                })
+                .position(point(
+                    if theme::is_rtl() {
+                        bar.right()
+                    } else {
+                        bar.left()
+                    },
+                    bar.bottom() + theme::s_4(),
+                ))
                 .snap_to_window_with_margin(theme::s_8())
                 .child(
                     menu_panel("path-suggest-panel")
@@ -1516,12 +1550,18 @@ fn path_tag_element(label: String, filter: bool, cx: &mut Context<Explorer>) -> 
                 "path-search-tag".to_owned()
             }
         })
-        .flex()
+        .ui_row()
         .flex_shrink(1.)
         .min_w_0()
         .items_center()
         .gap(theme::s_4())
-        .ml(theme::s_4())
+        .map(|d| {
+            if theme::is_rtl() {
+                d.mr(theme::s_4())
+            } else {
+                d.ml(theme::s_4())
+            }
+        })
         .h(theme::s_20())
         .px(theme::s_6())
         .rounded(theme::r_4())
@@ -1768,6 +1808,8 @@ fn chevron(
         .expanded(open)
         .turn(if open {
             std::f32::consts::FRAC_PI_2
+        } else if theme::is_rtl() {
+            std::f32::consts::PI
         } else {
             0.
         })

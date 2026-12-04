@@ -20,7 +20,7 @@ use crate::menu_order::{self, Slot};
 use crate::reorder::Reorder;
 use crate::settings::{Settings, SettingsStore};
 use crate::text_input::TextInput;
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 /// Element ids for the remove buttons (caps the custom apps).
 const EXTRA_IDS: [&str; 12] = [
@@ -250,7 +250,7 @@ impl Render for MenuRowPreview {
             .min_h(super::settings_panel::card_min_h())
             .px(theme::s_16())
             .py(theme::s_12())
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_16())
             .rounded(theme::r_8())
@@ -289,7 +289,7 @@ fn draggable(row: gpui::Stateful<gpui::Div>, drag: DraggedMenuRow) -> AnyElement
         .left_0()
         .top_0()
         .bottom_0()
-        .flex()
+        .ui_row()
         .items_center()
         .debug_selector(|| "menu-row-grip".to_owned())
         .child(
@@ -427,7 +427,7 @@ fn pref_row(ix: usize, pref: &'static MenuPref, s: &Settings) -> AnyElement {
         .min_h(super::settings_panel::card_min_h())
         .px(theme::s_16())
         .py(theme::s_12())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_16())
         .when(ix > 0, |d| d.border_t_1().border_color(theme::line()))
@@ -550,7 +550,7 @@ pub(super) fn menu_section(
     let pinned = pinned_card(s);
     vec![
         div()
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_12())
             .child(
@@ -565,7 +565,7 @@ pub(super) fn menu_section(
             .children(reset)
             .into_any_element(),
         div()
-            .flex()
+            .ui_row()
             .flex_wrap()
             .items_start()
             .gap(theme::s_16())
@@ -667,13 +667,13 @@ fn open_with_card(
         .into_any_element();
     // Last row: paste a path, or browse for the program. The + and the button line up with the
     // text box, not with the label and box together (#281).
-    let beside_field = |d: gpui::Div| d.flex_none().h(theme::h_ctl()).flex().items_center();
+    let beside_field = |d: gpui::Div| d.flex_none().h(theme::h_ctl()).ui_row().items_center();
     rows.push(
         div()
             .min_h(super::settings_panel::card_min_h())
             .px(theme::s_16())
             .py(theme::s_12())
-            .flex()
+            .ui_row()
             .items_end()
             .gap(theme::s_16())
             .child(beside_field(div()).child(super::settings_panel::row_icon(
@@ -705,7 +705,7 @@ fn app_row(name: String, path: Option<String>, control: AnyElement) -> AnyElemen
         .min_h(super::settings_panel::card_min_h())
         .px(theme::s_16())
         .py(theme::s_12())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_16())
         .when(crate::a11y::active(), |d| {
@@ -906,7 +906,7 @@ fn preview_item(row: Option<PreviewRow>) -> AnyElement {
         .h(crate::theme::scaled_px(30.))
         .mx(theme::s_4())
         .px(theme::s_8())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_8())
         .rounded(theme::r_4())
@@ -945,12 +945,12 @@ fn preview_actions() -> AnyElement {
         .pt(theme::s_4())
         .border_t_1()
         .border_color(theme::line())
-        .flex()
+        .ui_row()
         .justify_around()
         .children(icons.map(|i| {
             div()
                 .size(crate::theme::scaled_px(28.))
-                .flex()
+                .ui_row()
                 .items_center()
                 .justify_center()
                 .child(
@@ -968,7 +968,7 @@ mod tests {
     use crate::menu_order::{CORE, DEFAULT};
 
     /// Every language in the locale file.
-    const LOCALES: [&str; 7] = ["en", "zh-TW", "zh-CN", "de", "es", "pt-BR", "ja"];
+    const LOCALES: [&str; 8] = ["en", "zh-TW", "zh-CN", "de", "es", "pt-BR", "ja", "ar"];
 
     /// Each row of the list is made of labels the real menu builds with the same keys, so the
     /// list and the menu can't drift apart (#655), and reads as them in every language.

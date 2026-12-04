@@ -20,7 +20,7 @@ use super::Explorer;
 use super::top_bar::text_width;
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::TooltipBelowExt as _;
 
 /// Room the box keeps for typing beside its tokens before they are counted instead.
@@ -153,7 +153,7 @@ impl Explorer {
                         format!("filter-token-{ix}")
                     }
                 })
-                .flex()
+                .ui_row()
                 .flex_none()
                 .items_center()
                 .gap(theme::s_2())
@@ -178,7 +178,7 @@ impl Explorer {
                         })
                         .a11y_button(t!("filter.remove_named", name = label.to_string()))
                         .size(theme::s_16())
-                        .flex()
+                        .ui_row()
                         .flex_none()
                         .items_center()
                         .justify_center()
@@ -200,7 +200,7 @@ impl Explorer {
         Some(
             div()
                 .debug_selector(|| "filter-tokens".to_owned())
-                .flex()
+                .ui_row()
                 .flex_none()
                 .items_center()
                 .gap(theme::s_4())

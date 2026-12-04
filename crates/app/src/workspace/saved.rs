@@ -592,7 +592,9 @@ impl WorkspacesPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let name = cx.new(|cx| TextInput::new(t!("workspaces.name_hint").into_owned(), cx));
+        let name = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("workspaces.name_hint").into_owned(), cx)
+        });
         // A free name ready to keep or type over.
         let suggested = WorkspaceStore::global(cx)
             .read(cx)

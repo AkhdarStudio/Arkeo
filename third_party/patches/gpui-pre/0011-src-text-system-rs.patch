@@ -1,7 +1,7 @@
 Arke's changes to src/text_system.rs. (First export: one patch per file. Regroup them by change, see third_party/README.md.)
 
 diff --git a/src/text_system.rs b/src/text_system.rs
-index 0b75b980e6e440682a78db3e8b8ef94d71189026..e4cefbe42cdc800b5c2e8c1891837c8a3fe9e6cc 100644
+index 0b75b980e6e440682a78db3e8b8ef94d71189026..92656cb3db37bfd0a6653c26f0d0f3d1fcc167b7 100644
 --- a/src/text_system.rs
 +++ b/src/text_system.rs
 @@ -306,6 +306,30 @@ impl TextSystem {
@@ -35,3 +35,131 @@ index 0b75b980e6e440682a78db3e8b8ef94d71189026..e4cefbe42cdc800b5c2e8c1891837c8a
      /// Takes the receiver for missing-glyph reports.
      ///
      /// Only one receiver is available for each text system. Returns `None` when
+@@ -741,14 +765,13 @@ impl WindowTextSystem {
+ 
+                 let run_len_within_line = cmp::min(line_end - run_start, run.len);
+ 
+-                let decoration_changed = if let Some(last_run) = decoration_runs.last_mut()
++                if let Some(last_run) = decoration_runs.last_mut()
+                     && last_run.color == run.color
+                     && last_run.underline == run.underline
+                     && last_run.strikethrough == run.strikethrough
+                     && last_run.background_color == run.background_color
+                 {
+                     last_run.len += run_len_within_line as u32;
+-                    false
+                 } else {
+                     decoration_runs.push(DecorationRun {
+                         len: run_len_within_line as u32,
+@@ -757,13 +780,16 @@ impl WindowTextSystem {
+                         underline: run.underline,
+                         strikethrough: run.strikethrough,
+                     });
+-                    true
+-                };
++                }
+ 
++                // Arke: a decoration change (a search highlight's color or weight) must not
++                // split the shaping run. Shaping each piece on its own breaks Arabic joining
++                // and lam-alef ligatures at every highlight edge ("ال صور" instead of
++                // "الصور"); the whole word is shaped as one unit and the decoration runs above
++                // color the matched bytes at paint time. Only a real font change splits here.
+                 let font_id = self.resolve_font(&run.font);
+                 if let Some(font_run) = font_runs.last_mut()
+                     && font_id == font_run.font_id
+-                    && !decoration_changed
+                 {
+                     font_run.len += run_len_within_line;
+                 } else {
+@@ -869,28 +895,17 @@ impl WindowTextSystem {
+     }
+ 
+     fn font_runs(&self, runs: &[TextRun]) -> Vec<FontRun> {
+-        let mut last_run = None::<&TextRun>;
+         let mut font_runs = self.font_runs_buffer.take();
+         font_runs.clear();
+ 
+         for run in runs.iter() {
+-            let decoration_changed = if let Some(last_run) = last_run
+-                && last_run.color == run.color
+-                && last_run.underline == run.underline
+-                && last_run.strikethrough == run.strikethrough
+-            // we do not consider differing background color relevant, as it does not affect glyphs
+-            // && last_run.background_color == run.background_color
+-            {
+-                false
+-            } else {
+-                last_run = Some(run);
+-                true
+-            };
+-
++            // Arke: merge runs that share a font even when their decorations differ (an IME
++            // composition's underline, a highlight's color). Splitting on a decoration change
++            // shaped each piece separately and broke Arabic joining across it; decorations are
++            // tracked apart from shaping and applied per byte at paint time. See `shape_text`.
+             let font_id = self.resolve_font(&run.font);
+             if let Some(font_run) = font_runs.last_mut()
+                 && font_id == font_run.font_id
+-                && !decoration_changed
+             {
+                 font_run.len += run.len;
+             } else {
+@@ -1317,6 +1332,58 @@ mod font_resolution_tests {
+         text_system.fallback_font_stack.clear();
+         assert_eq!(text_system.resolve_font(&requested), FontId(42));
+     }
++
++    /// Arke: a decoration change (a search highlight's color, an IME composition's underline)
++    /// must not split the shaping run, or Arabic joining and lam-alef ligatures break at every
++    /// highlight edge. Only a real font change splits the run.
++    #[test]
++    fn font_runs_merge_across_decoration_changes() {
++        let mut text_system = TextSystem::new(Arc::new(NoopTextSystem::new()));
++        {
++            let mut ids = text_system.font_ids_by_font.write();
++            ids.insert(font("Segoe UI"), CachedFont::Direct(FontId(1)));
++            ids.insert(font("Segoe UI").bold(), CachedFont::Direct(FontId(2)));
++        }
++        let base = TextRun {
++            len: 4,
++            font: font("Segoe UI"),
++            ..Default::default()
++        };
++        let mut highlighted = base.clone();
++        highlighted.color = crate::hsla(0.33, 1.0, 0.5, 1.0);
++        highlighted.underline = Some(UnderlineStyle {
++            color: None,
++            thickness: px(1.),
++            wavy: false,
++        });
++        // Same font, different color and underline: one shaping run spanning both.
++        assert_eq!(
++            text_system.font_runs(&[base.clone(), highlighted]),
++            vec![FontRun {
++                len: 8,
++                font_id: FontId(1),
++            }]
++        );
++        // A real font change (bold) still splits.
++        let bold = TextRun {
++            len: 4,
++            font: font("Segoe UI").bold(),
++            ..Default::default()
++        };
++        assert_eq!(
++            text_system.font_runs(&[base, bold]),
++            vec![
++                FontRun {
++                    len: 4,
++                    font_id: FontId(1),
++                },
++                FontRun {
++                    len: 4,
++                    font_id: FontId(2),
++                },
++            ]
++        );
++    }
+ }
+ 
+ #[cfg(test)]

@@ -24,6 +24,7 @@ use gpui::{
 
 use super::Workspace;
 use crate::explorer::Explorer;
+use crate::theme;
 
 /// A tab on its way to another window: each pane's folder and history, and how the tab was set up.
 pub(crate) struct MovedTab {
@@ -106,17 +107,46 @@ pub(super) fn area_recorder(cache: &Rc<RefCell<TabLayoutCache>>, part: AreaPart)
 
 /// Where a tab dropped at `at` goes among tabs drawn at `slots` (in tab order): before the first
 /// one whose middle is past the cursor.
+#[cfg(test)]
 fn insert_index(slots: &[Bounds<Pixels>], at: Point<Pixels>, horizontal: bool) -> usize {
+    insertion_index(slots, at, horizontal, false)
+}
+
+fn insertion_index(
+    slots: &[Bounds<Pixels>],
+    at: Point<Pixels>,
+    horizontal: bool,
+    rtl: bool,
+) -> usize {
     slots
         .iter()
         .filter(|b| {
             if horizontal {
-                at.x > b.center().x
+                if rtl {
+                    at.x < b.center().x
+                } else {
+                    at.x > b.center().x
+                }
             } else {
                 at.y > b.center().y
             }
         })
         .count()
+}
+
+/// The first horizontal tab's approximate place in a new, unscrolled window. RTL starts at
+/// the strip's visible right edge, not at the far right of its overflowing content.
+fn strip_grab(
+    first: Bounds<Pixels>,
+    viewport: Bounds<Pixels>,
+    offset: Pixels,
+    rtl: bool,
+) -> Point<Pixels> {
+    if rtl {
+        point(viewport.right() - first.size.width / 2., first.center().y)
+    } else {
+        first.center() - point(offset, px(0.))
+    }
 }
 
 /// Where a window torn off at `screen` (the cursor) goes: `grab` is where its first tab will be
@@ -309,9 +339,21 @@ impl Workspace {
             .tabs
             .first()
             .and_then(|t| self.tab_layout.borrow().slots.get(&t.id).copied())
-            .map_or_else(|| point(px(120.), px(60.)), |b| b.center())
-            // Tabs on top, scrolled sideways: where the first tab is in the new window, unscrolled.
-            - point(self.strip.scroll.offset().x, px(0.));
+            .map_or_else(
+                || point(px(120.), px(60.)),
+                |b| {
+                    if Self::horizontal_tabs(cx) {
+                        strip_grab(
+                            b,
+                            self.strip.scroll.bounds(),
+                            self.strip.scroll.offset().x,
+                            theme::is_rtl(),
+                        )
+                    } else {
+                        b.center()
+                    }
+                },
+            );
         let screen_bounds = cx
             .displays()
             .iter()
@@ -336,7 +378,7 @@ impl Workspace {
         if slots.len() != self.tabs.len() {
             return self.tabs.len();
         }
-        insert_index(&slots, local, Self::horizontal_tabs(cx))
+        insertion_index(&slots, local, Self::horizontal_tabs(cx), theme::is_rtl())
     }
 
     /// Tab `ix` as it would move to another window. `None` when no pane shows a folder.
@@ -517,5 +559,39 @@ mod tests {
             Some(screen),
         );
         assert_eq!(huge, point(px(0.), px(0.)));
+    }
+}
+
+#[cfg(test)]
+mod arabic_tests {
+    use super::*;
+    use gpui::size;
+
+    #[test]
+    fn arabic_torn_tab_anchor_stays_in_the_visible_strip() {
+        let viewport = Bounds::new(point(px(20.), px(40.)), size(px(600.), px(40.)));
+        let first = Bounds::new(point(px(1500.), px(40.)), size(px(160.), px(30.)));
+        let at = strip_grab(first, viewport, px(-1040.), true);
+        assert_eq!(at.x, px(540.));
+        assert_eq!(strip_grab(first, viewport, px(0.), true), at);
+        assert!(viewport.contains(&at));
+    }
+
+    #[test]
+    fn arabic_horizontal_drops_use_right_to_left_logical_order() {
+        let slots =
+            [200., 100., 0.].map(|x| Bounds::new(point(px(x), px(0.)), size(px(100.), px(30.))));
+        for (x, expected) in [(310., 0), (200., 1), (100., 2), (-10., 3)] {
+            assert_eq!(
+                insertion_index(&slots, point(px(x), px(10.)), true, true),
+                expected
+            );
+        }
+        let rows =
+            [0., 30., 60.].map(|y| Bounds::new(point(px(0.), px(y)), size(px(100.), px(30.))));
+        assert_eq!(
+            insertion_index(&rows, point(px(80.), px(40.)), false, true),
+            1
+        );
     }
 }

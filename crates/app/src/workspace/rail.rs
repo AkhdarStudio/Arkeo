@@ -61,7 +61,7 @@ use crate::explorer::drop_policy::{Role, Target as DropTarget};
 use crate::explorer::{DropPlace, Explorer, TakesDrops as _, kind_icon};
 use crate::settings::{SettingsStore, SidebarSection};
 use crate::shell::PlaceKind;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use arkeo_core::filetype::FileKind;
 
 /// Side of a rail button.
@@ -97,7 +97,7 @@ fn rail_button(
         .relative()
         .size(px(BUTTON))
         .flex_none()
-        .flex()
+        .ui_row()
         .items_center()
         .justify_center()
         .rounded(theme::r_8())
@@ -175,7 +175,8 @@ impl Workspace {
     /// How far the full sidebar travels sliding into or out of the column of icons: from its own
     /// right edge to the column's.
     pub(super) fn drawer_travel() -> f32 {
-        f32::from(theme::sidebar_full_width() - theme::rail_w())
+        let distance = f32::from(theme::sidebar_full_width() - theme::rail_w());
+        if theme::is_rtl() { -distance } else { distance }
     }
 
     /// The button that collapses or expands the sidebar of window `ws`.
@@ -192,7 +193,7 @@ impl Workspace {
             .a11y_button(label.clone())
             .aria_keyshortcuts("Ctrl+B")
             .size(theme::h_ctl())
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .justify_center()
@@ -239,8 +240,12 @@ impl Workspace {
             return;
         }
         // A favorite being dragged out of it to be removed: it stays until the drag ends.
-        let outside = e.position.x > theme::sidebar_full_width()
-            && !self.sidebar.read(cx).favorite_drag.pin_dragging;
+        let past_edge = if theme::is_rtl() {
+            e.position.x < self.last_viewport_width - theme::sidebar_full_width()
+        } else {
+            e.position.x > theme::sidebar_full_width()
+        };
+        let outside = past_edge && !self.sidebar.read(cx).favorite_drag.pin_dragging;
         if !outside {
             // Cancels a pending close.
             self.sidebar.update(cx, |s, _| s.peek.bump());
@@ -321,7 +326,7 @@ impl Sidebar {
                 .w(theme::sidebar_full_width())
                 .h(theme::h_bar())
                 .flex_none()
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_2())
                 // Same left edge as the sidebar items below.
@@ -337,7 +342,7 @@ impl Sidebar {
                         // history before them step through it like any other location.
                         ghost_button(
                             "back",
-                            Icon::ArrowLeft,
+                            if theme::is_rtl() { Icon::ArrowRight } else { Icon::ArrowLeft },
                             true,
                             t!("nav.back"),
                             self.on_window(|this, _: &ClickEvent, window, cx| {
@@ -363,7 +368,7 @@ impl Sidebar {
                                 can_back,
                                 ghost_button(
                                     "back",
-                                    Icon::ArrowLeft,
+                                    if theme::is_rtl() { Icon::ArrowRight } else { Icon::ArrowLeft },
                                     can_back,
                                     back_tip,
                                     nav(|e, w, cx| e.go_back(&GoBack, w, cx)),
@@ -378,7 +383,7 @@ impl Sidebar {
                         .on_mouse_down(MouseButton::Right, self.history_menu(false))
                         .child(ghost_button(
                             "forward",
-                            Icon::ArrowRight,
+                            if theme::is_rtl() { Icon::ArrowLeft } else { Icon::ArrowRight },
                             can_forward,
                             forward_tip,
                             nav(|e, w, cx| e.go_forward(&GoForward, w, cx)),
@@ -493,7 +498,7 @@ impl Sidebar {
                 div()
                     .h(theme::h_bar())
                     .flex_none()
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .child(Workspace::sidebar_toggle(self.workspace.clone())),
             )
@@ -766,7 +771,7 @@ impl Sidebar {
                     .min_w(crate::theme::scaled_px(14.))
                     .h(crate::theme::scaled_px(14.))
                     .px(crate::theme::scaled_px(3.))
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .justify_center()
                     .rounded(theme::R_FULL)
@@ -843,7 +848,7 @@ impl Sidebar {
                 .a11y_button(label.clone())
                 .a11y_disabled(!enabled)
                 .size(px(BUTTON))
-                .flex()
+                .ui_row()
                 .items_center()
                 .justify_center()
                 .rounded(theme::r_8())
@@ -870,18 +875,36 @@ impl Sidebar {
                 .flex_col()
                 .gap(theme::s_2())
                 .child(
-                    button("rail-back", Icon::ArrowLeft, back_tip, can_back)
-                        .on_click(move |_, window, cx| {
-                            view.update(cx, |e, cx| e.go_back(&GoBack, window, cx));
-                        })
-                        .on_mouse_down(MouseButton::Right, self.history_menu(true)),
+                    button(
+                        "rail-back",
+                        if theme::is_rtl() {
+                            Icon::ArrowRight
+                        } else {
+                            Icon::ArrowLeft
+                        },
+                        back_tip,
+                        can_back,
+                    )
+                    .on_click(move |_, window, cx| {
+                        view.update(cx, |e, cx| e.go_back(&GoBack, window, cx));
+                    })
+                    .on_mouse_down(MouseButton::Right, self.history_menu(true)),
                 )
                 .child(
-                    button("rail-forward", Icon::ArrowRight, forward_tip, can_forward)
-                        .on_click(move |_, window, cx| {
-                            forward_view.update(cx, |e, cx| e.go_forward(&GoForward, window, cx));
-                        })
-                        .on_mouse_down(MouseButton::Right, self.history_menu(false)),
+                    button(
+                        "rail-forward",
+                        if theme::is_rtl() {
+                            Icon::ArrowLeft
+                        } else {
+                            Icon::ArrowRight
+                        },
+                        forward_tip,
+                        can_forward,
+                    )
+                    .on_click(move |_, window, cx| {
+                        forward_view.update(cx, |e, cx| e.go_forward(&GoForward, window, cx));
+                    })
+                    .on_mouse_down(MouseButton::Right, self.history_menu(false)),
                 ),
         )
     }
@@ -925,7 +948,13 @@ impl Sidebar {
             div()
                 .absolute()
                 .top_0()
-                .left_0()
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.right_0()
+                    } else {
+                        d.left_0()
+                    }
+                })
                 .h_full()
                 .w(theme::sidebar_full_width())
         };
@@ -999,7 +1028,13 @@ impl Sidebar {
             .flex()
             .flex_col()
             .bg(theme::frame_solid())
-            .border_r_1()
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.border_l_1()
+                } else {
+                    d.border_r_1()
+                }
+            })
             .border_color(theme::line())
             .shadow(theme::elev_float())
             .children(self.render_brand_row(cx))

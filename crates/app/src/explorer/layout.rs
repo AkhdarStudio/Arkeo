@@ -409,6 +409,16 @@ pub(super) fn search_width(
     }
 }
 
+/// Physical x coordinate of a logical inline position inside `width`.
+pub(super) fn inline_x(x: Pixels, width: Pixels, rtl: bool) -> Pixels {
+    if rtl { width - x } else { x }
+}
+
+/// Pointer movement measured from the reading start (positive grows an inline-start column).
+pub(super) fn inline_delta(delta: Pixels) -> Pixels {
+    if theme::is_rtl() { -delta } else { delta }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -503,6 +503,14 @@ impl Workspace {
     }
 
     pub(super) fn sidebar_in(&mut self, _: &SidebarIn, _: &mut Window, cx: &mut Context<Self>) {
+        if theme::is_rtl() {
+            self.collapse_sidebar_row(cx);
+        } else {
+            self.expand_sidebar_row(cx);
+        }
+    }
+
+    fn expand_sidebar_row(&mut self, cx: &mut Context<Self>) {
         let Some(row) = self.sidebar.read(cx).cursor_row() else {
             return;
         };
@@ -526,6 +534,14 @@ impl Workspace {
     }
 
     pub(super) fn sidebar_out(&mut self, _: &SidebarOut, _: &mut Window, cx: &mut Context<Self>) {
+        if theme::is_rtl() {
+            self.expand_sidebar_row(cx);
+        } else {
+            self.collapse_sidebar_row(cx);
+        }
+    }
+
+    fn collapse_sidebar_row(&mut self, cx: &mut Context<Self>) {
         let Some(row) = self.sidebar.read(cx).cursor_row() else {
             return;
         };

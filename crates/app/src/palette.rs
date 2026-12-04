@@ -28,7 +28,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::shell::Shell;
 use crate::text_input::{InputEvent, TextInput};
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 actions!(palette, [PaletteUp, PaletteDown, PaletteSplit]);
 
@@ -125,7 +125,9 @@ impl LocationPalette {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input = cx.new(|cx| TextInput::new(t!("palette.placeholder").to_string(), cx));
+        let input = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("palette.placeholder").into_owned(), cx)
+        });
         let subscription =
             cx.subscribe_in(&input, window, |this, _, event, window, cx| match event {
                 InputEvent::Changed => this.refresh(cx),
@@ -293,11 +295,7 @@ impl LocationPalette {
             theme::icon(),
             theme::text_muted(),
         );
-        let mark = HighlightStyle {
-            color: Some(theme::signal().into()),
-            font_weight: Some(theme::FW_STRONG),
-            ..HighlightStyle::default()
-        };
+        let mark = match_mark();
         let (name, parent) = row_text(row, mark);
         let height = theme::s_32() + theme::s_4();
         div()
@@ -474,6 +472,19 @@ fn styled(
         .with_highlights(marks.into_iter().map(move |r| (r, mark)))
 }
 
+/// The search-match highlight: a color-only decoration, never a font change. Bolding the
+/// matched bytes resolves a different font and splits the shaping run mid-word, so the
+/// platform shaper breaks Arabic joining at the match edge inside mixed BiDi paths
+/// (`سطح الـ مـ كتب` instead of `سطح المكتب`). Color is applied per byte at paint time while
+/// the whole word is shaped as one unit. The bold name keeps its weight from its own base
+/// style; the dim parent path stays regular and joined.
+fn match_mark() -> HighlightStyle {
+    HighlightStyle {
+        color: Some(theme::signal().into()),
+        ..HighlightStyle::default()
+    }
+}
+
 /// Query looks like a path: absolute, env var, home, relative, or containing separators.
 fn looks_like_path(query: &str) -> bool {
     if arkeo_core::index_query::has_filter_syntax(query) {
@@ -519,6 +530,7 @@ impl Render for LocationPalette {
             .shadow(theme::elev_3())
             .overflow_hidden()
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_14())
             .text_color(theme::text())
             // Clicks on the panel don't close it (only the backdrop does).
@@ -591,5 +603,19 @@ mod label_tests {
         assert_eq!(clipped.len(), 1);
         assert_eq!(clipped.first(), Some(&(1..5)));
         assert_eq!(clip(&[3..6, 20..21], 4..10).first(), Some(&(0..2)));
+    }
+
+    #[test]
+    fn match_highlight_is_color_only_so_arabic_stays_joined() {
+        let mark = super::match_mark();
+        assert!(mark.color.is_some(), "the match must still be colored");
+        // A font change would split the shaping run and break Arabic joining in BiDi paths.
+        assert_eq!(mark.font_weight, None);
+        assert_eq!(mark.font_style, None);
+        // Applied to the dim parent path's base style, the weight is unchanged, so the whole
+        // mixed path is shaped as one unit and the Arabic stays connected.
+        let base = gpui::TextStyle::default();
+        let weight = base.font_weight;
+        assert_eq!(base.highlight(mark).font_weight, weight);
     }
 }

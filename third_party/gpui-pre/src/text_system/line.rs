@@ -547,6 +547,20 @@ fn paint_line(
         let padding_top = (line_height - layout.ascent - layout.descent) / 2.;
         let baseline_offset = point(px(0.), padding_top + layout.ascent);
         let underline_y_offset = underline_y_offset(line_height, layout.ascent, layout.descent);
+        // Arke: each decoration run's end byte and color, to color a glyph by the byte it shapes
+        // rather than by a forward cursor over the runs. A right-to-left run's glyphs arrive in
+        // descending byte order (visual order), so the cursor below would paint them all with the
+        // last run's color and an Arabic search highlight would lose its matched range. The cursor
+        // still drives underlines and strikethroughs; only the glyph color uses this lookup.
+        let decoration_colors: Vec<(usize, Hsla)> = {
+            let mut ends = Vec::with_capacity(decoration_runs.len());
+            let mut end = 0;
+            for run in decoration_runs {
+                end += run.len as usize;
+                ends.push((end, run.color));
+            }
+            ends
+        };
         let mut decoration_runs = decoration_runs.iter();
         let mut wraps = wrap_boundaries.iter().peekable();
         let mut run_end = 0;
@@ -727,6 +741,9 @@ fn paint_line(
                     size: max_glyph_size,
                 };
 
+                // The decoration run covering this glyph's byte (see `decoration_colors` above).
+                let glyph_color = decoration_color_at(&decoration_colors, glyph.index, color);
+
                 let content_mask = window.content_mask();
                 if max_glyph_bounds.intersects(&content_mask.bounds) {
                     let vertical_offset = point(px(0.0), glyph.position.y);
@@ -743,7 +760,7 @@ fn paint_line(
                             run.font_id,
                             glyph.id,
                             layout.font_size,
-                            color,
+                            glyph_color,
                         )?;
                     }
                 }
@@ -935,6 +952,14 @@ fn paint_line_background(
 
         Ok(())
     })
+}
+
+/// The color of the decoration run covering byte `index`, from `(end_byte, color)` pairs in
+/// logical order. `default` past the last run. Unlike a forward cursor over the runs, this is
+/// correct for a right-to-left run whose glyphs are painted in descending byte order.
+fn decoration_color_at(ends: &[(usize, Hsla)], index: usize, default: Hsla) -> Hsla {
+    let run = ends.partition_point(|&(end, _)| end <= index);
+    ends.get(run).map_or(default, |&(_, color)| color)
 }
 
 fn aligned_origin_x(
@@ -1916,5 +1941,28 @@ mod tests {
             }))
             .is_err()
         );
+    }
+
+    /// Arke: a highlight's color is found by the byte a glyph shapes, so a right-to-left run
+    /// (glyphs painted in descending byte order) keeps its matched range colored. "الصور" with
+    /// "ال" (bytes 0..4) highlighted.
+    #[test]
+    fn decoration_color_covers_rtl_bytes() {
+        let green = hsla(0.33, 1.0, 0.5, 1.0);
+        let white = hsla(0.0, 0.0, 1.0, 1.0);
+        let ends = [(4, green), (10, white)];
+        assert_eq!(decoration_color_at(&ends, 0, white), green);
+        assert_eq!(decoration_color_at(&ends, 2, white), green);
+        assert_eq!(decoration_color_at(&ends, 4, white), white);
+        assert_eq!(decoration_color_at(&ends, 8, white), white);
+        // The visual order of an RTL run: ر و ص ل ا. Each glyph keeps its own color.
+        let colors: Vec<_> = [8, 6, 4, 2, 0]
+            .iter()
+            .map(|&i| decoration_color_at(&ends, i, white))
+            .collect();
+        assert_eq!(colors, vec![white, white, white, green, green]);
+        // Past the last run, and an empty line, fall back to the default.
+        assert_eq!(decoration_color_at(&ends, 10, white), white);
+        assert_eq!(decoration_color_at(&[], 0, green), green);
     }
 }

@@ -16,7 +16,7 @@ use gpui::{
     MouseUpEvent, Pixels, Point, UniformListScrollHandle, canvas, div, point, prelude::*, px,
 };
 
-use super::{Explorer, ViewMode};
+use super::{Explorer, ViewMode, layout};
 use crate::theme;
 
 /// Scroll per mouse move when dragged past the edge, as a fraction of the overshoot
@@ -165,7 +165,16 @@ impl Explorer {
 
     /// Tiles the box (`area`, list content coordinates) reaches into, of `len` items.
     fn marquee_tiles(&self, area: Bounds<Pixels>, len: usize) -> Vec<usize> {
-        let (x0, x1, y0, y1) = (area.left(), area.right(), area.top(), area.bottom());
+        let width = self.list_bounds.get().size.width;
+        let (x0, x1) = if theme::is_rtl() {
+            (
+                layout::inline_x(area.right(), width, true),
+                layout::inline_x(area.left(), width, true),
+            )
+        } else {
+            (area.left(), area.right())
+        };
+        let (y0, y1) = (area.top(), area.bottom());
         let cols = self.measured.grid_cols.max(1);
         let top = theme::s_4();
         let left = theme::s_8();
@@ -216,7 +225,15 @@ impl Explorer {
         );
         // Rows start after the list's left inset and end with the last column (in the column
         // view they span the list); the box has to reach into them.
-        let left = theme::list_inset();
+        let left = if theme::is_rtl() {
+            theme::s_8() + layout::list_gutter() + self.details_content_width()
+                - self
+                    .measured
+                    .cols
+                    .map_or_else(|| self.details_content_width(), |c| c.row)
+        } else {
+            theme::list_inset()
+        };
         let overlaps = area.right() >= left
             && self
                 .measured

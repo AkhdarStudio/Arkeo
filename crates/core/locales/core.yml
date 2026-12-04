@@ -3,6 +3,7 @@ _version: 2
 # ─── Type column (format::type_label)
 type.folder:
   en: Folder
+  ar: "مجلد"
   zh-TW: 資料夾
   zh-CN: 文件夹
   de: Dateiordner
@@ -11,6 +12,7 @@ type.folder:
   ja: ファイル フォルダー
 type.folder_link:
   en: Folder shortcut
+  ar: "اختصار مجلد"
   zh-TW: 資料夾捷徑
   zh-CN: 文件夹快捷方式
   de: Ordnerverknüpfung
@@ -19,6 +21,7 @@ type.folder_link:
   ja: フォルダー ショートカット
 type.file:
   en: File
+  ar: "ملف"
   zh-TW: 檔案
   zh-CN: 文件
   de: Datei
@@ -27,6 +30,7 @@ type.file:
   ja: ファイル
 type.ext_file:
   en: "%{ext} File"
+  ar: "ملف %{ext}"
   zh-TW: "%{ext} 檔案"
   zh-CN: "%{ext} 文件"
   de: "%{ext}-Datei"
@@ -35,6 +39,7 @@ type.ext_file:
   ja: "%{ext} ファイル"
 type.text:
   en: Text Document
+  ar: "مستند نصي"
   zh-TW: 文字文件
   zh-CN: 文本文档
   de: Textdokument
@@ -43,6 +48,7 @@ type.text:
   ja: テキスト ドキュメント
 type.markdown:
   en: Markdown Document
+  ar: "مستند Markdown"
   zh-TW: Markdown 文件
   zh-CN: Markdown 文档
   de: Markdown-Dokument
@@ -51,6 +57,7 @@ type.markdown:
   ja: Markdown ドキュメント
 type.exe:
   en: Application
+  ar: "تطبيق"
   zh-TW: 應用程式
   zh-CN: 应用程序
   de: Anwendung
@@ -59,6 +66,7 @@ type.exe:
   ja: アプリケーション
 type.msi:
   en: Windows Installer
+  ar: "مثبّت Windows"
   zh-TW: Windows 安裝程式
   zh-CN: Windows Installer 程序包
   de: Windows Installer
@@ -67,6 +75,7 @@ type.msi:
   ja: Windows インストーラー
 type.dll:
   en: Application Extension
+  ar: "امتداد تطبيق"
   zh-TW: 應用程式擴充
   zh-CN: 应用程序扩展
   de: Anwendungserweiterung
@@ -75,6 +84,7 @@ type.dll:
   ja: アプリケーションの拡張
 type.lnk:
   en: Shortcut
+  ar: "اختصار"
   zh-TW: 捷徑
   zh-CN: 快捷方式
   de: Verknüpfung
@@ -83,6 +93,7 @@ type.lnk:
   ja: ショートカット
 type.url:
   en: Internet Shortcut
+  ar: "اختصار إنترنت"
   zh-TW: 網際網路捷徑
   zh-CN: Internet 快捷方式
   de: Internetverknüpfung
@@ -91,6 +102,7 @@ type.url:
   ja: インターネット ショートカット
 type.batch:
   en: Batch File
+  ar: "ملف دفعي"
   zh-TW: 批次檔
   zh-CN: 批处理文件
   de: Batchdatei
@@ -99,6 +111,7 @@ type.batch:
   ja: バッチ ファイル
 type.ps1:
   en: PowerShell Script
+  ar: "برنامج PowerShell نصي"
   zh-TW: PowerShell 指令碼
   zh-CN: PowerShell 脚本
   de: PowerShell-Skript
@@ -107,6 +120,7 @@ type.ps1:
   ja: PowerShell スクリプト
 type.zip:
   en: ZIP Archive
+  ar: "أرشيف ZIP"
   zh-TW: ZIP 壓縮檔
   zh-CN: ZIP 压缩文件
   de: ZIP-Archiv
@@ -115,6 +129,7 @@ type.zip:
   ja: ZIP アーカイブ
 type.7z:
   en: 7-Zip Archive
+  ar: "أرشيف 7-Zip"
   zh-TW: 7-Zip 壓縮檔
   zh-CN: 7-Zip 压缩文件
   de: 7-Zip-Archiv
@@ -123,6 +138,7 @@ type.7z:
   ja: 7-Zip アーカイブ
 type.rar:
   en: RAR Archive
+  ar: "أرشيف RAR"
   zh-TW: RAR 壓縮檔
   zh-CN: RAR 压缩文件
   de: RAR-Archiv
@@ -131,6 +147,7 @@ type.rar:
   ja: RAR アーカイブ
 type.jpeg:
   en: JPEG Image
+  ar: "صورة JPEG"
   zh-TW: JPEG 影像
   zh-CN: JPEG 图像
   de: JPEG-Bild
@@ -139,6 +156,7 @@ type.jpeg:
   ja: JPEG 画像
 type.png:
   en: PNG Image
+  ar: "صورة PNG"
   zh-TW: PNG 影像
   zh-CN: PNG 图像
   de: PNG-Bild
@@ -147,6 +165,7 @@ type.png:
   ja: PNG 画像
 type.gif:
   en: GIF Image
+  ar: "صورة GIF"
   zh-TW: GIF 影像
   zh-CN: GIF 图像
   de: GIF-Bild
@@ -155,6 +174,7 @@ type.gif:
   ja: GIF 画像
 type.webp:
   en: WebP Image
+  ar: "صورة WebP"
   zh-TW: WebP 影像
   zh-CN: WebP 图像
   de: WebP-Bild
@@ -163,6 +183,7 @@ type.webp:
   ja: WebP 画像
 type.svg:
   en: SVG Image
+  ar: "صورة SVG"
   zh-TW: SVG 影像
   zh-CN: SVG 图像
   de: SVG-Bild
@@ -171,6 +192,7 @@ type.svg:
   ja: SVG 画像
 type.ico:
   en: Icon
+  ar: "أيقونة"
   zh-TW: 圖示
   zh-CN: 图标
   de: Symbol
@@ -179,6 +201,7 @@ type.ico:
   ja: アイコン
 type.mp3:
   en: MP3 Audio
+  ar: "صوت MP3"
   zh-TW: MP3 音訊
   zh-CN: MP3 音频
   de: MP3-Audio
@@ -187,6 +210,7 @@ type.mp3:
   ja: MP3 オーディオ
 type.wav:
   en: WAV Audio
+  ar: "صوت WAV"
   zh-TW: WAV 音訊
   zh-CN: WAV 音频
   de: WAV-Audio
@@ -195,6 +219,7 @@ type.wav:
   ja: WAV オーディオ
 type.flac:
   en: FLAC Audio
+  ar: "صوت FLAC"
   zh-TW: FLAC 音訊
   zh-CN: FLAC 音频
   de: FLAC-Audio
@@ -203,6 +228,7 @@ type.flac:
   ja: FLAC オーディオ
 type.mp4:
   en: MP4 Video
+  ar: "فيديو MP4"
   zh-TW: MP4 影片
   zh-CN: MP4 视频
   de: MP4-Video
@@ -211,6 +237,7 @@ type.mp4:
   ja: MP4 ビデオ
 type.mkv:
   en: MKV Video
+  ar: "فيديو MKV"
   zh-TW: MKV 影片
   zh-CN: MKV 视频
   de: MKV-Video
@@ -219,6 +246,7 @@ type.mkv:
   ja: MKV ビデオ
 type.mov:
   en: QuickTime Video
+  ar: "فيديو QuickTime"
   zh-TW: QuickTime 影片
   zh-CN: QuickTime 视频
   de: QuickTime-Video
@@ -227,6 +255,7 @@ type.mov:
   ja: QuickTime ビデオ
 type.pdf:
   en: PDF Document
+  ar: "مستند PDF"
   zh-TW: PDF 文件
   zh-CN: PDF 文档
   de: PDF-Dokument
@@ -235,6 +264,7 @@ type.pdf:
   ja: PDF ドキュメント
 type.word:
   en: Word Document
+  ar: "مستند Word"
   zh-TW: Word 文件
   zh-CN: Word 文档
   de: Word-Dokument
@@ -243,6 +273,7 @@ type.word:
   ja: Word ドキュメント
 type.excel:
   en: Excel Spreadsheet
+  ar: "جدول بيانات Excel"
   zh-TW: Excel 試算表
   zh-CN: Excel 工作表
   de: Excel-Tabelle
@@ -251,6 +282,7 @@ type.excel:
   ja: Excel ワークシート
 type.powerpoint:
   en: PowerPoint Presentation
+  ar: "عرض تقديمي PowerPoint"
   zh-TW: PowerPoint 簡報
   zh-CN: PowerPoint 演示文稿
   de: PowerPoint-Präsentation
@@ -259,6 +291,7 @@ type.powerpoint:
   ja: PowerPoint プレゼンテーション
 type.csv:
   en: CSV File
+  ar: "ملف CSV"
   zh-TW: CSV 檔案
   zh-CN: CSV 文件
   de: CSV-Datei
@@ -267,6 +300,7 @@ type.csv:
   ja: CSV ファイル
 type.json:
   en: JSON File
+  ar: "ملف JSON"
   zh-TW: JSON 檔案
   zh-CN: JSON 文件
   de: JSON-Datei
@@ -275,6 +309,7 @@ type.json:
   ja: JSON ファイル
 type.xml:
   en: XML File
+  ar: "ملف XML"
   zh-TW: XML 檔案
   zh-CN: XML 文件
   de: XML-Datei
@@ -283,6 +318,7 @@ type.xml:
   ja: XML ファイル
 type.html:
   en: HTML Document
+  ar: "مستند HTML"
   zh-TW: HTML 文件
   zh-CN: HTML 文档
   de: HTML-Dokument
@@ -291,6 +327,7 @@ type.html:
   ja: HTML ドキュメント
 type.rust:
   en: Rust Source
+  ar: "كود Rust"
   zh-TW: Rust 原始碼
   zh-CN: Rust 源文件
   de: Rust-Quelltext
@@ -299,6 +336,7 @@ type.rust:
   ja: Rust ソース
 type.python:
   en: Python Source
+  ar: "كود Python"
   zh-TW: Python 原始碼
   zh-CN: Python 源文件
   de: Python-Quelltext
@@ -307,6 +345,7 @@ type.python:
   ja: Python ソース
 type.javascript:
   en: JavaScript File
+  ar: "ملف JavaScript"
   zh-TW: JavaScript 檔案
   zh-CN: JavaScript 文件
   de: JavaScript-Datei
@@ -315,6 +354,7 @@ type.javascript:
   ja: JavaScript ファイル
 type.typescript:
   en: TypeScript File
+  ar: "ملف TypeScript"
   zh-TW: TypeScript 檔案
   zh-CN: TypeScript 文件
   de: TypeScript-Datei
@@ -323,6 +363,7 @@ type.typescript:
   ja: TypeScript ファイル
 type.toml:
   en: TOML File
+  ar: "ملف TOML"
   zh-TW: TOML 檔案
   zh-CN: TOML 文件
   de: TOML-Datei
@@ -331,6 +372,7 @@ type.toml:
   ja: TOML ファイル
 type.yaml:
   en: YAML File
+  ar: "ملف YAML"
   zh-TW: YAML 檔案
   zh-CN: YAML 文件
   de: YAML-Datei
@@ -339,6 +381,7 @@ type.yaml:
   ja: YAML ファイル
 type.iso:
   en: Disc Image
+  ar: "صورة قرص"
   zh-TW: 光碟映像檔
   zh-CN: 光盘映像文件
   de: Datenträgerabbild
@@ -349,6 +392,7 @@ type.iso:
 # ─── File name validation (path::validate_file_name)
 name.empty:
   en: The name can't be empty
+  ar: "لا يمكن أن يكون الاسم فارغًا"
   zh-TW: 名稱不能是空白
   zh-CN: 名称不能为空
   de: Der Name darf nicht leer sein
@@ -357,6 +401,7 @@ name.empty:
   ja: 名前を空にすることはできません
 name.bad_chars:
   en: 'A name can''t contain any of these characters: \ / : * ? " < > |'
+  ar: "لا يمكن أن يحتوي الاسم على أي من هذه المحارف: \\ / : * ? \" < > |"
   zh-TW: '名稱不能包含下列字元：\ / : * ? " < > |'
   zh-CN: '名称不能包含下列字符：\ / : * ? " < > |'
   de: "Ein Name darf keines der folgenden Zeichen enthalten: \\ / : * ? \" < > |"
@@ -365,6 +410,7 @@ name.bad_chars:
   ja: "名前に次の文字は使えません: \\ / : * ? \" < > |"
 name.trailing:
   en: A name can't end with a period or a space
+  ar: "لا يمكن أن ينتهي الاسم بنقطة أو مسافة"
   zh-TW: 名稱結尾不能是句點或空白
   zh-CN: 名称不能以句点或空格结尾
   de: Ein Name darf nicht mit einem Punkt oder Leerzeichen enden
@@ -373,6 +419,7 @@ name.trailing:
   ja: 名前の末尾にピリオドやスペースは使えません
 name.too_long:
   en: The name is too long
+  ar: "الاسم طويل جدًا"
   zh-TW: 名稱太長
   zh-CN: 名称太长
   de: Der Name ist zu lang
@@ -381,6 +428,7 @@ name.too_long:
   ja: 名前が長すぎます
 name.reserved:
   en: This name is reserved by Windows
+  ar: "هذا الاسم محجوز بواسطة Windows"
   zh-TW: 這是 Windows 保留的名稱
   zh-CN: 这是 Windows 保留的名称
   de: Dieser Name ist von Windows reserviert
@@ -391,6 +439,7 @@ name.reserved:
 # ─── Listing errors (service)
 io.internal:
   en: "Internal error (logged); please report it"
+  ar: "خطأ داخلي (تم تسجيله)؛ يُرجى الإبلاغ عنه"
   zh-TW: 內部錯誤（已記錄），請回報
   zh-CN: 内部错误（已记录），请反馈
   de: Interner Fehler (protokolliert); bitte melden
@@ -399,6 +448,7 @@ io.internal:
   ja: 内部エラー（ログに記録済み）。報告してください
 io.not_found:
   en: This location can't be found
+  ar: "تعذر العثور على هذا الموقع"
   zh-TW: 找不到這個位置
   zh-CN: 找不到此位置
   de: Dieser Ort wurde nicht gefunden
@@ -407,6 +457,7 @@ io.not_found:
   ja: この場所が見つかりません
 io.denied:
   en: Access denied
+  ar: "تم رفض الوصول"
   zh-TW: 沒有存取權限
   zh-CN: 没有访问权限
   de: Zugriff verweigert
@@ -415,6 +466,7 @@ io.denied:
   ja: アクセスが拒否されました
 io.not_dir:
   en: "This isn't a folder"
+  ar: "هذا ليس مجلدًا"
   zh-TW: 這不是資料夾
   zh-CN: 这不是文件夹
   de: Dies ist kein Ordner
@@ -423,6 +475,7 @@ io.not_dir:
   ja: フォルダーではありません
 io.too_large:
   en: The file is too large
+  ar: "الملف كبير جدًا"
   zh-TW: 檔案太大
   zh-CN: 文件太大
   de: Die Datei ist zu groß
@@ -433,6 +486,7 @@ io.too_large:
 # ─── Extraction (archive)
 archive.folder_fallback:
   en: Extracted
+  ar: "مستخرج"
   zh-TW: 解壓縮
   zh-CN: 解压
   de: Extrahiert
@@ -441,6 +495,7 @@ archive.folder_fallback:
   ja: 展開済み
 archive.exists:
   en: "%{path} already exists"
+  ar: "%{path} موجود بالفعل"
   zh-TW: "%{path} 已經存在"
   zh-CN: "%{path} 已存在"
   de: "%{path} ist bereits vorhanden"
@@ -449,6 +504,7 @@ archive.exists:
   ja: "%{path} は既に存在します"
 archive.zip_failed:
   en: "Couldn't create the zip file: %{error}"
+  ar: "تعذر إنشاء ملف zip: %{error}"
   zh-TW: "無法建立 zip 檔：%{error}"
   zh-CN: "无法创建 zip 文件：%{error}"
   de: "Die ZIP-Datei konnte nicht erstellt werden: %{error}"
@@ -457,6 +513,7 @@ archive.zip_failed:
   ja: "zip ファイルを作成できませんでした: %{error}"
 archive.create_failed:
   en: "Couldn't create %{path}: %{error}"
+  ar: "تعذر إنشاء %{path}: %{error}"
   zh-TW: "無法建立 %{path}：%{error}"
   zh-CN: "无法创建 %{path}：%{error}"
   de: "%{path} konnte nicht erstellt werden: %{error}"
@@ -465,6 +522,7 @@ archive.create_failed:
   ja: "%{path} を作成できませんでした: %{error}"
 archive.open_failed:
   en: "Couldn't open the archive: %{error}"
+  ar: "تعذر فتح الأرشيف: %{error}"
   zh-TW: "無法開啟壓縮檔：%{error}"
   zh-CN: "无法打开压缩文件：%{error}"
   de: "Das Archiv konnte nicht geöffnet werden: %{error}"
@@ -473,6 +531,7 @@ archive.open_failed:
   ja: "アーカイブを開けませんでした: %{error}"
 archive.write_failed:
   en: "Couldn't write %{path}: %{error}"
+  ar: "تعذرت كتابة %{path}: %{error}"
   zh-TW: "無法寫入 %{path}：%{error}"
   zh-CN: "无法写入 %{path}：%{error}"
   de: "%{path} konnte nicht geschrieben werden: %{error}"
@@ -481,6 +540,7 @@ archive.write_failed:
   ja: "%{path} に書き込めませんでした: %{error}"
 archive.read_failed:
   en: "Couldn't read the archive (%{name}): %{error}"
+  ar: "تعذرت قراءة الأرشيف (%{name}): %{error}"
   zh-TW: "壓縮檔讀取失敗（%{name}）：%{error}"
   zh-CN: "压缩文件读取失败（%{name}）：%{error}"
   de: "Das Archiv (%{name}) konnte nicht gelesen werden: %{error}"
@@ -489,6 +549,7 @@ archive.read_failed:
   ja: "アーカイブ (%{name}) を読み取れませんでした: %{error}"
 archive.not_zip:
   en: "Not a valid zip file: %{error}"
+  ar: "ملف zip غير صالح: %{error}"
   zh-TW: "不是有效的 zip 檔：%{error}"
   zh-CN: "不是有效的 zip 文件：%{error}"
   de: "Keine gültige ZIP-Datei: %{error}"
@@ -497,6 +558,7 @@ archive.not_zip:
   ja: "有効な zip ファイルではありません: %{error}"
 archive.not_tar:
   en: "Not a valid tar file: %{error}"
+  ar: "ملف tar غير صالح: %{error}"
   zh-TW: "不是有效的 tar 檔：%{error}"
   zh-CN: "不是有效的 tar 文件：%{error}"
   de: "Keine gültige TAR-Datei: %{error}"
@@ -505,6 +567,7 @@ archive.not_tar:
   ja: "有効な tar ファイルではありません: %{error}"
 archive.corrupt:
   en: "The archive is damaged: %{error}"
+  ar: "الأرشيف تالف: %{error}"
   zh-TW: "壓縮檔損毀：%{error}"
   zh-CN: "压缩文件已损坏：%{error}"
   de: "Das Archiv ist beschädigt: %{error}"
@@ -513,6 +576,7 @@ archive.corrupt:
   ja: "アーカイブが破損しています: %{error}"
 archive.not_format:
   en: "Not a valid %{format} file: %{error}"
+  ar: "ملف %{format} غير صالح: %{error}"
   zh-TW: "不是有效的 %{format} 檔：%{error}"
   zh-CN: "不是有效的 %{format} 文件：%{error}"
   de: "Keine gültige %{format}-Datei: %{error}"
@@ -521,6 +585,7 @@ archive.not_format:
   ja: "有効な %{format} ファイルではありません: %{error}"
 archive.encrypted:
   en: This archive is password-protected
+  ar: "هذا الأرشيف محمي بكلمة مرور"
   zh-TW: 這個壓縮檔有密碼保護
   zh-CN: 此压缩文件受密码保护
   de: Dieses Archiv ist kennwortgeschützt
@@ -529,6 +594,7 @@ archive.encrypted:
   ja: このアーカイブはパスワードで保護されています
 archive.wrong_password:
   en: The password is incorrect
+  ar: "كلمة المرور غير صحيحة"
   zh-TW: 密碼不正確
   zh-CN: 密码不正确
   de: Das Kennwort ist falsch
@@ -537,6 +603,7 @@ archive.wrong_password:
   ja: パスワードが正しくありません
 archive.unsupported_method:
   en: "Compressed with %{method}, which Arkeo can't read"
+  ar: "مضغوط باستخدام %{method}، وهو غير مدعوم في Arkeo"
   zh-TW: "以 %{method} 壓縮，Arkeo 無法讀取"
   zh-CN: "以 %{method} 压缩，Arkeo 无法读取"
   de: "Mit %{method} komprimiert, das kann Arkeo nicht lesen"
@@ -545,6 +612,7 @@ archive.unsupported_method:
   ja: "%{method} で圧縮されており、Arkeo では読み取れません"
 archive.system_missing:
   en: "Opening %{format} files needs Windows 11 version 23H2 or later"
+  ar: "يتطلب فتح ملفات %{format} نظام Windows 11 إصدار 23H2 أو أحدث"
   zh-TW: "開啟 %{format} 檔需要 Windows 11 23H2 以上版本"
   zh-CN: "打开 %{format} 文件需要 Windows 11 23H2 或更高版本"
   de: Zum Öffnen von %{format}-Dateien ist Windows 11 Version 23H2 oder höher erforderlich
@@ -553,6 +621,7 @@ archive.system_missing:
   ja: "%{format} ファイルを開くには Windows 11 バージョン 23H2 以降が必要です"
 archive.system_unsupported:
   en: "This version of Windows can't read this %{format} file (%{error}). The file may be damaged, or it may need Windows 11 version 23H2 or later."
+  ar: "لا يستطيع هذا الإصدار من Windows قراءة ملف %{format} هذا (%{error}). قد يكون الملف تالفًا، أو يتطلب Windows 11 إصدار 23H2 أو أحدث."
   zh-TW: "這個 Windows 版本無法讀取這個 %{format} 檔（%{error}）。檔案可能已損毀，或需要 Windows 11 23H2 以上版本。"
   zh-CN: "此 Windows 版本无法读取这个 %{format} 文件（%{error}）。文件可能已损坏，或需要 Windows 11 23H2 或更高版本。"
   de: Diese Windows-Version kann diese %{format}-Datei nicht lesen (%{error}). Die Datei ist möglicherweise beschädigt oder erfordert Windows 11 Version 23H2 oder höher.
@@ -561,6 +630,7 @@ archive.system_unsupported:
   ja: このバージョンの Windows では、この %{format} ファイルを読み取れません (%{error})。ファイルが破損しているか、Windows 11 バージョン 23H2 以降が必要な可能性があります。
 archive.system_names:
   en: "This version of Windows can't handle some file names in this archive (characters outside the system language). Files before them were kept; Windows 11 version 23H2 or later can extract it all."
+  ar: "لا يستطيع هذا الإصدار من Windows معالجة بعض أسماء الملفات في الأرشيف (محارف خارج لغة النظام). تم الاحتفاظ بالملفات السابقة لها؛ يمكن لـ Windows 11 إصدار 23H2 أو أحدث استخراجها كلها."
   zh-TW: "這個 Windows 版本無法處理壓縮檔裡的部分檔名（含系統語言以外的字元）。之前的檔案已保留；Windows 11 23H2 以上版本可以完整解壓縮。"
   zh-CN: "此 Windows 版本无法处理压缩文件中的部分文件名（含系统语言以外的字符）。之前的文件已保留；Windows 11 23H2 或更高版本可以完整解压。"
   de: Diese Windows-Version kann einige Dateinamen in diesem Archiv nicht verarbeiten (Zeichen außerhalb der Systemsprache). Davor liegende Dateien wurden behalten; Windows 11 Version 23H2 oder höher kann alles extrahieren.
@@ -569,6 +639,7 @@ archive.system_names:
   ja: このバージョンの Windows では、このアーカイブ内の一部のファイル名（システム言語以外の文字）を処理できません。それより前のファイルは保持されました。Windows 11 バージョン 23H2 以降なら、すべて展開できます。
 archive.tar_failed:
   en: "Windows' tar.exe failed: %{error}"
+  ar: "فشل tar.exe الخاص بـ Windows: %{error}"
   zh-TW: "Windows 的 tar.exe 執行失敗：%{error}"
   zh-CN: "Windows 的 tar.exe 运行失败：%{error}"
   de: "tar.exe von Windows ist fehlgeschlagen: %{error}"
@@ -577,6 +648,7 @@ archive.tar_failed:
   ja: "Windows の tar.exe が失敗しました: %{error}"
 archive.run_failed:
   en: "Couldn't run %{path}: %{error}"
+  ar: "تعذر تشغيل %{path}: %{error}"
   zh-TW: "無法執行 %{path}：%{error}"
   zh-CN: "无法运行 %{path}：%{error}"
   de: "%{path} konnte nicht ausgeführt werden: %{error}"
@@ -585,6 +657,7 @@ archive.run_failed:
   ja: "%{path} を実行できませんでした: %{error}"
 archive.needs_file:
   en: "%{format} archives can only be read from a file on disk"
+  ar: "لا يمكن قراءة أرشيفات %{format} إلا من ملف على القرص"
   zh-TW: "%{format} 壓縮檔只能從磁碟上的檔案讀取"
   zh-CN: "%{format} 压缩文件只能从磁盘上的文件读取"
   de: "%{format}-Archive können nur aus einer Datei auf dem Datenträger gelesen werden"
@@ -595,6 +668,7 @@ archive.needs_file:
 # ─── Date keywords for dm:… (English always works; these are the localized forms, comma-separated)
 query.dm.today:
   en: today
+  ar: "اليوم"
   zh-TW: 今天
   zh-CN: 今天
   de: today
@@ -603,6 +677,7 @@ query.dm.today:
   ja: 今日
 query.dm.yesterday:
   en: yesterday
+  ar: "أمس"
   zh-TW: 昨天
   zh-CN: 昨天
   de: yesterday
@@ -611,6 +686,7 @@ query.dm.yesterday:
   ja: 昨日
 query.dm.thisweek:
   en: thisweek
+  ar: "هذاالأسبوع"
   zh-TW: 本週,這週
   zh-CN: 本周,这周
   de: thisweek
@@ -619,6 +695,7 @@ query.dm.thisweek:
   ja: 今週
 query.dm.thismonth:
   en: thismonth
+  ar: "هذاالشهر"
   zh-TW: 本月,這個月
   zh-CN: 本月,这个月
   de: thismonth
@@ -627,6 +704,7 @@ query.dm.thismonth:
   ja: 今月
 query.dm.thisyear:
   en: thisyear
+  ar: "هذاالعام"
   zh-TW: 今年
   zh-CN: 今年
   de: thisyear
@@ -637,6 +715,7 @@ query.dm.thisyear:
 # ─── Network locations (SMB)
 io.net_not_found:
   en: "Can't find the network path; check the server name and that the server is on"
+  ar: "تعذر العثور على مسار الشبكة؛ تحقق من اسم الخادم ومن تشغيله"
   zh-TW: "找不到網路路徑，請檢查伺服器名稱並確認伺服器已開機"
   zh-CN: "找不到网络路径，请检查服务器名称并确认服务器已开机"
   de: Der Netzwerkpfad wurde nicht gefunden; Servername prüfen und ob der Server eingeschaltet ist
@@ -645,6 +724,7 @@ io.net_not_found:
   ja: ネットワーク パスが見つかりません。サーバー名とサーバーの電源を確認してください
 io.net_offline:
   en: "The server isn't responding; check your network or VPN connection"
+  ar: "الخادم لا يستجيب؛ تحقق من اتصال الشبكة أو VPN"
   zh-TW: "伺服器沒有回應，請檢查網路或 VPN 連線"
   zh-CN: "服务器没有响应，请检查网络或 VPN 连接"
   de: Der Server antwortet nicht; Netzwerk- oder VPN-Verbindung prüfen
@@ -653,6 +733,7 @@ io.net_offline:
   ja: サーバーが応答しません。ネットワークまたは VPN の接続を確認してください
 io.net_no_share:
   en: The server has no shared folder with this name
+  ar: "لا يوجد مجلد مشترك بهذا الاسم على الخادم"
   zh-TW: 伺服器上沒有這個共用資料夾
   zh-CN: 服务器上没有这个共享文件夹
   de: Der Server hat keinen freigegebenen Ordner mit diesem Namen
@@ -661,6 +742,7 @@ io.net_no_share:
   ja: サーバーにこの名前の共有フォルダーがありません
 io.net_other_account:
   en: You're already connected to this server with a different account; disconnect it first
+  ar: "أنت متصل بهذا الخادم بحساب آخر؛ افصل الاتصال أولًا"
   zh-TW: "已經用其他帳戶連到這台伺服器，請先中斷該連線"
   zh-CN: "已使用其他帐户连接到此服务器，请先断开该连接"
   de: Sie sind bereits mit einem anderen Konto mit diesem Server verbunden; trennen Sie diese Verbindung zuerst
@@ -669,6 +751,7 @@ io.net_other_account:
   ja: このサーバーには既に別のアカウントで接続されています。先に切断してください
 io.net_login:
   en: You need to sign in to this server
+  ar: "يلزم تسجيل الدخول إلى هذا الخادم"
   zh-TW: 需要登入這台伺服器
   zh-CN: 需要登录此服务器
   de: Sie müssen sich an diesem Server anmelden
@@ -677,6 +760,7 @@ io.net_login:
   ja: このサーバーにサインインする必要があります
 io.net_account:
   en: The server didn't accept your account (password expired, account locked, or restricted)
+  ar: "لم يقبل الخادم حسابك (كلمة المرور منتهية، أو الحساب مقفل أو مقيّد)"
   zh-TW: "伺服器不接受這個帳戶（密碼過期、帳戶遭鎖定或受限制）"
   zh-CN: 服务器不接受此帐户（密码过期、帐户被锁定或受限）
   de: Der Server hat Ihr Konto nicht akzeptiert (Kennwort abgelaufen, Konto gesperrt oder eingeschränkt)
@@ -685,6 +769,7 @@ io.net_account:
   ja: サーバーがアカウントを受け付けませんでした（パスワードの期限切れ、アカウントのロック、または制限）
 io.net_denied:
   en: Access denied; you may need to sign in with another account
+  ar: "تم رفض الوصول؛ قد تحتاج لتسجيل الدخول بحساب آخر"
   zh-TW: "沒有存取權限，可能要用其他帳戶登入"
   zh-CN: 没有访问权限，可能需要使用其他帐户登录
   de: Zugriff verweigert; melden Sie sich möglicherweise mit einem anderen Konto an
@@ -693,6 +778,7 @@ io.net_denied:
   ja: アクセスが拒否されました。別のアカウントでサインインする必要があるかもしれません
 io.net_no_host:
   en: Can't find a server named %{server}
+  ar: "تعذر العثور على خادم باسم %{server}"
   zh-TW: 找不到名為 %{server} 的伺服器
   zh-CN: 找不到名为 %{server} 的服务器
   de: Ein Server mit dem Namen %{server} wurde nicht gefunden
@@ -701,6 +787,7 @@ io.net_no_host:
   ja: "%{server} というサーバーが見つかりません"
 io.net_down:
   en: Can't reach %{server} (it may be off, or the network or VPN is down)
+  ar: "تعذر الوصول إلى %{server} (قد يكون متوقفًا، أو أن الشبكة أو VPN غير متصل)"
   zh-TW: 連不到 %{server}（可能沒開機，或網路、VPN 斷了）
   zh-CN: 无法连接到 %{server}（可能未开机，或网络、VPN 已断开）
   de: "%{server} ist nicht erreichbar (möglicherweise ausgeschaltet, oder Netzwerk bzw. VPN ist ausgefallen)"

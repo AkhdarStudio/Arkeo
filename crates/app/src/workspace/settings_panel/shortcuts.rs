@@ -17,7 +17,7 @@ use crate::keynav::KeyStop as _;
 use crate::platform::hotkey::HotkeyError;
 use crate::settings::SettingsStore;
 use crate::text_input::{InputEvent, TextInput};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// The page's own state: the search box and the key being recorded.
 pub(super) struct Page {
@@ -36,8 +36,15 @@ struct Recording {
 }
 
 impl Page {
+    #[cfg(test)]
+    pub(super) fn input_for_test(&self) -> Entity<TextInput> {
+        self.search.clone()
+    }
+
     pub(super) fn new(window: &mut Window, cx: &mut Context<SettingsPanel>) -> Self {
-        let search = cx.new(|cx| TextInput::new(t!("shortcuts.search").to_string(), cx).key_stop());
+        let search = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("shortcuts.search").into_owned(), cx).key_stop()
+        });
         let subscription = cx.subscribe_in(&search, window, |_, _, event, _, cx| {
             if matches!(event, InputEvent::Changed) {
                 cx.notify();
@@ -186,7 +193,7 @@ pub(super) fn section(
         )
     });
     let bar = div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_12())
         .child(field)
@@ -212,7 +219,7 @@ pub(super) fn section(
                 div()
                     .h(theme::s_32() + theme::s_12())
                     .px(theme::s_16())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .text_color(theme::text_subtle())
                     .child(t!("shortcuts.no_match").to_string()),
@@ -292,7 +299,7 @@ fn command_row(
         })
         .min_h(theme::h_ctl_sm())
         .px(theme::s_8())
-        .flex()
+        .ui_row()
         .flex_none()
         .items_center()
         .gap(theme::s_6())
@@ -328,7 +335,7 @@ fn command_row(
     let conflict = mine.and_then(|r| r.conflict.clone());
     let choices = conflict.map(|(chord, _)| {
         div()
-            .flex()
+            .ui_row()
             .flex_none()
             .gap(theme::s_8())
             .child(button(
@@ -370,7 +377,7 @@ fn command_row(
         .min_h(theme::s_32() + theme::s_16())
         .px(theme::s_16())
         .py(theme::s_8())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_12())
         .when(row > 0, |d| d.border_t_1().border_color(theme::line()))

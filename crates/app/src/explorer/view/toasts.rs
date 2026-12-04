@@ -12,7 +12,7 @@ use super::Tone;
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::op_center::{AdminAsk, AdminPhase, ToastDelays};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// How long regular toasts stay before closing
 const NOTICE_TTL: Duration = Duration::from_secs(5);
@@ -334,7 +334,13 @@ impl Explorer {
         Some(
             div()
                 .absolute()
-                .right(theme::s_16())
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.left(theme::s_16())
+                    } else {
+                        d.right(theme::s_16())
+                    }
+                })
                 .bottom(theme::s_16())
                 .w(crate::theme::scaled_px(360.))
                 .flex()
@@ -414,7 +420,13 @@ impl Explorer {
         Some(
             div()
                 .absolute()
-                .right(theme::s_16())
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.left(theme::s_16())
+                    } else {
+                        d.right(theme::s_16())
+                    }
+                })
                 .bottom(theme::s_16())
                 .w(crate::theme::scaled_px(360.))
                 .flex()
@@ -500,7 +512,7 @@ fn admin_card(id: u64, ask: &AdminAsk, cx: &mut Context<Explorer>) -> AnyElement
         .rounded(theme::r_12())
         .bg(theme::overlay())
         .shadow(theme::elev_float())
-        .flex()
+        .ui_row()
         .gap(theme::s_8())
         .child(div().pt(theme::s_2()).child(uac_shield(theme::icon())))
         .child(
@@ -512,7 +524,7 @@ fn admin_card(id: u64, ask: &AdminAsk, cx: &mut Context<Explorer>) -> AnyElement
                 .gap(theme::s_4())
                 .child(
                     div()
-                        .flex()
+                        .ui_row()
                         .items_start()
                         .gap(theme::s_8())
                         .child(
@@ -530,7 +542,7 @@ fn admin_card(id: u64, ask: &AdminAsk, cx: &mut Context<Explorer>) -> AnyElement
                     // The line under it, with the answers beside it; when the two don't fit side
                     // by side, the answers go under it, at the right.
                     div()
-                        .flex()
+                        .ui_row()
                         .flex_wrap()
                         .items_center()
                         .gap_x(theme::s_8())
@@ -567,7 +579,7 @@ fn admin_answers(id: u64, several: bool, cx: &mut Context<Explorer>) -> AnyEleme
     div()
         .debug_selector(|| "toast-admin-actions".to_owned())
         .ml_auto()
-        .flex()
+        .ui_row()
         .flex_none()
         .items_center()
         .gap(theme::s_8())
@@ -740,7 +752,7 @@ fn toast_row(
         div()
             .debug_selector(move || format!("{id}-actions"))
             .ml_auto()
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_8())
@@ -754,7 +766,7 @@ fn toast_row(
             )
     });
     let row = div()
-        .flex()
+        .ui_row()
         .items_center()
         .gap_x(theme::s_8())
         .gap_y(theme::s_4());
@@ -765,7 +777,7 @@ fn toast_row(
         div()
             .flex_auto()
             .min_w_0()
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_8())
             .child(glyph)

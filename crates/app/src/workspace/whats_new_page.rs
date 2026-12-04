@@ -16,7 +16,7 @@ use crate::assets::Icon;
 use crate::build_info;
 use crate::keynav::KeyStop as _;
 use crate::settings::SettingsStore;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::update::{self, UpdateState};
 use crate::whats_new::{self, Block, Release, Startup};
 
@@ -715,10 +715,16 @@ impl Workspace {
         let top_bar = div()
             .h(theme::h_bar())
             .flex_none()
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_2())
-            .pr(theme::s_8())
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.pl(theme::s_8())
+                } else {
+                    d.pr(theme::s_8())
+                }
+            })
             .child(
                 div()
                     .flex()

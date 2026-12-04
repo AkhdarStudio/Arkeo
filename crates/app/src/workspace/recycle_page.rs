@@ -12,7 +12,7 @@ use crate::assets::Icon;
 use crate::page_filter::FilterPage as _;
 use crate::recycle_bin::{RecycleBin, RecycleEvent};
 use crate::settings::SettingsStore;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 pub(super) struct RecyclePage {
     view: Entity<RecycleBin>,
@@ -169,10 +169,10 @@ impl Workspace {
         let top_bar = div()
             .h(theme::h_bar())
             .flex_none()
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_2())
-            .pr(theme::s_8())
+            .map(|d| if theme::is_rtl() { d.pl(theme::s_8()) } else { d.pr(theme::s_8()) })
             .child(
                 div()
                     .flex()

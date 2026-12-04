@@ -14,7 +14,7 @@ use super::{Sidebar, SidebarAction, SidebarEvent, SidebarRow, row};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::settings::{SettingsStore, SidebarSection};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::Workspace;
 use crate::workspace::sidebar_keys::NavRow;
 
@@ -53,13 +53,7 @@ impl Sidebar {
         let (cued, cue) = &self.section_cue;
         let turning = (*cued == Some(section) && cue.live_at(std::time::Instant::now()))
             .then(|| cue.serial());
-        let turn = move |t: f32| {
-            gpui::Transformation::rotate(gpui::percentage(if collapsed {
-                0.25 * (1. - t)
-            } else {
-                0.25 * t
-            }))
-        };
+        let turn = move |t: f32| theme::disclosure_rotation(!collapsed, t);
         let glyph = svg()
             .path(Icon::ChevronRight.path())
             .size(theme::icon_sm())
@@ -83,7 +77,7 @@ impl Sidebar {
             })
             .group(id)
             .relative()
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .rounded(theme::r_8())
@@ -94,14 +88,14 @@ impl Sidebar {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .child(section_label(id, section_icon(section), title))
                     .child(
                         div()
                             .h(theme::h_row_side())
                             .ml(-theme::s_4())
-                            .flex()
+                            .ui_row()
                             .flex_none()
                             .items_center()
                             .when(!collapsed, |d| {
@@ -113,7 +107,7 @@ impl Sidebar {
             .when(!buttons.is_empty(), |d| {
                 d.child(
                     div()
-                        .flex()
+                        .ui_row()
                         .flex_none()
                         // A click on a button doesn't collapse the section too.
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -180,7 +174,7 @@ pub(super) fn section_label(
     div()
         .flex_none()
         .h(theme::h_row_side())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_8())
         .px(theme::s_8())
@@ -210,7 +204,7 @@ pub(super) fn section_rule(id: &'static str) -> AnyElement {
         .flex_none()
         .h(theme::side_rule_h())
         .px(theme::s_8())
-        .flex()
+        .ui_row()
         .items_center()
         .child(div().w_full().h(px(1.)).bg(theme::line()))
         .into_any_element()

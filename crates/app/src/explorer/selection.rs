@@ -176,32 +176,45 @@ impl Explorer {
         // collapses.
         if self.video_seek_by(-preview::SEEK_STEP, cx)
             || self.turn_pdf_page(preview::PageTurn::Prev, cx)
-            || self.tree_left(cx)
+            || if theme::is_rtl() {
+                self.tree_right(cx)
+            } else {
+                self.tree_left(cx)
+            }
         {
             return;
         }
         if self.grid_active() {
             self.select_index(self.target(Step::Left, w), cx);
         } else if self.columns_active() {
-            // Column view: Left goes up.
-            self.go_up(&GoUp, w, cx);
+            self.move_column_inline(theme::is_rtl(), w, cx);
         }
     }
 
     pub(super) fn move_right(&mut self, _: &MoveRight, w: &mut Window, cx: &mut Context<Self>) {
         if self.video_seek_by(preview::SEEK_STEP, cx)
             || self.turn_pdf_page(preview::PageTurn::Next, cx)
-            || self.tree_right(cx)
+            || if theme::is_rtl() {
+                self.tree_left(cx)
+            } else {
+                self.tree_right(cx)
+            }
         {
             return;
         }
         if self.grid_active() {
             self.select_index(self.target(Step::Right, w), cx);
-        } else if self.columns_active()
-            && let Some(ix) = self.current_cursor()
+        } else if self.columns_active() {
+            self.move_column_inline(!theme::is_rtl(), w, cx);
+        }
+    }
+
+    fn move_column_inline(&mut self, enter: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if !enter {
+            self.go_up(&GoUp, window, cx);
+        } else if let Some(ix) = self.current_cursor()
             && self.path_at(ix).is_some_and(|(_, is_dir)| is_dir)
         {
-            // Column view: Right enters the folder.
             self.open_index(ix, cx);
         }
     }
@@ -234,6 +247,15 @@ impl Explorer {
 
     /// Where `step` goes, skipping the items of collapsed sections.
     fn target(&self, step: Step, window: &Window) -> usize {
+        let step = if self.grid_active() && theme::is_rtl() {
+            match step {
+                Step::Left => Step::Right,
+                Step::Right => Step::Left,
+                other => other,
+            }
+        } else {
+            step
+        };
         let to = self.target_unchecked(step, window);
         if !self.sections.any_collapsed() || self.search.mode {
             return to;

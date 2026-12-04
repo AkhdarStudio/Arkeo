@@ -167,7 +167,7 @@ fn ui_text_comes_from_locales() {
         "UI text hard-coded in source:\n{}",
         hardcoded.join("\n")
     );
-    let languages: BTreeSet<String> = ["en", "zh-TW", "zh-CN", "ja", "de", "es", "pt-BR"]
+    let languages: BTreeSet<String> = ["en", "zh-TW", "zh-CN", "ja", "de", "es", "pt-BR", "ar"]
         .iter()
         .map(|s| (*s).to_owned())
         .collect();
@@ -193,6 +193,50 @@ fn ui_text_comes_from_locales() {
         incomplete.is_empty(),
         "keys missing a language: {incomplete:?}"
     );
+}
+
+/// Arabic messages must preserve interpolation names and multiplicity, including error paths.
+/// Compare the scalar source lines: escaping and quotation do not change `%{name}` tokens.
+#[test]
+fn arabic_messages_preserve_english_placeholders() {
+    use std::collections::BTreeMap;
+
+    fn placeholders(value: &str) -> Vec<&str> {
+        let mut names: Vec<_> = value
+            .split("%{")
+            .skip(1)
+            .map(|part| part.split_once('}').expect("closed placeholder").0)
+            .collect();
+        names.sort_unstable();
+        names
+    }
+
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    for name in ["app", "core", "remote"] {
+        let file = crates
+            .join(name)
+            .join("locales")
+            .join(format!("{name}.yml"));
+        let source = std::fs::read_to_string(&file).unwrap();
+        let mut messages: BTreeMap<&str, BTreeMap<&str, &str>> = BTreeMap::new();
+        let mut key = None;
+        for line in source.lines() {
+            if line.starts_with('#') || line.trim().is_empty() || line.starts_with("_version") {
+                continue;
+            }
+            if !line.starts_with(' ') {
+                key = line.strip_suffix(':');
+            } else if let (Some(key), Some((lang, value))) = (key, line.trim().split_once(':')) {
+                messages.entry(key).or_default().insert(lang, value);
+            }
+        }
+        assert!(!messages.is_empty(), "{name}: messages found");
+        for (key, messages) in messages {
+            let en = messages.get("en").expect("English source");
+            let ar = messages.get("ar").expect("Arabic translation");
+            assert_eq!(placeholders(en), placeholders(ar), "{name}: {key}");
+        }
+    }
 }
 
 /// Layer checks over every crate's source (`crates/*/src`, `tools/*/src`):
@@ -1582,6 +1626,14 @@ const TEST_HOOKS: &[(&str, &str)] = &[
         "app/workspace/settings_panel.rs dropdown_placed_for_test",
         DRAWN,
     ),
+    (
+        "app/workspace/settings_panel.rs localized_inputs_for_test",
+        REACHES,
+    ),
+    (
+        "app/workspace/settings_panel/shortcuts.rs input_for_test",
+        REACHES,
+    ),
     ("app/workspace/settings_panel.rs scroll_for_test", DRAWN),
     (
         "app/workspace/settings_panel.rs settings_panel_for_test",
@@ -1725,4 +1777,25 @@ fn test_hooks(source: &str) -> Vec<(usize, String)> {
         }
     }
     found
+}
+
+#[test]
+fn localized_input_hints_are_not_frozen_at_construction() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut frozen = Vec::new();
+    for (name, path) in rust_sources(&dir) {
+        if name == "tests.rs" || name.starts_with("tests/") {
+            continue;
+        }
+        let source = std::fs::read_to_string(path).unwrap();
+        for (line, code, _) in non_test_lines(&source) {
+            if code.contains("TextInput::new(t!(") {
+                frozen.push(format!("{name}:{}", line + 1));
+            }
+        }
+    }
+    assert!(
+        frozen.is_empty(),
+        "use dynamic_placeholder for localized hints: {frozen:?}"
+    );
 }

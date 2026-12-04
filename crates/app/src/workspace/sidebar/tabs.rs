@@ -14,7 +14,7 @@ use crate::assets::Icon;
 use crate::components::{IconButton, IconButtonSize};
 use crate::explorer::{TakesDrops as _, kind_icon};
 use crate::settings::SettingsStore;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::{DraggedTab, TooltipBelowExt as _, Workspace};
 
 impl Sidebar {
@@ -127,11 +127,12 @@ impl Sidebar {
             .map(|(pane, title)| {
                 div()
                     .id(("tab-half", ix * 2 + pane))
+                    .debug_selector(move || format!("tab-half-{ix}-{pane}"))
                     .flex_1()
                     .min_w_0()
                     .h(theme::h_ctl_sm())
                     .px(theme::s_6())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .gap(theme::s_6())
                     .rounded(theme::r_4())
@@ -229,15 +230,14 @@ impl Sidebar {
                 row_h
             })
             .when(tab.pinned, |d| d.text_size(theme::fs_13()))
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_4())
-            .pl(if split { theme::s_4() } else { theme::s_8() })
-            .pr(if close_shown {
-                theme::s_6() + super::super::tabstrip::close_room()
-            } else {
-                theme::s_6()
+            .map(|d| {
+                let start = if split { theme::s_4() } else { theme::s_8() };
+                let end = theme::s_6() + if close_shown { super::super::tabstrip::close_room() } else { px(0.) };
+                if theme::is_rtl() { d.pr(start).pl(end) } else { d.pl(start).pr(end) }
             })
             .rounded(theme::r_8())
             .cursor_pointer()
@@ -329,7 +329,14 @@ impl Sidebar {
             },
         );
         let row = if split {
-            row.children(self.tab_halves(ix, active.then_some(tab.active_pane), titles))
+            row.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_1()
+                    .min_w_0()
+                    .children(self.tab_halves(ix, active.then_some(tab.active_pane), titles)),
+            )
         } else {
             let title = titles.into_iter().next().unwrap_or_default();
             // Home, Settings and Recycle Bin use their own page icon.
@@ -360,8 +367,8 @@ impl Sidebar {
                     .absolute()
                     .top_0()
                     .bottom_0()
-                    .right(theme::s_6())
-                    .flex()
+                    .map(|d| if theme::is_rtl() { d.left(theme::s_6()) } else { d.right(theme::s_6()) })
+                    .ui_row()
                     .items_center()
                     // Shown at once where hover styles see the pointer; the title gives way from
                     // the next frame, once the strip saw the pointer there too (`strip_watch`).

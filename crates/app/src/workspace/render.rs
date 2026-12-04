@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, MouseUpEvent, Window, div,
-    prelude::*, px,
+    prelude::*,
 };
 use rust_i18n::t;
 
@@ -14,7 +14,7 @@ use super::{
     update_page, welcome,
 };
 use crate::a11y::A11yExt as _;
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 impl Render for Workspace {
     #[expect(
@@ -81,7 +81,7 @@ impl Render for Workspace {
             .child(self.sidebar.clone());
         let body = div()
             .relative()
-            .flex()
+            .ui_row()
             .flex_1()
             .min_h_0()
             .child(left)
@@ -115,6 +115,7 @@ impl Render for Workspace {
             .bg(theme::frame())
             .text_color(theme::text())
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_14())
             // First, so it hears every mouse event before the elements do.
             .child(self.held_buttons.watch())
@@ -265,7 +266,10 @@ impl Render for Workspace {
                         .occlude()
                         .absolute()
                         .top(theme::h_bar() * 2. + theme::s_4())
-                        .left(theme::sidebar_width() + theme::s_8())
+                        .map(|d| {
+                            let inset = theme::sidebar_width() + theme::s_8();
+                            if theme::is_rtl() { d.right(inset) } else { d.left(inset) }
+                        })
                         .w(theme::sidebar_full_width() - theme::s_16())
                         .rounded(theme::r_8())
                         .bg(theme::overlay())
@@ -348,16 +352,13 @@ impl Workspace {
         Self::horizontal_tabs(cx).then(|| self.render_tab_strip(window, cx).into_any_element())
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        reason = "the strip's layout, read top to bottom"
-    )]
     fn render_tab_strip(&self, _window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The active tab's highlight travels to the new one when it changes (#605).
         let active = self.tabs.get(self.active).map(|t| t.id);
         self.sidebar.read(cx).tabs_glide.target(active.as_ref());
         let tabs: Vec<AnyElement> = (0..self.tabs.len())
-            .map(|ix| {
+            .map(|slot| {
+                let ix = tabstrip::visual_slot(slot, self.tabs.len(), theme::is_rtl());
                 // Pinned tabs are narrow and don't shrink, like a browser's.
                 let pinned = self.tabs[ix].pinned;
                 div()
@@ -377,20 +378,7 @@ impl Workspace {
                     .into_any_element()
             })
             .collect();
-        // The active tab is scrolled into view each time it changes (opened, switched to with keys).
         let scroll = &self.strip.scroll;
-        // Again when the strip changes width (the window was made narrower, say).
-        let reveal = (self.active, scroll.bounds().size.width);
-        if self.strip.revealed.get() != Some(reveal) {
-            // Once the tabs were laid out (the first frame after opening has no places yet).
-            if scroll.bounds_for_item(self.active).is_some() {
-                self.strip.revealed.set(Some(reveal));
-                scroll.scroll_to_item(self.active);
-            } else if reveal.1 <= px(0.) {
-                // Not laid out yet: once more next frame (never in a loop).
-                cx.notify();
-            }
-        }
         // Tabs cut off: scroll buttons at both ends of the tabs say so and step to them (#541).
         let edges = tabstrip::StripEdges::of(scroll);
         div()
@@ -405,11 +393,11 @@ impl Workspace {
             .pl(theme::s_8())
             .pr(theme::s_8())
             .flex_none()
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_4())
             .when(edges.overflow, |d| {
-                d.child(Self::strip_scroll_button(false, edges.back, cx))
+                d.child(Self::strip_scroll_button(theme::is_rtl(), if theme::is_rtl() { edges.forward } else { edges.back }, cx))
             })
             // Under the tabs: where the active tab's highlight travels.
             .child(self.sidebar.read(cx).tabs_glide.layer(scroll.clone()))
@@ -434,7 +422,7 @@ impl Workspace {
                     .children(tabs),
             )
             .when(edges.overflow, |d| {
-                d.child(Self::strip_scroll_button(true, edges.forward, cx))
+                d.child(Self::strip_scroll_button(!theme::is_rtl(), if theme::is_rtl() { edges.back } else { edges.forward }, cx))
             })
             .child(
                 div()

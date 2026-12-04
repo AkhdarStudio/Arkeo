@@ -14,7 +14,7 @@
 //!   per listing.
 
 use rust_i18n::t;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -33,7 +33,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::prefs::Col;
 use crate::splitter::{DragEnd, Look, Splitter};
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 use crate::workspace::TooltipBelowExt as _;
 
 /// What the Link target column knows about one link.
@@ -66,6 +66,8 @@ pub(super) struct DetailsView {
     link_targets: LinkTargets,
     /// Dates as their columns show them (see [`DateTexts`]); drawing reads them through `&self`.
     dates: RefCell<DateTexts>,
+    pub(super) scroll_direction: Rc<Cell<Option<(bool, Pixels)>>>,
+    pub(super) search_scroll_direction: Rc<Cell<Option<(bool, Pixels)>>>,
 }
 
 impl DetailsView {
@@ -75,6 +77,8 @@ impl DetailsView {
             drag: None,
             link_targets: LinkTargets::default(),
             dates: RefCell::default(),
+            scroll_direction: Rc::default(),
+            search_scroll_direction: Rc::default(),
         }
     }
 
@@ -200,19 +204,20 @@ impl Explorer {
         // The columns, laid out like the rows below (same padding and gaps). What's right of them
         // is blank, like the list.
         let row = div()
-            .flex()
+            .ui_row()
             .flex_none()
             .h_full()
             .items_center()
-            .pl(layout::row_pad_l())
-            .pr(layout::row_pad_r())
+            .map(|d| if theme::is_rtl() {
+                d.pr(layout::row_pad_l()).pl(layout::row_pad_r())
+            } else { d.pl(layout::row_pad_l()).pr(layout::row_pad_r()) })
             .gap(layout::col_gap())
             // Thin line between header and list to give the columns structure. It belongs to the
             // row, so it scrolls with the columns like the rows' own washes do; the minimum width
             // keeps it running to the pane's right edge while everything fits.
             .border_b_1()
             .border_color(theme::line())
-            .min_w(self.measured.pane_width);
+            .map(|d| if theme::is_rtl() { d.w(self.details_content_width()) } else { d.min_w(self.measured.pane_width) });
         let row = if self.search.mode {
             // Search results start in relevance order; a click on a header sorts them.
             row.child(
@@ -277,14 +282,15 @@ impl Explorer {
             // Clipped where the rows are, at the list's left edge and 8 px short of its right one,
             // so the columns slide into the inset together with the rows; they start at the
             // inset when not scrolled.
-            .pl(theme::list_inset())
-            .mr(theme::s_8())
+            .map(|d| if theme::is_rtl() {
+                d.pr(theme::list_inset()).ml(theme::s_8())
+            } else { d.pl(theme::list_inset()).mr(theme::s_8()) })
             .overflow_hidden()
             .text_size(theme::fs_12())
             .text_color(theme::text_muted())
             // Moved with the list when it scrolls sideways (see `SideScroll`).
             .child(SideScroll {
-                child: row.into_any_element(),
+                child: row.when(theme::is_rtl(), |d| d.ml(layout::list_gutter())).into_any_element(),
                 handle: self.header_list(),
                 seen: Rc::clone(&self.measured.header_x),
                 content: None,
@@ -322,7 +328,7 @@ impl Explorer {
                 .w(self.column_width(Col::Name))
                 .flex_none()
                 .h_full()
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(layout::col_gap())
                 .when(self.display.show_checkboxes && !self.search.mode, |d| {
@@ -350,7 +356,7 @@ impl Explorer {
             .id(("search-header", column as usize))
             .debug_selector(move || format!("search-header-{}", column.key()))
             .a11y_column_header(label.clone(), active.map(|s| s.ascending))
-            .flex()
+            .ui_row()
             .h_full()
             .items_center()
             .gap(theme::s_4())
@@ -412,7 +418,7 @@ impl Explorer {
             .id(("details-header", col as usize))
             .debug_selector(move || format!("details-header-{}", col.key()))
             .a11y_column_header(label.clone(), key.map(|(_, ascending)| ascending))
-            .flex()
+            .ui_row()
             .h_full()
             .items_center()
             .gap(theme::s_4())
@@ -443,7 +449,7 @@ impl Explorer {
             .drag_over::<DraggedHeader>(move |style, dragged, _, _| {
                 // A line where the column will land: before this one when moving left, after it
                 // when moving right.
-                match drop_side(dragged.0, col) {
+                match drop_side(dragged.0, col).map(|right| right != theme::is_rtl()) {
                     Some(true) => style.border_r_2().border_color(theme::signal()),
                     Some(false) => style.border_l_2().border_color(theme::signal()),
                     None => style,
@@ -789,16 +795,25 @@ impl Explorer {
     /// Tests: each header column's left edge and width, in window coordinates.
     #[cfg(test)]
     pub(crate) fn header_columns_for_test(&self) -> Vec<(Col, Pixels, Pixels)> {
+        let rtl = theme::is_rtl();
         let mut left = self.list_bounds.get().left()
-            + theme::list_inset()
-            + layout::row_pad_l()
+            + if rtl {
+                theme::s_8() + layout::list_gutter() + self.details_content_width()
+                    - layout::row_pad_l()
+            } else {
+                theme::list_inset() + layout::row_pad_l()
+            }
             + self.measured.header_x.get().unwrap_or_default();
         std::iter::once(Col::Name)
             .chain(self.detail_columns())
             .map(|col| {
                 let width = self.column_width(col);
-                let at = left;
-                left += width + layout::col_gap();
+                let at = if rtl { left - width } else { left };
+                left += if rtl {
+                    -(width + layout::col_gap())
+                } else {
+                    width + layout::col_gap()
+                };
                 (col, at, width)
             })
             .collect()
@@ -950,7 +965,13 @@ impl Explorer {
             .absolute()
             .top_0()
             .bottom_0()
-            .right(px(-10.))
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.left(px(-10.))
+                } else {
+                    d.right(px(-10.))
+                }
+            })
             .w(crate::theme::scaled_px(8.))
             .flex()
             .justify_center();
@@ -978,7 +999,7 @@ impl Explorer {
                 if let Some((c, from, start)) = this.details.drag
                     && c == col
                 {
-                    crate::prefs::set_width(col, Some(start + e.position.x - from), cx);
+                    crate::prefs::set_width(col, Some(start + layout::inline_delta(e.position.x - from)), cx);
                     this.details.resized = true;
                     cx.notify();
                 }

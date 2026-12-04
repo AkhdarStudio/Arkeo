@@ -55,7 +55,14 @@ impl Workspace {
             .absolute()
             .top_0()
             .bottom_0()
-            .left(theme::sidebar_full_width() - px(4.))
+            .map(|d| {
+                let inset = theme::sidebar_full_width() - px(4.);
+                if theme::is_rtl() {
+                    d.right(inset)
+                } else {
+                    d.left(inset)
+                }
+            })
             .w(px(8.));
         let line = div().h_full().w(px(2.)).mx_auto();
         Some(
@@ -69,8 +76,13 @@ impl Workspace {
                 .on_double_click(cx.listener(|_, _: &MouseDownEvent, _, cx| {
                     Self::reset_sidebar_width(cx);
                 }))
-                .on_drag(cx.listener(|_, e: &MouseMoveEvent, _, cx| {
-                    let base = f32::from(e.position.x) * 100. / theme::scale_pct() as f32;
+                .on_drag(cx.listener(|_, e: &MouseMoveEvent, window, cx| {
+                    let width = if theme::is_rtl() {
+                        window.viewport_size().width - e.position.x
+                    } else {
+                        e.position.x
+                    };
+                    let base = f32::from(width) * 100. / theme::scale_pct() as f32;
                     if theme::set_sidebar_base(base) {
                         cx.notify();
                     }

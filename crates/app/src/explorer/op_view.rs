@@ -19,7 +19,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::op_center::{JobState, OpCenter, TitleParts};
 use crate::shell::OpProgress;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::TooltipBelowExt as _;
 
 /// As wide as the toasts, so a running job's status line fits beside its Cancel button.
@@ -290,7 +290,11 @@ impl Explorer {
     ) -> AnyElement {
         let flyout = deferred(
             anchored()
-                .anchor(gpui::Anchor::TopRight)
+                .anchor(if theme::is_rtl() {
+                    gpui::Anchor::TopLeft
+                } else {
+                    gpui::Anchor::TopRight
+                })
                 .snap_to_window_with_margin(theme::s_8())
                 .child(panel),
         )
@@ -304,7 +308,13 @@ impl Explorer {
                 div()
                     .absolute()
                     .top(theme::h_ctl() + theme::s_4())
-                    .right_0()
+                    .map(|d| {
+                        if theme::is_rtl() {
+                            d.left_0()
+                        } else {
+                            d.right_0()
+                        }
+                    })
                     .child(flyout),
             )
             .into_any_element()
@@ -334,7 +344,7 @@ fn button(
         .min_w(theme::h_ctl())
         .px(if speed.is_some() { theme::s_8() } else { px(0.) })
         .gap(theme::s_6())
-        .flex()
+        .ui_row()
         .flex_none()
         .items_center()
         .justify_center()
@@ -432,7 +442,7 @@ fn header(
         .flex_none()
         .min_h(theme::h_ctl())
         .px(theme::s_8())
-        .flex()
+        .ui_row()
         .flex_wrap()
         .items_center()
         .gap_x(theme::s_8())
@@ -448,8 +458,14 @@ fn header(
         .child(
             div()
                 .debug_selector(|| "op-center-header-actions".to_owned())
-                .ml_auto()
-                .flex()
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.mr_auto()
+                    } else {
+                        d.ml_auto()
+                    }
+                })
+                .ui_row()
                 .flex_wrap()
                 .justify_end()
                 .items_center()
@@ -513,7 +529,7 @@ fn job_row(ix: usize, mut row: Row, cx: &mut Context<Explorer>) -> AnyElement {
         .flex_none()
         .px(theme::s_8())
         .py(theme::s_8())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_8())
         .rounded(theme::r_8())
@@ -636,7 +652,7 @@ fn title_line(ix: usize, title: TitleParts) -> impl IntoElement {
         .min_w_0()
         .overflow_hidden()
         .whitespace_nowrap()
-        .flex()
+        .ui_row()
         .children(piece(before).map(|d| {
             if only_op {
                 d.min_w_0().truncate()
@@ -751,8 +767,14 @@ fn admin_row(
     let job = usize::try_from(id).unwrap_or(0);
     let answers = ask.asks().then(|| {
         div()
-            .ml_auto()
-            .flex()
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.mr_auto()
+                } else {
+                    d.ml_auto()
+                }
+            })
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_4())
@@ -790,7 +812,7 @@ fn admin_row(
         .flex_none()
         .px(theme::s_8())
         .py(theme::s_8())
-        .flex()
+        .ui_row()
         .items_start()
         .gap(theme::s_8())
         .rounded(theme::r_8())
@@ -814,7 +836,7 @@ fn admin_row(
                 .child(div().child(sentence))
                 .child(
                     div()
-                        .flex()
+                        .ui_row()
                         .flex_wrap()
                         .items_center()
                         .gap_x(theme::s_8())

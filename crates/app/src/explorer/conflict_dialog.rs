@@ -28,7 +28,7 @@ use crate::a11y::A11yExt as _;
 use crate::components::{Button, DialogButtons};
 use crate::scrollbar::ScrollbarDrag;
 use crate::shell::FileOp;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 actions!(
     explorer,
@@ -482,7 +482,7 @@ impl Explorer {
                     // Enter on one of these buttons presses it, not Go.
                     .key_context(crate::components::dialog::BUTTONS_CONTEXT)
                     .flex_none()
-                    .flex()
+                    .ui_row()
                     .flex_wrap()
                     .items_center()
                     .gap(theme::s_8())
@@ -573,7 +573,7 @@ impl Explorer {
                 });
                 let line = |label: String, mark: bool| {
                     div()
-                        .flex()
+                        .ui_row()
                         .min_w_0()
                         .gap(theme::s_4())
                         .text_size(theme::fs_12())
@@ -614,7 +614,7 @@ impl Explorer {
                     .w_full()
                     .h(row_h())
                     .px(theme::s_8())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .gap(theme::s_12())
                     .rounded(theme::r_8())
@@ -671,7 +671,7 @@ impl Explorer {
                     .a11y_disabled(!enabled)
                     .h(super::viewopts::segment_h())
                     .px(theme::s_8())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .text_size(theme::fs_12())
                     .whitespace_nowrap()

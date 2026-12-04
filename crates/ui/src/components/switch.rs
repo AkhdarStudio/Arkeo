@@ -135,6 +135,7 @@ fn thumb() -> Div {
 
 /// How far the thumb is from the left, `at` 0 (off) to 1 (on).
 fn travel(at: f32) -> gpui::Pixels {
+    let at = if theme::is_rtl() { 1. - at } else { at };
     theme::scaled_px(TRAVEL * at)
 }
 

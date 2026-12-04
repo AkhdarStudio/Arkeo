@@ -24,7 +24,7 @@ use super::layout;
 use super::{DropPlace, TakesDrops as _};
 use super::{Explorer, ExplorerEvent, FocusOtherPane, GoBack, GoForward, ViewMode};
 use crate::a11y::A11yExt as _;
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 pub(super) mod buttons;
 pub(super) mod cells;
@@ -289,7 +289,7 @@ impl Render for Explorer {
                     .child(self.render_pane_row(window, cx))
                     .child(
                         div()
-                            .flex()
+                            .ui_row()
                             .flex_1()
                             .min_h_0()
                             .child(
@@ -489,7 +489,11 @@ impl Explorer {
                 }),
                     window,
                     crate::motion::ease_out,
-                    crate::motion::SLIDE_LG,
+                    if theme::is_rtl() {
+                        -crate::motion::SLIDE_LG
+                    } else {
+                        crate::motion::SLIDE_LG
+                    },
                     0.,
                 )
                 .into_any_element(),
@@ -564,6 +568,7 @@ impl Explorer {
                 }),
                     window,
                     crate::motion::ease_out,
+                    // Shared preview remains at the physical right of a split workspace.
                     crate::motion::SLIDE_LG,
                     0.,
                 )

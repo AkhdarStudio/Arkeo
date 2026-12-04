@@ -23,7 +23,13 @@ impl Explorer {
     #[expect(clippy::too_many_lines, reason = "one short arm per background event")]
     pub(super) fn handle_event(&mut self, event: AppEvent, cx: &mut Context<Self>) {
         match event {
-            AppEvent::Places(places) => {
+            AppEvent::Places { locale, places } => {
+                // A slow shell read begun before a language switch must not restore old fallback
+                // drive names. The user may have switched more than once while it was running.
+                if locale != *rust_i18n::locale() {
+                    self.reload_places();
+                    return;
+                }
                 // The first places of a window: Quick Access pins from File Explorer (#45).
                 crate::quick_access::refresh(&self.services.shell, places.clone(), cx);
                 self.places = places.into();

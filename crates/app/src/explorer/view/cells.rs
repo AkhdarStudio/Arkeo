@@ -21,7 +21,7 @@ use super::super::told_highlight;
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::text_input::TextInput;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Widest the rename problem message gets before wrapping.
 fn rename_balloon_w() -> gpui::Pixels {
@@ -131,7 +131,7 @@ pub(super) fn name_cell(
             .relative()
             .map(|d| {
                 if in_row {
-                    d.flex_1().ml(-rename_inset())
+                    d.flex_1().map(|d| if theme::is_rtl() { d.mr(-rename_inset()) } else { d.ml(-rename_inset()) })
                 } else {
                     d.w_full().flex_none()
                 }
@@ -164,7 +164,7 @@ pub(super) fn name_cell(
         None => div()
             .flex_1()
             .min_w_0()
-            .flex()
+            .ui_row()
             .child(
                 div()
                     .debug_selector({

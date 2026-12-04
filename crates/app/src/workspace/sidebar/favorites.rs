@@ -21,7 +21,7 @@ use crate::explorer::{Added, DropPlace, Edges, Look, TakesDrops as _};
 use crate::settings::{PinSlot, SettingsStore, SidebarSection};
 use crate::shell::Place;
 use crate::text_input::{InputEvent, TextInput};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::pindrop::{self, PinArea, PinDrops as _};
 use crate::workspace::tabdrag::PlaceRow;
 use crate::workspace::{DraggedTab, Workspace};
@@ -123,7 +123,7 @@ impl Sidebar {
             .flex_none()
             .h(theme::h_row_side())
             .mx(theme::s_4())
-            .flex()
+            .ui_row()
             .items_center()
             .justify_center()
             .rounded(theme::r_8())
@@ -451,7 +451,7 @@ impl Sidebar {
             .a11y(gpui::Role::TreeItem, t!("recycle.title"))
             .aria_selected(open)
             .h(theme::h_row_side())
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_4())

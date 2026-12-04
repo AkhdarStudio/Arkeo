@@ -439,7 +439,9 @@ impl Explorer {
         let shell = Arc::clone(&self.services.shell);
         let tx = self.events_tx.clone();
         spawn_thread("places", move || {
-            let _ = tx.send(AppEvent::Places(shell.load_places()));
+            let locale = rust_i18n::locale().to_string();
+            let places = shell.load_places();
+            let _ = tx.send(AppEvent::Places { locale, places });
         });
     }
 

@@ -10,7 +10,7 @@ use super::ClickHandler;
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::motion;
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 /// A dropdown's open list: a floating panel drawn as a menu ([`theme::r_12`], [`theme::elev_menu`],
 /// no border, [`theme::menu_inset`] above and below), fading in where it is over
@@ -94,6 +94,7 @@ impl Dropdown {
             .bg(theme::overlay())
             .shadow(theme::elev_menu())
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_14())
             .text_color(theme::text())
             .when(scrolls, StatefulInteractiveElement::overflow_y_scroll)
@@ -267,7 +268,7 @@ impl RenderOnce for DropdownOption {
             .mx(theme::menu_inset())
             .pl(theme::s_8())
             .pr(theme::s_16())
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_8())
             .rounded(theme::r_8())

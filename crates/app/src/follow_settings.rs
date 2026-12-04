@@ -406,15 +406,21 @@ fn apply_language(locale: &str, cx: &mut App) {
     // (see `platform::sys::text_locale`).
     let text_locale = platform::sys::text_locale(locale, &platform::sys::user_locale_name());
     let mut changed = cx.text_system().set_locale(text_locale);
-    if changed {
-        theme::touch();
-    }
-    if *rust_i18n::locale() != *locale {
+    changed |= theme::set_rtl(theme::locale_is_rtl(locale));
+    let strings_changed = *rust_i18n::locale() != *locale;
+    if strings_changed {
         rust_i18n::set_locale(locale);
         arkeo_core::format::language_changed();
         changed = true;
     }
     if changed {
+        theme::touch();
+        crate::redraw::language_changed(cx);
+        // Some shell-provided labels include localized fallback drive names. Refresh those off
+        // the UI thread; known-folder labels already resolve synchronously when drawn.
+        if strings_changed {
+            workspace::reload_places_everywhere(cx);
+        }
         cx.refresh_windows();
     }
 }

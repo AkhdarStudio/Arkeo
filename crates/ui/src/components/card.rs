@@ -7,7 +7,7 @@ use gpui::{
 
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Turns a card's heading into what is drawn (the settings search lighting it up).
 type HeadingWrap = Box<dyn FnOnce(Div) -> AnyElement>;
@@ -116,7 +116,7 @@ impl RenderOnce for Card {
                     .pt(theme::s_4())
                     .pb(theme::s_8())
                     .px(theme::s_4())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .gap(theme::s_8())
                     .child(
@@ -157,7 +157,7 @@ impl RenderOnce for Card {
                 .when(ix > 0, |d| d.border_t_1().border_color(theme::line()))
                 .child(row)
         });
-        let mut el = div().flex().flex_col().children(heading).child(
+        let mut el = div().ui_text().flex().flex_col().children(heading).child(
             div()
                 .flex()
                 .flex_col()
