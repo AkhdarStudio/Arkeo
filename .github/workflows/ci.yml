@@ -112,6 +112,22 @@ jobs:
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
       - name: test
         run: cargo nextest run --locked --workspace --profile ci
+      - name: Test failure diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          # Preserve the full failure in JUnit, and expose its useful tail through the Checks
+          # API too: the signed runner logs are not reachable from every development network.
+          $report = 'target/nextest/ci/junit.xml'
+          if (Test-Path $report) {
+            [xml] $junit = Get-Content -Raw $report
+            foreach ($case in $junit.SelectNodes('//testcase[failure or error]')) {
+              $detail = "$($case.classname)::$($case.name)`n$($case.InnerText)"
+              if ($detail.Length -gt 3500) { $detail = $detail.Substring($detail.Length - 3500) }
+              $escaped = $detail.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+              Write-Host "::error title=Workspace test failure::$escaped"
+            }
+          }
       - name: sccache stats
         if: always()
         run: sccache --show-stats
