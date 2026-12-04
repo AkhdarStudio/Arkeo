@@ -48,7 +48,7 @@ pub use platform::WindowsPlatform;
 // Arke: the adapter windows render with, for textures other processes share (`gpui::SharedTexture`).
 pub use directx_devices::adapter_luid;
 // Arke: the keys and the effect of drags from other programs (see `drop_effect.rs`).
-pub use drop_effect::{DropEffect, drop_allows, dragged_with_right_button, set_drop_effect};
+pub use drop_effect::{DropEffect, dragged_with_right_button, drop_allows, set_drop_effect};
 // Arke: drops of virtual files (see `virtual_drop.rs`).
 pub use virtual_drop::{
     SHELL_DROP_ROOT, VIRTUAL_DROP_ROOT, drop_paths, is_shell_drop, is_virtual_drop,
@@ -63,3 +63,11 @@ pub use window::{ModalDragGuard, begin_modal_drag};
 pub use window::{COPYDATA_ID, set_copydata_handler, set_destroy_handler};
 
 pub(crate) use windows::Win32::Foundation::HWND;
+
+/// The native text shaper for geometry tests, without creating a desktop platform or GPU devices.
+#[cfg(feature = "test-support")]
+pub fn test_text_system() -> anyhow::Result<std::sync::Arc<dyn gpui::PlatformTextSystem>> {
+    Ok(std::sync::Arc::new(
+        direct_write::DirectWriteTextSystem::new()?,
+    ))
+}

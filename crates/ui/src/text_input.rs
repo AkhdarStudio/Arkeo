@@ -161,6 +161,8 @@ pub struct TextInput {
     masked: bool,
     /// Edit filesystem components in logical order, with bidi confined to each component.
     path_mode: bool,
+    /// Shape an RTL placeholder as an isolated RTL phrase, without altering input text.
+    isolate_placeholder: bool,
     /// Tab stops here and the page scrolls it into view ([`Self::key_stop`]).
     key_stop: bool,
     /// Earlier states (content and selection), newest last, for Undo.
@@ -286,6 +288,7 @@ impl TextInput {
             is_selecting: false,
             masked: false,
             path_mode: false,
+            isolate_placeholder: false,
             key_stop: false,
             undo: Vec::new(),
             step: None,
@@ -308,6 +311,23 @@ impl TextInput {
     fn placeholder(&self) -> SharedString {
         self.placeholder_text
             .map_or_else(|| self.placeholder.clone(), |text| text().into())
+    }
+
+    /// Isolate a right-to-left hint during painting. The original hint remains available to
+    /// accessibility; entered text, clipboard, offsets, undo and IME are never decorated.
+    #[must_use]
+    pub fn isolate_rtl_placeholder(mut self) -> Self {
+        self.isolate_placeholder = true;
+        self
+    }
+
+    fn placeholder_for_paint(&self) -> SharedString {
+        let text = self.placeholder();
+        if self.isolate_placeholder && text_is_rtl(&text) {
+            crate::bidi::rtl_hint(&text).into()
+        } else {
+            text
+        }
     }
 
     /// Keep path separators and component order LTR without reversing Arabic inside a name.
@@ -974,6 +994,11 @@ impl TextInput {
     }
 
     fn caret_x(&self, line: &ShapedLine, index: usize) -> Pixels {
+        // A hint is not editable text. Its invisible isolate controls must not choose where
+        // the empty input's caret sits; use the hint's reading edge instead.
+        if self.isolate_placeholder && self.content.is_empty() {
+            return if self.is_rtl() { line.width() } else { px(0.) };
+        }
         if self.path_mode && !self.masked && !self.content.is_empty() {
             path_caret_x_in(&visual_glyphs(line), line.width(), index)
         } else {
@@ -1341,7 +1366,7 @@ fn is_rtl_char(c: char) -> bool {
 /// Auto direction: the first strong character decides. An RTL letter (or the RTL mark) makes the
 /// text right-to-left; the first other letter (Latin and the like) makes it left-to-right. Digits,
 /// spaces and punctuation are skipped, so "123 الصور" is RTL and `C:\Users` is LTR.
-fn text_is_rtl(text: &str) -> bool {
+pub(crate) fn text_is_rtl(text: &str) -> bool {
     for c in text.chars() {
         if is_rtl_char(c) {
             return true;
@@ -1738,7 +1763,7 @@ impl Element for TextElement {
         let style = window.text_style();
 
         let (display_text, text_color) = if content.is_empty() {
-            (input.placeholder(), theme::placeholder())
+            (input.placeholder_for_paint(), theme::placeholder())
         } else if input.masked {
             (
                 SharedString::from(MASK.repeat(content.chars().count())),
@@ -2505,6 +2530,34 @@ pub fn next_word(text: &str, offset: usize) -> usize {
 mod rtl_tests {
     use super::*;
     use gpui::{FontId, GlyphId, ShapedGlyph, ShapedRun};
+
+    #[gpui::test]
+    fn arabic_search_hint_isolation_is_paint_only(cx: &mut gpui::TestAppContext) {
+        let (input, cx) = cx.add_window_view(|_, cx| {
+            TextInput::new("بحث في mohmd (Ctrl+F)", cx).isolate_rtl_placeholder()
+        });
+        cx.update(|_, cx| {
+            input.update(cx, |input, cx| {
+                let raw = "بحث في mohmd (Ctrl+F)";
+                assert_eq!(input.placeholder().as_ref(), raw);
+                let hint_line = shaped(raw, 100., vec![]);
+                assert_eq!(input.caret_x(&hint_line, 0), px(100.));
+                assert_eq!(
+                    input.placeholder_for_paint().as_ref(),
+                    crate::bidi::rtl_hint(raw)
+                );
+                input.set_text("mohmd سطح المكتب", cx);
+                assert_eq!(input.content.as_ref(), "mohmd سطح المكتب");
+                let selection = input.selection();
+                let undo = input.undo.len();
+                input.set_placeholder("Search mohmd (Ctrl+F)", cx);
+                assert_eq!(input.placeholder_for_paint(), input.placeholder());
+                assert_eq!(input.content.as_ref(), "mohmd سطح المكتب");
+                assert_eq!(input.selection(), selection);
+                assert_eq!(input.undo.len(), undo);
+            });
+        });
+    }
 
     #[test]
     fn auto_direction_follows_the_first_strong_character() {

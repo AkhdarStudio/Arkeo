@@ -20,6 +20,7 @@
 
 pub mod a11y;
 pub mod assets;
+pub mod bidi;
 pub mod components;
 pub mod keynav;
 pub mod motion;

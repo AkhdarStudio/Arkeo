@@ -33,6 +33,9 @@ features = [
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
 
+[target.'cfg(windows)'.dev-dependencies]
+gpui_windows = { workspace = true, features = ["test-support"] }
+
 [features]
 # Hooks the app's GPUI tests use: fixed monitors for popups, forced motion, recorded frames
 test-support = []
