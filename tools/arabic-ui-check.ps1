@@ -28,6 +28,7 @@ if ($Stage -eq 'build') {
 } else {
   CargoCheck 'arabic-app' @('test', '--locked', '-p', 'arkeo-app', 'arabic', '--', '--test-threads=1')
   CargoCheck 'arabic-theme' @('test', '--locked', '-p', 'arkeo-ui', 'arabic', '--', '--test-threads=1')
+  CargoCheck 'arabic-input' @('test', '--locked', '-p', 'arkeo-ui', 'rtl_tests', '--', '--test-threads=1')
   CargoCheck 'system-locale' @('test', '--locked', '-p', 'arkeo-platform', 'locale_tests', '--', '--test-threads=1')
   CargoCheck 'first-launch' @('test', '--locked', '-p', 'arkeo-app', 'first_launch_uses_system', '--', '--test-threads=1')
 }
