@@ -33,7 +33,7 @@ pub(super) fn close_room() -> Pixels {
     theme::s_20() + theme::s_4()
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Reveal {
     active: usize,
     count: usize,
