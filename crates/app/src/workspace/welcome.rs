@@ -369,7 +369,13 @@ pub(super) fn welcome_card(window: &Window, cx: &mut Context<Workspace>) -> Opti
         div()
             .absolute()
             .bottom(theme::s_16())
-            .right(theme::s_16())
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.left(theme::s_16())
+                } else {
+                    d.right(theme::s_16())
+                }
+            })
             .w(width)
             .child(card)
             .into_any_element(),
@@ -865,7 +871,13 @@ fn connect_checks(connect: Connect) -> AnyElement {
             .when(needed, |d| {
                 d.child(
                     div()
-                        .pl(theme::icon() + theme::s_8())
+                        .map(|d| {
+                            if theme::is_rtl() {
+                                d.pr(theme::icon() + theme::s_8())
+                            } else {
+                                d.pl(theme::icon() + theme::s_8())
+                            }
+                        })
                         .text_size(theme::fs_12())
                         .text_color(theme::text_subtle())
                         .child(t!("onboarding.background_needed").into_owned()),
@@ -1346,11 +1358,17 @@ fn nav_pane(c: TileLook, tree: bool) -> gpui::Div {
         .flex()
         .flex_col()
         .gap(px(5.))
-        .children(
-            lines
-                .iter()
-                .map(|&(indent, w)| div().pl(px(indent)).child(bar(w, c.faint))),
-        )
+        .children(lines.iter().map(|&(indent, w)| {
+            div()
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.pr(px(indent))
+                    } else {
+                        d.pl(px(indent))
+                    }
+                })
+                .child(bar(w, c.faint))
+        }))
 }
 
 /// Large icons: folders with a name under each, one selected.

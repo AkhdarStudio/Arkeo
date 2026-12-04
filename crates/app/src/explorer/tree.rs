@@ -215,9 +215,7 @@ impl Explorer {
                         .with_transformation(gpui::Transformation::rotate(gpui::radians(
                             if row.expanded {
                                 std::f32::consts::FRAC_PI_2
-                            } else {
-                                if theme::is_rtl() { std::f32::consts::PI } else { 0. }
-                            },
+                            } else if theme::is_rtl() { std::f32::consts::PI } else { 0. },
                         ))),
                 )
         });

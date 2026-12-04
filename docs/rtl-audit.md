@@ -18,8 +18,8 @@ centred icons, full-width overlays, media, and split-pane coordinates must not b
 | Breadcrumb navigation | Root at the right then descendants towards the left; buttons and chevrons mirror together. This is UI navigation, not a literal path string. |
 | List status/toasts | Status starts with Name's edge; toast actions and icon/text layout mirror, with stack at reading end. |
 | Sidebar shelf | Header, child indent, labels/actions and disclosure animation mirror. |
-| Settings/onboarding | Appearance options, theme/layout examples, menu preferences, setup guide and update-page UI rows follow reading order. Existing settings categories/dialog components retain RTL layout. |
-| Dialog/common controls | Properties caption row, network form groups, standalone dropdown text alignment and switch thumb positions follow UI direction. |
+| Settings/onboarding | Appearance options, theme/layout examples, menu preferences, shortcut settings (not chord syntax), setup guide and update-page UI rows follow reading order. Existing settings categories/dialog components retain RTL layout. |
+| Dialog/common controls | Properties caption row, network form groups, file conflict choices, operation summaries/actions, standalone dropdown text alignment and switch thumb positions follow UI direction. |
 | Scrollbars | Vertical chrome uses reading end; horizontal track leaves the matching corner clear. Offset/thumb geometry stays physical, not text-directed. |
 
 ## Deliberate physical/literal exceptions

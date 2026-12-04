@@ -1526,12 +1526,18 @@ fn path_tag_element(label: String, filter: bool, cx: &mut Context<Explorer>) -> 
                 "path-search-tag".to_owned()
             }
         })
-        .flex()
+        .ui_row()
         .flex_shrink(1.)
         .min_w_0()
         .items_center()
         .gap(theme::s_4())
-        .ml(theme::s_4())
+        .map(|d| {
+            if theme::is_rtl() {
+                d.mr(theme::s_4())
+            } else {
+                d.ml(theme::s_4())
+            }
+        })
         .h(theme::s_20())
         .px(theme::s_6())
         .rounded(theme::r_4())

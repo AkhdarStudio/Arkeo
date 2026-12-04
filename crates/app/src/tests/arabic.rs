@@ -54,6 +54,7 @@ fn arabic_window(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTest
         r"C:\arabic",
         vec![dir("folder"), file("example.txt", 1), file("second.txt", 2)],
     );
+    fs.insert_dir(r"C:\arabic\folder", vec![]);
     let (ws, cx) = setup_workspace(cx, fs, r"C:\arabic");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "folder loaded", loaded(r"C:\arabic"));
@@ -358,10 +359,11 @@ fn arabic_details_resize_handle_grows_column_to_the_left(cx: &mut TestAppContext
             .expect("Name width")
             .2
     });
-    let handle = cx.debug_bounds("column-resize-name").expect("Name divider");
+    let handle = cx.debug_bounds("col-resize-0").expect("Name divider");
     let at = handle.center();
     let end = at - point(theme::s_24(), px(0.));
     cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    redraw(cx);
     cx.simulate_mouse_move(end, Some(MouseButton::Left), Modifiers::none());
     cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
     redraw(cx);
@@ -404,9 +406,9 @@ fn arabic_details_marquee_selects_drawn_rows_not_the_blank_left_gutter(cx: &mut 
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     let list = view.update(cx, |v, _| v.list_bounds_for_test());
     let first = cx.debug_bounds("name:folder").expect("first name");
-    let last = cx.debug_bounds("name:second.txt").expect("last name");
+    let final_name = cx.debug_bounds("name:second.txt").expect("last name");
     for (x, expected) in [(first.center().x, 3), (list.left() + px(1.), 0)] {
-        let start = point(x, last.bottom() + theme::h_row() * 2.);
+        let start = point(x, final_name.bottom() + theme::h_row() * 2.);
         let end = point(x + px(1.), first.center().y);
         cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_move(end, Some(MouseButton::Left), Modifiers::none());

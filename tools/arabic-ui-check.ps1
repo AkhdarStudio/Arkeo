@@ -14,6 +14,9 @@ function CargoCheck([string] $Name, [string[]] $CargoArgs) {
   $ErrorActionPreference = 'Stop'
   if ($code -ne 0) {
     $tail = (Get-Content $log -Tail 100) -join "`n"
+    # GitHub truncates a single annotation at 4096 characters: keep the failure at the end,
+    # not the compiler progress and passing test names before it. The artifact keeps the full log.
+    if ($tail.Length -gt 3500) { $tail = $tail.Substring($tail.Length - 3500) }
     $escaped = $tail.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
     Write-Host "::error title=$Name::$escaped"
     throw "$Name failed with exit code $code"

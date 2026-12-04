@@ -962,7 +962,6 @@ impl Explorer {
     fn column_resize_handle(&self, col: Col, cx: &mut Context<Self>) -> impl IntoElement {
         // Columns are 12 px apart: the divider sits in the middle, 8 px wide for an easy grab.
         let hit = div()
-            .debug_selector(move || format!("column-resize-{}", col.key()))
             .absolute()
             .top_0()
             .bottom_0()

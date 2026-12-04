@@ -230,7 +230,7 @@ impl Explorer {
                 - self
                     .measured
                     .cols
-                    .map_or(self.details_content_width(), |c| c.row)
+                    .map_or_else(|| self.details_content_width(), |c| c.row)
         } else {
             theme::list_inset()
         };
