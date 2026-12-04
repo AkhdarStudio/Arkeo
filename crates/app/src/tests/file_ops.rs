@@ -1068,7 +1068,7 @@ fn redo_copy_membership_keeps_renamed_copy_fallback() {
 }
 
 /// Runs selection -> background shell -> foreground completion -> watcher refresh -> Undo/Redo
-/// with 100k fake files. The fake shell removes the batch atomically so its test fixture doesn't
+/// with 100k fake files. The fake shell replaces the directory snapshot as a batch so its test fixture doesn't
 /// itself perform quadratic per-file vector removals. No real files or Recycle Bin are touched.
 #[gpui::test]
 fn recycle_100k_finishes_and_remains_undoable(cx: &mut TestAppContext) {
@@ -1085,6 +1085,7 @@ fn recycle_100k_finishes_and_remains_undoable(cx: &mut TestAppContext) {
     *shell.on_op.lock() = Some(Box::new(move |op| {
         if let FileOp::Delete { paths, .. } = op {
             assert_eq!(paths.len(), 100_000);
+            changed_fs.remove_dir(dir);
             changed_fs.insert_dir(dir, vec![]);
             changed_fs.emit(dir, &arkeo_core::fs::WatchEvent::Rescan);
         }
@@ -1135,6 +1136,7 @@ fn recycle_reselection_waits_for_delayed_watcher_then_selects_survivor(cx: &mut 
     });
     let mut last_batch = deleted[2750..].to_vec();
     last_batch.push(file("survivor", 1));
+    fs.remove_dir(dir);
     fs.insert_dir(dir, last_batch);
     fs.emit(dir, &arkeo_core::fs::WatchEvent::Rescan);
     wait_until(cx, &view, "last 250 deleted items still visible", |v| {
@@ -1143,6 +1145,7 @@ fn recycle_reselection_waits_for_delayed_watcher_then_selects_survivor(cx: &mut 
     view.update(cx, |v, _| {
         assert!(v.selection.is_empty(), "watcher has not caught up")
     });
+    fs.remove_dir(dir);
     fs.insert_dir(dir, vec![file("survivor", 1)]);
     fs.emit(dir, &arkeo_core::fs::WatchEvent::Rescan);
     wait_until(cx, &view, "survivor selected after final batch", |v| {
