@@ -657,11 +657,20 @@ fn arabic_preview_info_mirrors_icons_labels_values_and_title(cx: &mut TestAppCon
     let _restore = RestoreUi::new();
     let (ws, cx) = arabic_window(cx);
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    cx.update(|_, cx| crate::prefs::set_preview_width(Some(px(420.)), cx));
-    view.update(cx, |v, cx| {
-        v.display.preview_pane = true;
-        cx.notify();
+    // Language changes reapply SettingsStore to every Explorer. Configure the pane there,
+    // rather than changing transient view fields that the next language update would reset.
+    cx.update(|_, cx| {
+        SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(
+                |s| {
+                    s.preview_pane = true;
+                    s.preview_width = Some(420);
+                },
+                cx,
+            );
+        });
     });
+    redraw(cx);
     // The first entry is a folder, which has a different title layout. Select the text file
     // explicitly so this test exercises the file title and its action buttons.
     cx.simulate_keystrokes("home down");
@@ -677,6 +686,10 @@ fn arabic_preview_info_mirrors_icons_labels_values_and_title(cx: &mut TestAppCon
     });
     for language in [Language::Ar, Language::En, Language::Ar] {
         choose_language(language, cx);
+        assert!(
+            view.update(cx, |v, _| v.display.preview_pane),
+            "preview stays enabled after language changes"
+        );
         let label = cx.debug_bounds("pane-info-label-0").expect("type label");
         let key = cx.debug_bounds("pane-info-key-0").expect("type text");
         let icon = cx.debug_bounds("pane-info-icon-0").expect("type icon");
