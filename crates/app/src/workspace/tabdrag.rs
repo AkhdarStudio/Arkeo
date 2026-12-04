@@ -282,7 +282,20 @@ impl Workspace {
         } else {
             (p.y, b.top(), b.size.height)
         };
-        if !inside || !crosses(from, over, pos.into(), start.into(), len.into()) {
+        let (physical_from, physical_over) = if horizontal && theme::is_rtl() {
+            (self.tabs.len() - 1 - from, self.tabs.len() - 1 - over)
+        } else {
+            (from, over)
+        };
+        if !inside
+            || !crosses(
+                physical_from,
+                physical_over,
+                pos.into(),
+                start.into(),
+                len.into(),
+            )
+        {
             return;
         }
         self.reorder_dragged_tab(from, over, cx);

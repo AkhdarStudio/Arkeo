@@ -291,7 +291,7 @@ impl Explorer {
             .id("title-row")
             .debug_selector(|| "title-row".to_owned())
             .relative()
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .h(theme::h_bar())
@@ -369,15 +369,25 @@ impl Explorer {
             Self::title_drag("title-band-top", cx)
                 .absolute()
                 .top_0()
-                .left_0()
-                .right(right)
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.left(right).right_0()
+                    } else {
+                        d.left_0().right(right)
+                    }
+                })
                 .h(band)
                 .into_any_element(),
             Self::title_drag("title-band-bottom", cx)
                 .absolute()
                 .bottom_0()
-                .left_0()
-                .right(right)
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.left(right).right_0()
+                    } else {
+                        d.left_0().right(right)
+                    }
+                })
                 .h(band)
                 .into_any_element(),
         ]

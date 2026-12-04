@@ -229,15 +229,14 @@ impl Sidebar {
                 row_h
             })
             .when(tab.pinned, |d| d.text_size(theme::fs_13()))
-            .map(|d| if horizontal { d.flex().flex_row() } else { d.ui_row() })
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_4())
-            .pl(if split { theme::s_4() } else { theme::s_8() })
-            .pr(if close_shown {
-                theme::s_6() + super::super::tabstrip::close_room()
-            } else {
-                theme::s_6()
+            .map(|d| {
+                let start = if split { theme::s_4() } else { theme::s_8() };
+                let end = theme::s_6() + if close_shown { super::super::tabstrip::close_room() } else { px(0.) };
+                if theme::is_rtl() { d.pr(start).pl(end) } else { d.pl(start).pr(end) }
             })
             .rounded(theme::r_8())
             .cursor_pointer()
@@ -329,8 +328,14 @@ impl Sidebar {
             },
         );
         let row = if split {
-            row.flex_row()
-                .children(self.tab_halves(ix, active.then_some(tab.active_pane), titles))
+            row.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_1()
+                    .min_w_0()
+                    .children(self.tab_halves(ix, active.then_some(tab.active_pane), titles)),
+            )
         } else {
             let title = titles.into_iter().next().unwrap_or_default();
             // Home, Settings and Recycle Bin use their own page icon.
@@ -361,7 +366,7 @@ impl Sidebar {
                     .absolute()
                     .top_0()
                     .bottom_0()
-                    .right(theme::s_6())
+                    .map(|d| if theme::is_rtl() { d.left(theme::s_6()) } else { d.right(theme::s_6()) })
                     .ui_row()
                     .items_center()
                     // Shown at once where hover styles see the pointer; the title gives way from

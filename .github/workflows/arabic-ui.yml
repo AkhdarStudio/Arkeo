@@ -42,7 +42,7 @@ jobs:
         run: ./tools/arabic-ui-check.ps1 -Stage build
       - name: Arabic desktop screenshots
         shell: powershell
-        run: ./tools/window-shots.ps1 -Theme light -Language ar
+        run: ./tools/window-shots.ps1 -Theme light -Language ar -TabLayout horizontal
       - name: Arabic regression tests
         if: ${{ !cancelled() }}
         shell: pwsh

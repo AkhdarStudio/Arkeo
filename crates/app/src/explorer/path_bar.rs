@@ -1108,10 +1108,15 @@ impl Explorer {
                     }),
                 )
             })
-            .children(lead)
-            .child(div().flex().items_center().min_w_0().children(crumbs))
-            .children(search_tag)
-            .children(tail)
+            .child(
+                div().debug_selector(|| "path-literal-group".to_owned())
+                    .flex().flex_row().items_center().min_w_0()
+                    .when(theme::is_rtl(), |d| d.flex_1().justify_end())
+                    .children(lead)
+                    .child(div().flex().flex_row().items_center().min_w_0().children(crumbs))
+                    .children(search_tag)
+                    .children(tail)
+            )
             // The blank end: a click edits the path. Tooltip only here, so it doesn't cover the
             // menus from segments and ›.
             .child(
@@ -1122,7 +1127,7 @@ impl Explorer {
                     // The bar's own press handling starts the edit; a screen reader's Enter
                     // comes here.
                     .a11y_on_click(edit_path(cx.entity().downgrade()))
-                    .flex_1()
+                    .map(|d| if theme::is_rtl() { d.flex_none() } else { d.flex_1() })
                     .min_w(if compact { theme::s_8() } else { path_blank_min() })
                     .h_full()
                     .tooltip(|_, cx| {

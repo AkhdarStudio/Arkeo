@@ -4,7 +4,8 @@
 # can be compared with the border DWM draws on the other three. Used by window-shots.yml.
 param(
   [ValidateSet('light', 'dark')] [string] $Theme = 'light',
-  [ValidateSet('system', 'ar', 'en')] [string] $Language = 'system'
+  [ValidateSet('system', 'ar', 'en')] [string] $Language = 'system',
+  [ValidateSet('vertical', 'horizontal')] [string] $TabLayout = 'vertical'
 )
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
@@ -59,7 +60,7 @@ public static class W {
 $profileDir = Join-Path $env:RUNNER_TEMP 'arkeo-profile'
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Arkeo", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arkeo = $false
-  welcome_seen = $true; theme = $Theme; language = 'system'; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false } }
+  welcome_seen = $true; theme = $Theme; language = 'system'; tab_layout = $TabLayout; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false } }
 [IO.File]::WriteAllText("$profileDir\Roaming\Arkeo\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKEO_NO_FOLDER_HANDLER = '1'; $env:ARKEO_UNINSTALL_SANDBOX = '1'

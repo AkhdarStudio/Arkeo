@@ -8,7 +8,7 @@ use gpui::{App, ClickEvent, SharedString, Window, WindowControlArea, div, prelud
 use super::super::toolbar::ToolbarStop as _;
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::TooltipBelowExt as _;
 
 pub(in crate::explorer) fn vertical_divider() -> impl IntoElement {
@@ -84,7 +84,13 @@ fn ghost_button_inked(
 /// snap layouts menu. Maximized, they also take the screen edge above them and Close the corner
 /// (`caption.rs`).
 pub(crate) fn caption_buttons(window: &Window) -> impl IntoElement {
-    caption_group(window).pl(theme::s_8())
+    caption_group(window).map(|d| {
+        if theme::is_rtl() {
+            d.pr(theme::s_8())
+        } else {
+            d.pl(theme::s_8())
+        }
+    })
 }
 
 /// [`caption_buttons`] without the space before them (the title row makes that space a drag
@@ -95,6 +101,7 @@ pub(in crate::explorer) fn caption_group(window: &Window) -> gpui::Div {
     let button = |id: &'static str, icon: Icon, area: WindowControlArea, close: bool| {
         div()
             .id(id)
+            .debug_selector(move || id.to_owned())
             .a11y_button(match area {
                 WindowControlArea::Min => t!("window.minimize"),
                 WindowControlArea::Max if maximized => t!("window.restore"),
@@ -138,7 +145,8 @@ pub(in crate::explorer) fn caption_group(window: &Window) -> gpui::Div {
             )
     };
     div()
-        .flex()
+        .debug_selector(|| "window-controls".to_owned())
+        .ui_row()
         .flex_none()
         .items_center()
         .gap(gap)

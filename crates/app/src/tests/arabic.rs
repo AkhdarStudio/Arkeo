@@ -121,7 +121,7 @@ fn arabic_sidebar_resizes_from_the_right_edge(cx: &mut TestAppContext) {
     assert!((sidebar.size.width - scaled).abs() < px(1.));
 }
 
-/// The close overlay and split-pane halves are positioned in physical tab-strip coordinates.
+/// The title and close overlay mirror together; split-pane halves retain physical pane order.
 #[gpui::test]
 fn arabic_horizontal_tab_title_does_not_overlap_close_button(cx: &mut TestAppContext) {
     let _restore = RestoreUi::new();
@@ -138,7 +138,7 @@ fn arabic_horizontal_tab_title_does_not_overlap_close_button(cx: &mut TestAppCon
     let title = cx.debug_bounds("tab-title-0").expect("tab title drawn");
     let close = cx.debug_bounds("tab-close-0").expect("close button drawn");
     assert!(
-        title.right() <= close.left(),
+        close.right() <= title.left(),
         "title {title:?}, close {close:?}"
     );
 }
@@ -168,4 +168,110 @@ fn arabic_submenu_uses_left_to_enter_and_right_to_return(cx: &mut TestAppContext
         view.update(cx, |v, _| v.context_menu.open.as_ref().unwrap().depth()),
         0
     );
+}
+
+#[gpui::test]
+fn arabic_caption_buttons_reach_the_outer_left_not_the_sidebar(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (_ws, cx) = arabic_window(cx);
+    for language in [Language::Ar, Language::En, Language::Ar] {
+        choose_language(language, cx);
+        let controls = cx.debug_bounds("window-controls").expect("caption drawn");
+        let close = cx.debug_bounds("win-close").expect("close drawn");
+        let min = cx.debug_bounds("win-min").expect("minimize drawn");
+        if theme::is_rtl() {
+            assert!(
+                controls.left() < theme::s_16(),
+                "caption at outer left: {controls:?}"
+            );
+            assert!(close.right() <= min.left(), "Close left of Min");
+        } else {
+            assert!(close.left() >= min.right(), "Close right of Min");
+        }
+    }
+}
+
+#[gpui::test]
+fn arabic_horizontal_tabs_start_on_the_right_and_close_the_correct_tab(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    cx.update(|_, cx| {
+        SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(
+                |s| {
+                    s.tab_layout = crate::settings::TabLayout::Horizontal;
+                    s.new_tab = crate::settings::NewTabAction::CurrentFolder;
+                },
+                cx,
+            );
+        });
+    });
+    cx.simulate_keystrokes("ctrl-t");
+    redraw(cx);
+    let first = cx.debug_bounds("tab-title-0").expect("first tab");
+    let second = cx.debug_bounds("tab-title-1").expect("second tab");
+    assert!(
+        first.left() >= second.right(),
+        "logical order starts on the right"
+    );
+    let close = cx.debug_bounds("tab-close-1").expect("active close");
+    cx.simulate_click(close.center(), Modifiers::none());
+    redraw(cx);
+    assert_eq!(ws.update(cx, |ws, _| ws.tabs.len()), 1);
+}
+
+#[gpui::test]
+fn arabic_breadcrumb_group_is_right_aligned_but_keeps_literal_order(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (_ws, cx) = arabic_window(cx);
+    let bar = cx.debug_bounds("path-bar").expect("path bar");
+    let drive = cx.debug_bounds("crumb-0").expect("drive crumb");
+    let folder = cx.debug_bounds("crumb-1").expect("folder crumb");
+    assert!(
+        drive.right() <= folder.left(),
+        "C: precedes arabic physically"
+    );
+    assert!(
+        folder.right() > bar.center().x,
+        "literal run ends toward the right"
+    );
+}
+
+#[gpui::test]
+fn arabic_overflow_scrolls_to_logical_first_and_last_tabs(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    cx.update(|_, cx| {
+        SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(
+                |s| s.tab_layout = crate::settings::TabLayout::Horizontal,
+                cx,
+            );
+        });
+    });
+    for _ in 0..9 {
+        ws.update_in(cx, |ws, window, cx| {
+            let at = ws.tabs.len();
+            ws.open_tab(PathBuf::from(r"C:\arabic"), at, true, window, cx);
+        });
+    }
+    redraw(cx);
+    for (language, first_at_right) in [
+        (Language::Ar, true),
+        (Language::En, false),
+        (Language::Ar, true),
+    ] {
+        choose_language(language, cx);
+        ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
+        redraw(cx);
+        let max = ws.update(cx, |ws, _| ws.strip_max_offset_for_test());
+        let offset = ws.update(cx, |ws, _| ws.strip_offset_for_test());
+        assert!(max > px(0.));
+        assert!((offset - if first_at_right { -max } else { px(0.) }).abs() < px(1.));
+        ws.update_in(cx, |ws, window, cx| ws.activate(9, window, cx));
+        redraw(cx);
+        let max = ws.update(cx, |ws, _| ws.strip_max_offset_for_test());
+        let offset = ws.update(cx, |ws, _| ws.strip_offset_for_test());
+        assert!((offset - if first_at_right { px(0.) } else { -max }).abs() < px(1.));
+    }
 }

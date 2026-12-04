@@ -267,9 +267,8 @@ impl Render for Workspace {
                         .absolute()
                         .top(theme::h_bar() * 2. + theme::s_4())
                         .map(|d| {
-                            // The horizontal tab strip keeps its physical order for dragging.
-                            let inset = if theme::is_rtl() { theme::s_8() } else { theme::sidebar_width() + theme::s_8() };
-                            d.left(inset)
+                            let inset = theme::sidebar_width() + theme::s_8();
+                            if theme::is_rtl() { d.right(inset) } else { d.left(inset) }
                         })
                         .w(theme::sidebar_full_width() - theme::s_16())
                         .rounded(theme::r_8())
@@ -362,7 +361,8 @@ impl Workspace {
         let active = self.tabs.get(self.active).map(|t| t.id);
         self.sidebar.read(cx).tabs_glide.target(active.as_ref());
         let tabs: Vec<AnyElement> = (0..self.tabs.len())
-            .map(|ix| {
+            .map(|slot| {
+                let ix = tabstrip::visual_slot(slot, self.tabs.len(), theme::is_rtl());
                 // Pinned tabs are narrow and don't shrink, like a browser's.
                 let pinned = self.tabs[ix].pinned;
                 div()
@@ -382,20 +382,7 @@ impl Workspace {
                     .into_any_element()
             })
             .collect();
-        // The active tab is scrolled into view each time it changes (opened, switched to with keys).
         let scroll = &self.strip.scroll;
-        // Again when the strip changes width (the window was made narrower, say).
-        let reveal = (self.active, scroll.bounds().size.width);
-        if self.strip.revealed.get() != Some(reveal) {
-            // Once the tabs were laid out (the first frame after opening has no places yet).
-            if scroll.bounds_for_item(self.active).is_some() {
-                self.strip.revealed.set(Some(reveal));
-                scroll.scroll_to_item(self.active);
-            } else if reveal.1 <= px(0.) {
-                // Not laid out yet: once more next frame (never in a loop).
-                cx.notify();
-            }
-        }
         // Tabs cut off: scroll buttons at both ends of the tabs say so and step to them (#541).
         let edges = tabstrip::StripEdges::of(scroll);
         div()
@@ -410,11 +397,11 @@ impl Workspace {
             .pl(theme::s_8())
             .pr(theme::s_8())
             .flex_none()
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_4())
             .when(edges.overflow, |d| {
-                d.child(Self::strip_scroll_button(false, edges.back, cx))
+                d.child(Self::strip_scroll_button(theme::is_rtl(), if theme::is_rtl() { edges.forward } else { edges.back }, cx))
             })
             // Under the tabs: where the active tab's highlight travels.
             .child(self.sidebar.read(cx).tabs_glide.layer(scroll.clone()))
@@ -439,7 +426,7 @@ impl Workspace {
                     .children(tabs),
             )
             .when(edges.overflow, |d| {
-                d.child(Self::strip_scroll_button(true, edges.forward, cx))
+                d.child(Self::strip_scroll_button(!theme::is_rtl(), if theme::is_rtl() { edges.back } else { edges.forward }, cx))
             })
             .child(
                 div()

@@ -925,10 +925,16 @@ impl SettingsPanel {
         div()
             .h(theme::h_bar())
             .flex_none()
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_2())
-            .pr(theme::s_8())
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.pl(theme::s_8())
+                } else {
+                    d.pr(theme::s_8())
+                }
+            })
             .child(
                 div()
                     .ui_row()
