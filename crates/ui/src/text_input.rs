@@ -2453,7 +2453,7 @@ mod rtl_tests {
     fn shaped(text: &str, width: f32, runs: Vec<Vec<ShapedGlyph>>) -> ShapedLine {
         let mut line = ShapedLine::default();
         line.text = SharedString::from(text.to_owned());
-        let layout = std::sync::Arc::get_mut(&mut *line).expect("a new line has a unique layout");
+        let layout = std::sync::Arc::get_mut(&mut line).expect("a new line has a unique layout");
         layout.len = text.len();
         layout.width = px(width);
         layout.runs = runs

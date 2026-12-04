@@ -5,6 +5,8 @@ $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force 'arabic-checks' | Out-Null
 function CargoCheck([string] $Name, [string[]] $CargoArgs) {
   $log = Join-Path 'arabic-checks' "$Name.log"
+  # Successful commands such as cargo fmt can emit no output at all.
+  New-Item -ItemType File -Force $log | Out-Null
   # Native stderr contains normal compiler progress as well as diagnostics.
   $ErrorActionPreference = 'Continue'
   & cargo @CargoArgs 2>&1 | Tee-Object -FilePath $log | ForEach-Object { Write-Host $_ }

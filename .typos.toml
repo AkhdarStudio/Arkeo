@@ -27,6 +27,8 @@ arkeo = "arkeo"
 akhdar = "akhdar"
 
 [default.extend-identifiers]
+# Registered OpenType width-axis tag in the bundled font's source name and instancing recipe
+wdth = "wdth"
 # "PNGs" is split as PN + Gs
 PNGs = "PNGs"
 # Plug and Play device ids (MTP devices), split as Pn + P
