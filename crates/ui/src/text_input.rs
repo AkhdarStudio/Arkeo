@@ -994,6 +994,11 @@ impl TextInput {
     }
 
     fn caret_x(&self, line: &ShapedLine, index: usize) -> Pixels {
+        // A hint is not editable text. Its invisible isolate controls must not choose where
+        // the empty input's caret sits; use the hint's reading edge instead.
+        if self.isolate_placeholder && self.content.is_empty() {
+            return if self.is_rtl() { line.width() } else { px(0.) };
+        }
         if self.path_mode && !self.masked && !self.content.is_empty() {
             path_caret_x_in(&visual_glyphs(line), line.width(), index)
         } else {
@@ -2535,6 +2540,8 @@ mod rtl_tests {
             input.update(cx, |input, cx| {
                 let raw = "بحث في mohmd (Ctrl+F)";
                 assert_eq!(input.placeholder().as_ref(), raw);
+                let hint_line = shaped(raw, 100., vec![]);
+                assert_eq!(input.caret_x(&hint_line, 0), px(100.));
                 assert_eq!(
                     input.placeholder_for_paint().as_ref(),
                     crate::bidi::rtl_isolate(raw)
