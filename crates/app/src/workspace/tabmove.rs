@@ -134,6 +134,21 @@ fn insertion_index(
         .count()
 }
 
+/// The first horizontal tab's approximate place in a new, unscrolled window. RTL starts at
+/// the strip's visible right edge, not at the far right of its overflowing content.
+fn strip_grab(
+    first: Bounds<Pixels>,
+    viewport: Bounds<Pixels>,
+    offset: Pixels,
+    rtl: bool,
+) -> Point<Pixels> {
+    if rtl {
+        point(viewport.right() - first.size.width / 2., first.center().y)
+    } else {
+        first.center() - point(offset, px(0.))
+    }
+}
+
 /// Where a window torn off at `screen` (the cursor) goes: `grab` is where its first tab will be
 /// inside it, kept under the cursor, as long as the whole window stays on `screen_bounds`. Near
 /// an edge it moves in instead: a window whose middle is off every screen is opened by GPUI at the
@@ -324,9 +339,21 @@ impl Workspace {
             .tabs
             .first()
             .and_then(|t| self.tab_layout.borrow().slots.get(&t.id).copied())
-            .map_or_else(|| point(px(120.), px(60.)), |b| b.center())
-            // Tabs on top, scrolled sideways: where the first tab is in the new window, unscrolled.
-            - point(self.strip.scroll.offset().x, px(0.));
+            .map_or_else(
+                || point(px(120.), px(60.)),
+                |b| {
+                    if Self::horizontal_tabs(cx) {
+                        strip_grab(
+                            b,
+                            self.strip.scroll.bounds(),
+                            self.strip.scroll.offset().x,
+                            theme::is_rtl(),
+                        )
+                    } else {
+                        b.center()
+                    }
+                },
+            );
         let screen_bounds = cx
             .displays()
             .iter()
@@ -539,6 +566,16 @@ mod tests {
 mod arabic_tests {
     use super::*;
     use gpui::size;
+
+    #[test]
+    fn arabic_torn_tab_anchor_stays_in_the_visible_strip() {
+        let viewport = Bounds::new(point(px(20.), px(40.)), size(px(600.), px(40.)));
+        let first = Bounds::new(point(px(1500.), px(40.)), size(px(160.), px(30.)));
+        let at = strip_grab(first, viewport, px(-1040.), true);
+        assert_eq!(at.x, px(540.));
+        assert_eq!(strip_grab(first, viewport, px(0.), true), at);
+        assert!(viewport.contains(&at));
+    }
 
     #[test]
     fn arabic_horizontal_drops_use_right_to_left_logical_order() {
