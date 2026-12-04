@@ -314,3 +314,22 @@ fn path_bar_file_path_opens_file_and_selects_it(cx: &mut TestAppContext) {
         );
     });
 }
+
+/// Type mixed-script components character by character, then navigate with the untouched path.
+#[gpui::test]
+fn arabic_mixed_path_typing_preserves_separators_and_navigation(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\start", vec![]);
+    let target = r"C:\Users\mohmd\OneDrive\سطح المكتب\مجلد جديد (2)";
+    fs.insert_dir(target, vec![]);
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\start");
+    wait_until(cx, &view, "initial folder", loaded(r"C:\start"));
+    cx.dispatch_action(FocusPathBar);
+    cx.simulate_input(r"C:\Users\mohmd\OneDrive\");
+    for letter in r"سطح المكتب\مجلد جديد (2)".chars() {
+        cx.simulate_input(&letter.to_string());
+    }
+    assert_eq!(view.update(cx, |v, cx| v.path_text(cx)), target);
+    cx.simulate_keystrokes("enter");
+    wait_until(cx, &view, "mixed Arabic path", loaded(target));
+}

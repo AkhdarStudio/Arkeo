@@ -159,6 +159,8 @@ pub struct TextInput {
     is_selecting: bool,
     /// Password field: drawn as dots, copy and cut disabled
     masked: bool,
+    /// Edit filesystem components in logical order, with bidi confined to each component.
+    path_mode: bool,
     /// Tab stops here and the page scrolls it into view ([`Self::key_stop`]).
     key_stop: bool,
     /// Earlier states (content and selection), newest last, for Undo.
@@ -283,6 +285,7 @@ impl TextInput {
             scroll_x: Pixels::ZERO,
             is_selecting: false,
             masked: false,
+            path_mode: false,
             key_stop: false,
             undo: Vec::new(),
             step: None,
@@ -305,6 +308,14 @@ impl TextInput {
     fn placeholder(&self) -> SharedString {
         self.placeholder_text
             .map_or_else(|| self.placeholder.clone(), |text| text().into())
+    }
+
+    /// Keep path separators and component order LTR without reversing Arabic inside a name.
+    /// This affects shaping only: clipboard, selection and IME offsets use the original text.
+    #[must_use]
+    pub fn path_mode(mut self) -> Self {
+        self.path_mode = true;
+        self
     }
 
     /// Caps what typing and pasting can make the text: at most `units` UTF-16 units. Text set
@@ -727,9 +738,13 @@ impl TextInput {
             return false;
         }
         let x = position.x - self.line_origin_x(*bounds);
-        let from = caret_x(line, self.display_offset(self.selected_range.start));
-        let to = caret_x(line, self.display_offset(self.selected_range.end));
-        x >= from.min(to) && x <= from.max(to)
+        selection_spans(
+            line,
+            &(self.display_offset(self.selected_range.start)
+                ..self.display_offset(self.selected_range.end)),
+        )
+        .iter()
+        .any(|span| x >= span.start && x <= span.end)
     }
 
     /// Right-click: keeps the selection when it lands on it, otherwise puts the caret there (like
@@ -904,7 +919,7 @@ impl TextInput {
     /// the placeholder when empty) is Arabic, Hebrew, etc. English and other LTR text stay
     /// left-to-right. Password fields are always LTR (their dots).
     fn is_rtl(&self) -> bool {
-        if self.masked {
+        if self.masked || (self.path_mode && !self.content.is_empty()) {
             return false;
         }
         if self.content.is_empty() {
@@ -1494,6 +1509,79 @@ fn index_for_x(line: &ShapedLine, x: Pixels) -> usize {
     index_for_x_in(&visual_glyphs(line), line.width(), logical_len(line), x)
 }
 
+/// A logical bidi selection can occupy several visual intervals. In particular, Select All
+/// must cover every glyph, not stop at the left edge of the final Arabic run.
+fn selection_spans(line: &ShapedLine, selected: &Range<usize>) -> Vec<Range<Pixels>> {
+    let glyphs = visual_glyphs(line);
+    let mut boundaries: Vec<usize> = glyphs.iter().map(|g| g.index).collect();
+    boundaries.push(logical_len(line));
+    boundaries.sort_unstable();
+    boundaries.dedup();
+    let mut spans: Vec<Range<Pixels>> = Vec::new();
+    for (at, glyph) in glyphs.iter().enumerate() {
+        let end = boundaries.partition_point(|&index| index <= glyph.index);
+        let end = boundaries.get(end).copied().unwrap_or(glyph.index);
+        if glyph.index >= selected.end || end <= selected.start || end == glyph.index {
+            continue;
+        }
+        let right = right_edge(&glyphs, at, line.width());
+        if let Some(previous) = spans.last_mut()
+            && glyph.x <= previous.end
+        {
+            previous.end = previous.end.max(right);
+        } else {
+            spans.push(glyph.x..right);
+        }
+    }
+    spans
+}
+
+/// Shape each path component and separator independently, then retain the original byte indices.
+/// Unlike inserting Unicode controls into a path, this cannot change navigation or copied text.
+fn shape_path(text: SharedString, size: Pixels, runs: &[TextRun], window: &Window) -> ShapedLine {
+    let mut line = window
+        .text_system()
+        .shape_line(text.clone(), size, runs, None);
+    let mut layout = gpui::LineLayout {
+        font_size: size,
+        len: text.len(),
+        ..Default::default()
+    };
+    let mut start = 0;
+    let ends = text
+        .char_indices()
+        .filter(|(_, c)| matches!(c, '\\' | '/'))
+        .flat_map(|(at, _)| [at, at + 1])
+        .chain(std::iter::once(text.len()));
+    for end in ends {
+        if end == start {
+            continue;
+        }
+        let part = &text[start..end];
+        let display = with_direction_mark(part.to_owned().into());
+        let run = TextRun {
+            len: display.len(),
+            ..runs[0].clone()
+        };
+        let shaped = window.text_system().shape_line(display, size, &[run], None);
+        for run in &shaped.runs {
+            let mut run = run.clone();
+            run.glyphs.retain(|g| g.index < part.len());
+            for glyph in &mut run.glyphs {
+                glyph.index += start;
+                glyph.position.x += layout.width;
+            }
+            layout.runs.push(run);
+        }
+        layout.width += shaped.width();
+        layout.ascent = layout.ascent.max(shaped.ascent);
+        layout.descent = layout.descent.max(shaped.descent);
+        start = end;
+    }
+    *line = std::sync::Arc::new(layout);
+    line
+}
+
 /// The selection and caret quads for the line drawn at `origin_x`. An empty selection draws the
 /// caret, clamped so a trailing space or a narrow box (the Ctrl+F bar) never pushes it out of the
 /// field; a non-empty one draws the selection with its edges ordered (in RTL the start is right).
@@ -1503,14 +1591,14 @@ fn selection_and_cursor_quads(
     cursor_pos: Pixels,
     origin_x: Pixels,
     bounds: Bounds<Pixels>,
-) -> (Option<PaintQuad>, Option<PaintQuad>) {
+) -> (Vec<PaintQuad>, Option<PaintQuad>) {
     if selected_range.is_empty() {
         let caret_x = (origin_x + cursor_pos).clamp(
             bounds.left(),
             (bounds.right() - caret_width()).max(bounds.left()),
         );
         (
-            None,
+            Vec::new(),
             Some(fill(
                 Bounds::new(
                     point(caret_x, bounds.top()),
@@ -1520,18 +1608,19 @@ fn selection_and_cursor_quads(
             )),
         )
     } else {
-        let from = caret_x(line, selected_range.start);
-        let to = caret_x(line, selected_range.end);
-        (
-            Some(fill(
-                Bounds::from_corners(
-                    point(origin_x + from.min(to), bounds.top()),
-                    point(origin_x + from.max(to), bounds.bottom()),
-                ),
-                theme::text_selection(),
-            )),
-            None,
-        )
+        let quads = selection_spans(line, selected_range)
+            .into_iter()
+            .map(|span| {
+                fill(
+                    Bounds::from_corners(
+                        point(origin_x + span.start, bounds.top()),
+                        point(origin_x + span.end, bounds.bottom()),
+                    ),
+                    theme::text_selection(),
+                )
+            })
+            .collect();
+        (quads, None)
     }
 }
 
@@ -1542,7 +1631,7 @@ struct TextElement {
 struct PrepaintState {
     line: Option<ShapedLine>,
     cursor: Option<PaintQuad>,
-    selection: Option<PaintQuad>,
+    selection: Vec<PaintQuad>,
     scroll_x: Pixels,
     /// Screen x of the line's left edge (right-aligned for RTL text).
     origin_x: Pixels,
@@ -1606,7 +1695,12 @@ impl Element for TextElement {
             (content, style.color)
         };
 
-        let display_text = with_direction_mark(display_text);
+        let path_mode = input.path_mode && !input.content.is_empty() && !input.masked;
+        let display_text = if path_mode {
+            display_text
+        } else {
+            with_direction_mark(display_text)
+        };
 
         let run = TextRun {
             len: display_text.len(),
@@ -1644,9 +1738,13 @@ impl Element for TextElement {
         };
 
         let font_size = style.font_size.to_pixels(window.rem_size());
-        let line = window
-            .text_system()
-            .shape_line(display_text, font_size, &runs, None);
+        let line = if path_mode {
+            shape_path(display_text, font_size, &runs, window)
+        } else {
+            window
+                .text_system()
+                .shape_line(display_text, font_size, &runs, None)
+        };
 
         let rtl = input.is_rtl();
         let cursor_pos = caret_x(&line, cursor);
@@ -1700,7 +1798,7 @@ impl Element for TextElement {
             size(bounds.size.width + caret_width(), bounds.size.height),
         );
         window.with_content_mask(Some(gpui::ContentMask { bounds: mask }), |window| {
-            if let Some(selection) = prepaint.selection.take() {
+            for selection in std::mem::take(&mut prepaint.selection) {
                 window.paint_quad(selection);
             }
             if let Err(err) = line.paint(
@@ -2518,6 +2616,56 @@ mod rtl_tests {
             })
             .collect();
         line
+    }
+
+    #[test]
+    fn mixed_path_select_all_covers_the_final_arabic_run() {
+        let line = shaped(
+            r"C:\اب",
+            40.,
+            vec![
+                vec![glyph(0, 0.), glyph(1, 8.), glyph(2, 16.)],
+                vec![glyph(5, 24.), glyph(3, 32.)],
+            ],
+        );
+        assert_eq!(selection_spans(&line, &(0..7)), vec![px(0.)..px(40.)]);
+        assert_eq!(
+            selection_spans(&line, &(0..5)),
+            vec![px(0.)..px(24.), px(32.)..px(40.)]
+        );
+    }
+
+    #[gpui::test]
+    fn mixed_path_components_keep_their_order_and_original_offsets(cx: &mut gpui::TestAppContext) {
+        let (_input, cx) = cx.add_window_view(|_, cx| TextInput::new("", cx).path_mode());
+        cx.update(|window, _| {
+            let text = r"C:\Users\mohmd\OneDrive\سطح المكتب\مجلد جديد (2)";
+            let run = TextRun {
+                len: text.len(),
+                font: window.text_style().font(),
+                color: theme::text().into(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            let line = shape_path(text.to_owned().into(), px(14.), &[run], window);
+            assert_eq!(line.text.as_ref(), text);
+            assert_eq!(line.len(), text.len());
+            let mut previous = px(-1.);
+            for (index, _) in text.char_indices().filter(|(_, c)| *c == '\\') {
+                let at = caret_x(&line, index);
+                assert!(at > previous, "separators advance physically to the right");
+                previous = at;
+            }
+            assert!(
+                line.runs
+                    .iter()
+                    .flat_map(|r| &r.glyphs)
+                    .all(|g| g.index < text.len() && text.is_char_boundary(g.index))
+            );
+            let spans = selection_spans(&line, &(0..text.len()));
+            assert_eq!(spans, vec![px(0.)..line.width()]);
+        });
     }
 
     // "سطح " in an RTL paragraph: the trailing space is its own run at the far left (x=0), then

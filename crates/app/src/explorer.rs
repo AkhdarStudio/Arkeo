@@ -1062,8 +1062,9 @@ impl Explorer {
     ) -> Self {
         let (events_tx, dir_service, search, event_loop) = Self::start_services(&services, cx);
 
-        let path_input =
-            cx.new(|cx| TextInput::dynamic_placeholder(|| t!("path.placeholder").into_owned(), cx));
+        let path_input = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("path.placeholder").into_owned(), cx).path_mode()
+        });
         let input_focus = path_input.read(cx).focus_handle(cx);
         let filter_input = cx
             .new(|cx| TextInput::dynamic_placeholder(|| t!("filter.placeholder").into_owned(), cx));
