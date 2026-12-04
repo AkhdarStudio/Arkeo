@@ -506,6 +506,6 @@ fn arabic_details_overflow_scrolls_headers_and_cells_together(cx: &mut TestAppCo
         "switching restores the reading start"
     );
     view.update(cx, |_, cx| {
-        crate::prefs::set_width(crate::prefs::Col::Name, None, cx)
+        crate::prefs::set_width(crate::prefs::Col::Name, None, cx);
     });
 }
