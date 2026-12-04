@@ -10,8 +10,8 @@ use arkeo_core::format::{format_size, type_label};
 use arkeo_core::text::TextEncoding;
 use gpui::{
     AnyElement, Bounds, ClickEvent, Context, DispatchPhase, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollEvent, SharedString, Window, anchored,
-    canvas, deferred, div, img, point, prelude::*, px,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, RenderImage, ScrollEvent, SharedString, Window,
+    anchored, canvas, deferred, div, img, point, prelude::*, px,
 };
 use rust_i18n::t;
 
@@ -40,6 +40,9 @@ impl PreviewPane {
             None => return None,
         };
         let preview = self.preview.as_ref()?;
+        // The picture the list shows for the file (an `.exe`'s own icon, a shortcut's), for the
+        // card's empty states: its title's icon is a kind icon, as everywhere else.
+        let icon = self.loaded_icon(theme::icon_hero(), cx);
         let viewport = window.viewport_size();
         // A video in fullscreen: the picture over the whole window, nothing else of Quick Look.
         if leaving.is_none()
@@ -81,7 +84,7 @@ impl PreviewPane {
             .text_color(theme::text())
             .on_click(|_, _, cx| cx.stop_propagation())
             .child(self.quick_look_header(preview, cx))
-            .child(self.quick_look_middle(preview, window, cx))
+            .child(self.quick_look_middle(preview, icon, window, cx))
             .child(self.quick_look_footer(preview, size.width, cx));
         if let Some(id) = leaving {
             // Dismissed: veil and card fade out together. The veil lets clicks through to the list
@@ -141,6 +144,7 @@ impl PreviewPane {
     pub(super) fn quick_look_middle(
         &self,
         preview: &Preview,
+        icon: Option<Arc<RenderImage>>,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
@@ -157,7 +161,7 @@ impl PreviewPane {
             } else {
                 look_backdrop(preview)
             })
-            .child(self.quick_look_body(preview, window, cx))
+            .child(self.quick_look_body(preview, icon, window, cx))
             .children(self.video_note(preview, cx))
             .children(self.doc_zoom_chip(preview, cx))
             .child(Self::look_wheel_capture(cx))
@@ -704,6 +708,7 @@ impl PreviewPane {
     pub(super) fn quick_look_body(
         &self,
         preview: &Preview,
+        icon: Option<Arc<RenderImage>>,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -777,6 +782,7 @@ impl PreviewPane {
                     kind_icon(kind, theme::icon_hero()),
                     Some(detail.into()),
                     open(),
+                    "ql-empty-gzip",
                 );
             }
             PreviewBody::Nothing => {
@@ -784,11 +790,20 @@ impl PreviewPane {
                 if !preview.entry.is_dir_like() {
                     detail = format!("{detail} · {}", format_size(preview.entry.size));
                 }
-                return look_empty(
-                    kind_icon(kind, theme::icon_hero()),
-                    Some(detail.into()),
-                    open(),
-                );
+                // The picture the list shows for the file (an `.exe`'s own icon) where there is
+                // one, rather than the theme's generic page.
+                let hero = theme::icon_hero();
+                let icon = match icon {
+                    // Marked only when it is the file's own picture (see the pane's frame): the
+                    // card's generic page stands in while one loads.
+                    Some(image) => div()
+                        .debug_selector(|| "quick-look-file-icon".into())
+                        .flex_none()
+                        .child(Self::icon_picture(image, hero))
+                        .into_any_element(),
+                    None => kind_icon(kind, hero),
+                };
+                return look_empty(icon, Some(detail.into()), open(), "ql-empty-file");
             }
             PreviewBody::Cloud => {
                 return look_empty(
@@ -799,14 +814,16 @@ impl PreviewPane {
                         .into_any_element(),
                     Some(t!("preview.cloud").into_owned().into()),
                     open(),
+                    "ql-empty-cloud",
                 );
             }
             PreviewBody::Unreadable(reason) => {
-                return look_empty(
-                    kind_icon(kind, theme::icon_hero()),
-                    Some(reason.clone()),
-                    open(),
-                );
+                let hero = theme::icon_hero();
+                let icon = match icon {
+                    Some(image) => Self::icon_picture(image, hero),
+                    None => kind_icon(kind, hero),
+                };
+                return look_empty(icon, Some(reason.clone()), open(), "ql-empty-unreadable");
             }
             PreviewBody::Document(doc) => {
                 return Self::with_preview_scrollbar(
@@ -847,6 +864,7 @@ impl PreviewPane {
                     ),
                     _ => Self::preview_body(
                         preview,
+                        icon,
                         &self.previewer.look_scroll,
                         (
                             Rc::clone(&self.previewer.look_scrollbar),
@@ -1064,13 +1082,15 @@ pub(super) fn open_button(
 }
 
 /// Quick Look's empty states: the kind icon large, a title, an optional detail line, and an Open
-/// button.
+/// button. `selector` names the state in tests, so one kind's card isn't taken for another's.
 pub(super) fn look_empty(
     icon: AnyElement,
     detail: Option<SharedString>,
     open: AnyElement,
+    selector: &'static str,
 ) -> AnyElement {
     div()
+        .debug_selector(move || selector.into())
         .size_full()
         .flex()
         .flex_col()
