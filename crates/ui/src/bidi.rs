@@ -9,6 +9,19 @@ pub fn rtl_isolate(text: &str) -> String {
     format!("\u{2067}{text}\u{2069}")
 }
 
+/// Keep a trailing Latin keyboard hint separate from a Latin folder name. Otherwise both
+/// form one LTR run and the shortcut, rather than the folder, sits next to the Arabic verb.
+pub fn rtl_hint(text: &str) -> String {
+    if let Some((phrase, shortcut)) = text.rsplit_once(" (")
+        && shortcut.ends_with(')')
+        && shortcut.is_ascii()
+        && shortcut.contains('+')
+    {
+        return rtl_isolate(&format!("{phrase} \u{2066}({shortcut}\u{2069}"));
+    }
+    rtl_isolate(text)
+}
+
 /// A status summary whose independently directed phrases are separated by a middle dot.
 /// FSI lets a count with an Arabic label read RTL while a size such as `1.2 MB` stays LTR.
 pub fn rtl_summary(text: &str) -> String {
@@ -69,15 +82,15 @@ mod tests {
                     .position
                     .x
             };
-            let hint = rtl_isolate("بحث في mohmd (Ctrl+F)");
+            let hint = rtl_hint("بحث في mohmd (Ctrl+F)");
             let line = shape(&hint);
             assert!(
                 x(&line, hint.find('ب').unwrap()) > x(&line, hint.find("mohmd").unwrap()),
                 "Arabic search verb on the right of the folder name"
             );
             assert!(
-                x(&line, hint.find("mohmd").unwrap()) < x(&line, hint.find("Ctrl").unwrap()),
-                "folder and shortcut retain LTR order"
+                x(&line, hint.find("mohmd").unwrap()) > x(&line, hint.find("Ctrl").unwrap()),
+                "folder follows Arabic verb, with shortcut further left"
             );
             let summary = rtl_summary("106 عناصر · 22 عناصر مخفية");
             let line = shape(&summary);

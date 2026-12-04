@@ -324,7 +324,7 @@ impl TextInput {
     fn placeholder_for_paint(&self) -> SharedString {
         let text = self.placeholder();
         if self.isolate_placeholder && text_is_rtl(&text) {
-            crate::bidi::rtl_isolate(&text).into()
+            crate::bidi::rtl_hint(&text).into()
         } else {
             text
         }
@@ -2544,7 +2544,7 @@ mod rtl_tests {
                 assert_eq!(input.caret_x(&hint_line, 0), px(100.));
                 assert_eq!(
                     input.placeholder_for_paint().as_ref(),
-                    crate::bidi::rtl_isolate(raw)
+                    crate::bidi::rtl_hint(raw)
                 );
                 input.set_text("mohmd سطح المكتب", cx);
                 assert_eq!(input.content.as_ref(), "mohmd سطح المكتب");
