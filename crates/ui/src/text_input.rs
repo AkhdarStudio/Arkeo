@@ -603,7 +603,7 @@ impl TextInput {
         let position = match (self.last_bounds, self.last_layout.as_ref()) {
             (Some(bounds), Some(line)) => point(
                 self.line_origin_x(bounds)
-                    + caret_x(line, self.display_offset(self.cursor_offset())),
+                    + self.caret_x(line, self.display_offset(self.cursor_offset())),
                 bounds.bottom(),
             ),
             (Some(bounds), None) => bounds.bottom_left(),
@@ -973,6 +973,37 @@ impl TextInput {
         (scroll_x, origin_x)
     }
 
+    fn caret_x(&self, line: &ShapedLine, index: usize) -> Pixels {
+        if self.path_mode && !self.masked && !self.content.is_empty() {
+            path_caret_x_in(&visual_glyphs(line), line.width(), index)
+        } else {
+            caret_x(line, index)
+        }
+    }
+
+    fn index_for_x(&self, line: &ShapedLine, x: Pixels) -> usize {
+        if self.path_mode && !self.masked && !self.content.is_empty() {
+            let glyphs = visual_glyphs(line);
+            // Use the same boundary affinity for hit testing as for painting. Otherwise a click
+            // at the caret after an English prefix can land at the end of the Arabic suffix.
+            glyphs
+                .iter()
+                .map(|g| g.index)
+                .chain(std::iter::once(logical_len(line)))
+                .min_by(|&a, &b| {
+                    let distance =
+                        |index| (path_caret_x_in(&glyphs, line.width(), index) - x).abs();
+                    distance(a)
+                        .partial_cmp(&distance(b))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                        .then_with(|| a.cmp(&b))
+                })
+                .unwrap_or(0)
+        } else {
+            index_for_x(line, x)
+        }
+    }
+
     fn index_for_mouse_position(&self, position: Point<Pixels>) -> usize {
         if self.content.is_empty() {
             return 0;
@@ -988,7 +1019,7 @@ impl TextInput {
             return self.content.len();
         }
         let offset =
-            self.content_offset(index_for_x(line, position.x - self.line_origin_x(*bounds)));
+            self.content_offset(self.index_for_x(line, position.x - self.line_origin_x(*bounds)));
         // `line` is from the last frame. If the text changed since (Tab completing the path during
         // a drag), the offset may be past the end or inside a character of the new text.
         self.content.floor_char_boundary(offset)
@@ -1241,8 +1272,8 @@ impl EntityInputHandler for TextInput {
         }
         let range = self.range_from_utf16(&range_utf16);
         let left = self.line_origin_x(bounds);
-        let from = caret_x(last_layout, range.start);
-        let to = caret_x(last_layout, range.end);
+        let from = self.caret_x(last_layout, range.start);
+        let to = self.caret_x(last_layout, range.end);
         Some(Bounds::from_corners(
             point(left + from.min(to), bounds.top()),
             point(left + from.max(to), bounds.bottom()),
@@ -1274,7 +1305,7 @@ impl EntityInputHandler for TextInput {
             return None;
         }
         let line_x = line_point.x + bounds.left() - self.line_origin_x(bounds);
-        let utf8_index = index_for_x(last_layout, line_x);
+        let utf8_index = self.index_for_x(last_layout, line_x);
         Some(self.offset_to_utf16(utf8_index))
     }
 }
@@ -1497,6 +1528,28 @@ fn index_for_x_in(glyphs: &[VisualGlyph], width: Pixels, len: usize, x: Pixels) 
         consider(len, trailing_edge(glyphs, at, width));
     }
     best
+}
+
+/// At a path's bidi boundary prefer the trailing edge of the preceding logical cluster.
+/// The leading edge of the next cluster can be at the opposite end of the whole Arabic run:
+/// e.g. in `mnuسطح المكتب`, using it makes the caret jump away from the newly typed `mnu`.
+fn path_caret_x_in(glyphs: &[VisualGlyph], width: Pixels, index: usize) -> Pixels {
+    let previous = glyphs
+        .iter()
+        .enumerate()
+        .filter(|(_, g)| g.index < index)
+        .max_by_key(|(_, g)| g.index);
+    let next = glyphs
+        .iter()
+        .enumerate()
+        .filter(|(_, g)| g.index >= index)
+        .min_by_key(|(_, g)| g.index);
+    if let (Some((at, previous)), Some((_, next))) = (previous, next)
+        && previous.rtl != next.rtl
+    {
+        return trailing_edge(glyphs, at, width);
+    }
+    caret_x_in(glyphs, width, index)
 }
 
 /// Caret x in the shaped line at a logical byte index (see [`caret_x_in`]).
@@ -1747,7 +1800,7 @@ impl Element for TextElement {
         };
 
         let rtl = input.is_rtl();
-        let cursor_pos = caret_x(&line, cursor);
+        let cursor_pos = input.caret_x(&line, cursor);
         let (scroll_x, origin_x) = input.scroll_and_origin(rtl, cursor_pos, line.width(), bounds);
         let (selection, cursor) =
             selection_and_cursor_quads(&line, &selected_range, cursor_pos, origin_x, bounds);
@@ -1901,7 +1954,7 @@ impl TextInput {
     pub fn point_at(&self, offset: usize) -> Option<Point<Pixels>> {
         let (bounds, line) = (self.last_bounds?, self.last_layout.as_ref()?);
         Some(point(
-            self.line_origin_x(bounds) + caret_x(line, self.display_offset(offset)),
+            self.line_origin_x(bounds) + self.caret_x(line, self.display_offset(offset)),
             bounds.center().y,
         ))
     }
@@ -2633,6 +2686,65 @@ mod rtl_tests {
             selection_spans(&line, &(0..5)),
             vec![px(0.)..px(24.), px(32.)..px(40.)]
         );
+    }
+
+    #[test]
+    fn path_caret_stays_after_the_english_prefix_before_arabic() {
+        // Logical C:\mnuاب: the caret at byte 6 must stay after `u` (x=48),
+        // not jump to the leading edge of Arabic alif (x=64).
+        let line = shaped(
+            r"C:\mnuاب",
+            64.,
+            vec![
+                vec![
+                    glyph(0, 0.),
+                    glyph(1, 8.),
+                    glyph(2, 16.),
+                    glyph(3, 24.),
+                    glyph(4, 32.),
+                    glyph(5, 40.),
+                ],
+                vec![glyph(8, 48.), glyph(6, 56.)],
+            ],
+        );
+        let glyphs = visual_glyphs(&line);
+        assert_eq!(caret_x_in(&glyphs, line.width(), 6), px(64.));
+        assert_eq!(path_caret_x_in(&glyphs, line.width(), 6), px(48.));
+        assert_eq!(path_caret_x_in(&glyphs, line.width(), 5), px(40.));
+        assert_eq!(path_caret_x_in(&glyphs, line.width(), 8), px(56.));
+        assert_eq!(path_caret_x_in(&glyphs, line.width(), 10), px(48.));
+    }
+
+    #[gpui::test]
+    fn path_boundary_paint_and_hit_test_share_the_english_trailing_edge(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let (input, cx) = cx.add_window_view(|_, cx| TextInput::new("", cx).path_mode());
+        cx.update(|_, cx| {
+            input.update(cx, |input, cx| {
+                input.set_text(r"C:\mnuاب", cx);
+                let line = shaped(
+                    r"C:\mnuاب",
+                    64.,
+                    vec![
+                        vec![
+                            glyph(0, 0.),
+                            glyph(1, 8.),
+                            glyph(2, 16.),
+                            glyph(3, 24.),
+                            glyph(4, 32.),
+                            glyph(5, 40.),
+                        ],
+                        vec![glyph(8, 48.), glyph(6, 56.)],
+                    ],
+                );
+                assert_eq!(input.caret_x(&line, 6), px(48.));
+                assert_eq!(input.index_for_x(&line, px(48.)), 6);
+                // Normal fields keep their existing boundary convention.
+                input.path_mode = false;
+                assert_eq!(input.caret_x(&line, 6), px(64.));
+            })
+        });
     }
 
     #[gpui::test]
