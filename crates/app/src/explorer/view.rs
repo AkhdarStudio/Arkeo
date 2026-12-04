@@ -568,11 +568,8 @@ impl Explorer {
                 }),
                     window,
                     crate::motion::ease_out,
-                    if theme::is_rtl() {
-                        -crate::motion::SLIDE_LG
-                    } else {
-                        crate::motion::SLIDE_LG
-                    },
+                    // Shared preview remains at the physical right of a split workspace.
+                    crate::motion::SLIDE_LG,
                     0.,
                 )
                 .into_any_element(),

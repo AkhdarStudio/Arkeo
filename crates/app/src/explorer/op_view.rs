@@ -290,7 +290,11 @@ impl Explorer {
     ) -> AnyElement {
         let flyout = deferred(
             anchored()
-                .anchor(gpui::Anchor::TopRight)
+                .anchor(if theme::is_rtl() {
+                    gpui::Anchor::TopLeft
+                } else {
+                    gpui::Anchor::TopRight
+                })
                 .snap_to_window_with_margin(theme::s_8())
                 .child(panel),
         )
@@ -304,7 +308,13 @@ impl Explorer {
                 div()
                     .absolute()
                     .top(theme::h_ctl() + theme::s_4())
-                    .right_0()
+                    .map(|d| {
+                        if theme::is_rtl() {
+                            d.left_0()
+                        } else {
+                            d.right_0()
+                        }
+                    })
                     .child(flyout),
             )
             .into_any_element()

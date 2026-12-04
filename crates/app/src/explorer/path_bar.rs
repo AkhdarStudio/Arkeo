@@ -1262,7 +1262,7 @@ impl Explorer {
         popup.popup.ensure(
             || crate::popup::Anchor::Below {
                 control,
-                align_right: false,
+                align_right: theme::is_rtl(),
             },
             |this: &mut Self| this.path_bar.popup.as_mut().map(|p| &mut p.popup),
             Self::path_popup_panel,
@@ -1322,7 +1322,19 @@ impl Explorer {
         Some(
             deferred(
                 anchored()
-                    .position(point(popup.control.left(), bar.bottom() + theme::s_4()))
+                    .anchor(if theme::is_rtl() {
+                        gpui::Anchor::TopRight
+                    } else {
+                        gpui::Anchor::TopLeft
+                    })
+                    .position(point(
+                        if theme::is_rtl() {
+                            popup.control.right()
+                        } else {
+                            popup.control.left()
+                        },
+                        bar.bottom() + theme::s_4(),
+                    ))
                     .snap_to_window_with_margin(theme::s_8())
                     .child(menu_panel("path-drop-panel").w(popup_w()).children(rows)),
             )
@@ -1446,7 +1458,19 @@ impl Explorer {
             });
         deferred(
             anchored()
-                .position(point(bar.left(), bar.bottom() + theme::s_4()))
+                .anchor(if theme::is_rtl() {
+                    gpui::Anchor::TopRight
+                } else {
+                    gpui::Anchor::TopLeft
+                })
+                .position(point(
+                    if theme::is_rtl() {
+                        bar.right()
+                    } else {
+                        bar.left()
+                    },
+                    bar.bottom() + theme::s_4(),
+                ))
                 .snap_to_window_with_margin(theme::s_8())
                 .child(
                     menu_panel("path-suggest-panel")

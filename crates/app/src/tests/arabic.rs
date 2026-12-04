@@ -453,3 +453,59 @@ fn arabic_column_parent_and_navigation_follow_reading_direction(cx: &mut TestApp
     cx.simulate_keystrokes("right");
     wait_until(cx, &view, "right returns to parent", loaded(r"C:\arabic"));
 }
+
+/// Overflow is a physical scroll offset: headers, cells and language changes must agree on it.
+#[gpui::test]
+fn arabic_details_overflow_scrolls_headers_and_cells_together(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    cx.simulate_resize(gpui::size(px(800.), px(700.)));
+    view.update(cx, |_, cx| {
+        crate::prefs::set_width(crate::prefs::Col::Name, Some(px(1000.)), cx);
+        cx.notify();
+    });
+    redraw(cx);
+    let max = view.update(cx, |v, _| v.list_scroll_max_for_test().x);
+    assert!(max > px(0.), "columns overflow");
+    let offset = view.update(cx, |v, _| v.list_scroll_for_test().x);
+    assert!((offset + max).abs() < px(1.), "RTL starts at the right end");
+    let list = view.update(cx, |v, _| v.list_bounds_for_test());
+    cx.simulate_event(gpui::ScrollEvent {
+        position: list.center(),
+        delta: gpui::ScrollDelta::Pixels(point(px(5000.), px(0.))),
+        ..gpui::ScrollEvent::default()
+    });
+    redraw(cx);
+    let offset = view.update(cx, |v, _| v.list_scroll_for_test().x);
+    assert!(offset.abs() < px(1.), "last columns reachable on the left");
+    assert_eq!(
+        view.update(cx, |v, _| v.header_offset_for_test()),
+        Some(offset)
+    );
+    let header = view.update(cx, |v, _| {
+        v.header_columns_for_test()
+            .into_iter()
+            .find(|(col, _, _)| *col == crate::prefs::Col::Type)
+            .expect("Type header")
+            .1
+    });
+    let cell = cx.debug_bounds("cell-type").expect("Type cell");
+    assert!(
+        (cell.left() - header).abs() < px(1.),
+        "cell {cell:?}, header {header:?}"
+    );
+    choose_language(Language::En, cx);
+    assert!(view.update(cx, |v, _| v.list_scroll_for_test().x).abs() < px(1.));
+    choose_language(Language::Ar, cx);
+    let (offset, max) = view.update(cx, |v, _| {
+        (v.list_scroll_for_test().x, v.list_scroll_max_for_test().x)
+    });
+    assert!(
+        (offset + max).abs() < px(1.),
+        "switching restores the reading start"
+    );
+    view.update(cx, |_, cx| {
+        crate::prefs::set_width(crate::prefs::Col::Name, None, cx)
+    });
+}
