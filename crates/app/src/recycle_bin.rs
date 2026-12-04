@@ -44,7 +44,7 @@ use crate::page_filter::{FilterItems, FilterPage, FilterTarget, ItemFilter, Sear
 use crate::scrollbar::ScrollbarDrag;
 use crate::shell::WindowRef;
 use crate::shell::{OpOutcome, OpProgress, RecycledItem, Shell, ShellError};
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 /// Permanent delete's name in the operation center and its toast (locale key)
 const PURGE_VERB: &str = "op.delete_permanently";
@@ -950,7 +950,7 @@ impl RecycleBin {
             .flex_none()
             .h(theme::h_ctx())
             .px(theme::s_12())
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_4())
             .border_b_1()
@@ -1035,7 +1035,7 @@ impl RecycleBin {
 
     fn render_header(&self, wide: bool, cx: &mut Context<Self>) -> impl IntoElement {
         div()
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .h(theme::h_header())
@@ -1096,7 +1096,7 @@ impl RecycleBin {
         let cell = div()
             .id(SharedString::from(format!("recycle-header-{column:?}")))
             .a11y_column_header(label.clone(), active.then_some(self.sort.1))
-            .flex()
+            .ui_row()
             .h_full()
             .items_center()
             .gap(theme::s_4())
@@ -1163,7 +1163,7 @@ impl RecycleBin {
                     .h(theme::h_row())
                     .px(theme::s_12())
                     .gap(theme::s_12())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .rounded(theme::r_8())
                     .when(selected, |d| d.bg(theme::selection()))
@@ -1200,7 +1200,7 @@ impl RecycleBin {
                         div()
                             .w(crate::prefs::size_width())
                             .flex_none()
-                            .flex()
+                            .ui_row()
                             .justify_end()
                             .text_color(theme::text_muted())
                             .child(size),
@@ -1288,6 +1288,7 @@ impl RecycleBin {
             .bg(theme::overlay())
             .shadow(theme::elev_menu())
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_14())
             .text_color(theme::text())
             .child(

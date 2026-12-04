@@ -3,7 +3,7 @@
 use gpui::{AnyElement, App, StyleRefinement, Window, div, prelude::*};
 
 use super::{Button, ButtonSize, ButtonVariant};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// A dialog's buttons, at its bottom right: Cancel outlined, then OK filled with the accent (or
 /// the danger color for a dialog that deletes or removes), both at the dialog size and both Tab
@@ -73,7 +73,7 @@ impl RenderOnce for DialogButtons {
             // Enter on a focused button presses that button, not the dialog's default one.
             .key_context(super::dialog::BUTTONS_CONTEXT)
             .pt(theme::s_8())
-            .flex()
+            .ui_row()
             .items_center()
             .justify_end()
             .gap(theme::s_8())

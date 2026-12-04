@@ -10,7 +10,7 @@ use super::{ClickHandler, TooltipBuilder};
 use crate::a11y::{self, A11yExt as _};
 use crate::assets::Icon;
 use crate::keynav::KeyStop;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// How a [`Button`] looks.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -244,7 +244,7 @@ impl Button {
             .when_some(group.clone(), InteractiveElement::group)
             .h(look.height)
             .px(pad)
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .justify_center()

@@ -14,7 +14,7 @@ use super::{
     update_page, welcome,
 };
 use crate::a11y::A11yExt as _;
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 impl Render for Workspace {
     #[expect(
@@ -81,7 +81,7 @@ impl Render for Workspace {
             .child(self.sidebar.clone());
         let body = div()
             .relative()
-            .flex()
+            .ui_row()
             .flex_1()
             .min_h_0()
             .child(left)
@@ -115,6 +115,7 @@ impl Render for Workspace {
             .bg(theme::frame())
             .text_color(theme::text())
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_14())
             // First, so it hears every mouse event before the elements do.
             .child(self.held_buttons.watch())
@@ -265,7 +266,11 @@ impl Render for Workspace {
                         .occlude()
                         .absolute()
                         .top(theme::h_bar() * 2. + theme::s_4())
-                        .left(theme::sidebar_width() + theme::s_8())
+                        .map(|d| {
+                            // The horizontal tab strip keeps its physical order for dragging.
+                            let inset = if theme::is_rtl() { theme::s_8() } else { theme::sidebar_width() + theme::s_8() };
+                            d.left(inset)
+                        })
                         .w(theme::sidebar_full_width() - theme::s_16())
                         .rounded(theme::r_8())
                         .bg(theme::overlay())

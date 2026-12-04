@@ -37,7 +37,7 @@ use crate::redraw::Stores;
 use crate::scrollbar::ScrollbarDrag;
 use crate::settings::{Accent, Settings, SettingsStore};
 use crate::text_input::TextInput;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 mod about;
 mod appearance;
@@ -347,7 +347,7 @@ impl super::sidebar::Sidebar {
             // Its bottom lines up with the paper's.
             .mb(theme::paper_gap())
             .pl(theme::s_8())
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_8())
             .rounded(theme::r_8())
@@ -577,7 +577,7 @@ impl Workspace {
                 .flex_1()
                 .min_w_0()
                 .h_full()
-                .flex()
+                .ui_row()
                 .child(panel)
                 .children(strip)
                 .into_any_element(),
@@ -930,7 +930,7 @@ impl SettingsPanel {
             .pr(theme::s_8())
             .child(
                 div()
-                    .flex()
+                    .ui_row()
                     .flex_none()
                     .items_center()
                     .gap(theme::s_8())
@@ -969,6 +969,7 @@ impl SettingsPanel {
         let nav_ring = nav_held && window.last_input_was_keyboard();
         div()
             .id("settings-nav")
+            .debug_selector(|| "settings-nav".to_owned())
             .a11y(gpui::Role::TabList, t!("settings.title"))
             .track_focus(&self.nav_focus)
             .key_stop_plain()
@@ -985,7 +986,7 @@ impl SettingsPanel {
             .flex()
             .flex_col()
             .gap(theme::s_2())
-            .border_r_1()
+            .map(|d| if theme::is_rtl() { d.border_l_1() } else { d.border_r_1() })
             .border_color(theme::line())
             .children(
                 PAGES
@@ -1008,7 +1009,7 @@ impl SettingsPanel {
                             .relative()
                             .h(theme::h_row() + theme::s_4())
                             .px(theme::s_12())
-                            .flex()
+                            .ui_row()
                             .items_center()
                             .gap(theme::s_12())
                             .rounded(theme::r_8())
@@ -1160,7 +1161,7 @@ impl Render for SettingsPanel {
                     .px(theme::s_32())
                     .pt(theme::s_24())
                     .pb(theme::s_32())
-                    .flex()
+                    .ui_row()
                     .justify_center()
                     .child(
                         div()
@@ -1209,7 +1210,7 @@ impl Render for SettingsPanel {
                     .child(
                         div()
                             .size_full()
-                            .flex()
+                            .ui_row()
                             .child(nav)
                             .child(div().flex_1().min_w_0().h_full().child(body)),
                     )

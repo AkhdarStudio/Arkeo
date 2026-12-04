@@ -3,7 +3,7 @@
 
 use gpui::{AnyElement, App, Div, Hsla, Pixels, StyleRefinement, Window, div, prelude::*};
 
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// A segmented control's track: the recessed groove its segments sit in, a little apart.
 ///
@@ -28,7 +28,7 @@ impl Segmented {
     pub fn into_div(self) -> Div {
         let Self { children, refine } = self;
         let mut el = div()
-            .flex()
+            .ui_row()
             .gap(theme::s_2())
             .p(theme::s_2())
             .rounded(theme::r_8())

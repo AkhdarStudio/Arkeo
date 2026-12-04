@@ -19,6 +19,72 @@ use gpui::{BoxShadow, FontWeight, Hsla, Pixels, Rgba, point, px};
 
 use crate::assets::Icon;
 
+// --- UI direction ---
+
+/// The interface direction, not the direction of file paths or text entered by the user.
+static RTL: AtomicBool = AtomicBool::new(false);
+
+/// Whether a UI locale uses a right-to-left layout. Accept regional overrides as well.
+pub fn locale_is_rtl(locale: &str) -> bool {
+    locale
+        .split(['-', '_'])
+        .next()
+        .is_some_and(|language| language.eq_ignore_ascii_case("ar"))
+}
+
+/// Whether the interface is laid out from right to left.
+pub fn is_rtl() -> bool {
+    RTL.load(Ordering::Relaxed)
+}
+
+/// Sets the interface direction. The app refreshes all windows when this changes.
+pub fn set_rtl(rtl: bool) -> bool {
+    if RTL.swap(rtl, Ordering::Relaxed) == rtl {
+        return false;
+    }
+    touch();
+    true
+}
+
+/// Rotation of a disclosure chevron: inward when collapsed, down when expanded. `progress`
+/// runs from zero to one during the state change.
+pub fn disclosure_rotation(expanded: bool, progress: f32) -> gpui::Transformation {
+    let progress = if expanded { progress } else { 1. - progress };
+    let turns = if is_rtl() {
+        0.5 - 0.25 * progress
+    } else {
+        0.25 * progress
+    };
+    gpui::Transformation::rotate(gpui::percentage(turns))
+}
+
+/// Direction-aware layout for interface chrome. Do not use `ui_row` for coordinate-based file
+/// views, media timelines, path breadcrumbs or keyboard shortcuts: those keep their own order.
+pub trait UiDirection: gpui::Styled + Sized {
+    /// A horizontal UI row, with its first child at the reading start.
+    #[must_use]
+    fn ui_row(self) -> Self {
+        if is_rtl() {
+            self.flex().flex_row_reverse()
+        } else {
+            self.flex().flex_row()
+        }
+    }
+
+    /// Align interface labels to the reading start. This is inherited by child text;
+    /// text inputs continue to choose their direction from their own content.
+    #[must_use]
+    fn ui_text(self) -> Self {
+        if is_rtl() {
+            self.text_right()
+        } else {
+            self.text_left()
+        }
+    }
+}
+
+impl<T: gpui::Styled> UiDirection for T {}
+
 // --- Type ---
 
 /// Default UI font.
@@ -1985,6 +2051,18 @@ fn to_oklch(color: Rgba) -> (f32, f32, f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_arabic_ui_locales_mirror_the_interface() {
+        for locale in ["ar", "ar-EG", "AR-sa", "ar_AE"] {
+            assert!(locale_is_rtl(locale), "{locale}");
+        }
+        for locale in [
+            "en", "zh-TW", "zh-CN", "ja", "de", "es", "pt-BR", "arn-CL", "",
+        ] {
+            assert!(!locale_is_rtl(locale), "{locale}");
+        }
+    }
 
     /// Inner corners follow the outer ones: a menu's rows, inset from its sides, round off with
     /// it; and a dialog's button bar, with the space above it, keeps the dialog's padding.

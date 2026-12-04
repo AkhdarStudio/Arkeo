@@ -14,7 +14,7 @@ use crate::assets::Icon;
 use crate::components::{IconButton, IconButtonSize};
 use crate::explorer::{TakesDrops as _, kind_icon};
 use crate::settings::SettingsStore;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::{DraggedTab, TooltipBelowExt as _, Workspace};
 
 impl Sidebar {
@@ -131,7 +131,7 @@ impl Sidebar {
                     .min_w_0()
                     .h(theme::h_ctl_sm())
                     .px(theme::s_6())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .gap(theme::s_6())
                     .rounded(theme::r_4())
@@ -229,7 +229,7 @@ impl Sidebar {
                 row_h
             })
             .when(tab.pinned, |d| d.text_size(theme::fs_13()))
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_4())
@@ -361,7 +361,7 @@ impl Sidebar {
                     .top_0()
                     .bottom_0()
                     .right(theme::s_6())
-                    .flex()
+                    .ui_row()
                     .items_center()
                     // Shown at once where hover styles see the pointer; the title gives way from
                     // the next frame, once the strip saw the pointer there too (`strip_watch`).

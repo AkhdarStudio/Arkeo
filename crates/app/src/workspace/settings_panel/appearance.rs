@@ -152,6 +152,7 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
                     (Language::ZhTw, t!("settings.language_zh")),
                     (Language::ZhCn, t!("settings.language_zh_cn")),
                     (Language::En, t!("settings.language_en")),
+                    (Language::Ar, t!("settings.language_ar")),
                     (Language::Ja, t!("settings.language_ja")),
                     (Language::De, t!("settings.language_de")),
                     (Language::Es, t!("settings.language_es")),

@@ -9,7 +9,7 @@ use gpui::{
 use super::ClickHandler;
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// What a row runs when the pointer enters (`true`) or leaves it.
 type HoverHandler = Box<dyn Fn(&bool, &mut Window, &mut App) + 'static>;
@@ -213,7 +213,8 @@ impl MenuRow {
             .h(theme::h_ctl_md())
             .mx(theme::menu_inset())
             .px(theme::s_8())
-            .flex()
+            .ui_row()
+            .ui_text()
             .flex_none()
             .items_center()
             .gap(theme::s_8())
@@ -260,7 +261,7 @@ fn mark(checked: bool, icon: Option<Icon>, icon_element: Option<AnyElement>, ena
     div()
         .size(theme::icon())
         .flex_none()
-        .flex()
+        .ui_row()
         .items_center()
         .justify_center()
         .map(|d| {
@@ -302,8 +303,15 @@ fn detail_text(detail: SharedString, enabled: bool) -> Div {
 
 fn shortcut_text(shortcut: SharedString, enabled: bool) -> Div {
     div()
+        .text_left()
         .flex_none()
-        .pl(theme::s_16())
+        .map(|d| {
+            if theme::is_rtl() {
+                d.pr(theme::s_16())
+            } else {
+                d.pl(theme::s_16())
+            }
+        })
         .text_size(theme::fs_12())
         .text_color(quieter(theme::text_subtle(), enabled))
         .child(shortcut)

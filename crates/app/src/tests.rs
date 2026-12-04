@@ -29,6 +29,7 @@ use crate::shell::{
 use crate::workspace::{CloseTab, NewTab, Workspace};
 
 mod a11y_tree;
+mod arabic;
 mod archive_password;
 mod blank_disc;
 mod check_over_thumbnail;

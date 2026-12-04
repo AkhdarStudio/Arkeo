@@ -1028,6 +1028,8 @@ impl Explorer {
         let (fill, line) = path_field(self.path_bar.editing);
         let bar = div()
             .id("path-bar")
+            // Paths and their breadcrumb hierarchy keep their literal order in every UI locale.
+            .text_left()
             .debug_selector(|| "path-bar".to_owned())
             .a11y(gpui::Role::Toolbar, t!("a11y.address"))
             .relative()

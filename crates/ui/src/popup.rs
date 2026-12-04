@@ -25,7 +25,7 @@ use std::rc::{Rc, Weak};
 
 use gpui::popup::{PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupOptions};
 
-use crate::theme::UiFont as _;
+use crate::theme::{UiDirection as _, UiFont as _};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Bounds, Context, InteractiveElement as _,
     IntoElement, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point, Render, Size,
@@ -773,6 +773,7 @@ impl Render for PopupView {
             // What the main window's root gives everything in it.
             .text_color(crate::theme::text())
             .ui_font()
+            .ui_text()
             .text_size(crate::theme::fs_14())
             // A left press on the shadow around the panel is outside the menu.
             .on_mouse_down(

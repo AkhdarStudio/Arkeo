@@ -1,0 +1,121 @@
+//! Arabic UI regression tests: switching at runtime, geometry and the mirrored resize handle.
+
+use gpui::{Modifiers, MouseButton, point, px};
+
+use super::*;
+use crate::settings::{Language, SettingsStore};
+use crate::theme;
+
+/// Like the locale, direction is process-wide. Restore it even if an assertion fails.
+struct RestoreUi {
+    locale: String,
+    rtl: bool,
+    sidebar: f32,
+}
+
+impl RestoreUi {
+    fn new() -> Self {
+        Self {
+            locale: rust_i18n::locale().to_string(),
+            rtl: theme::is_rtl(),
+            sidebar: theme::sidebar_base(),
+        }
+    }
+}
+
+impl Drop for RestoreUi {
+    fn drop(&mut self) {
+        rust_i18n::set_locale(&self.locale);
+        theme::set_rtl(self.rtl);
+        theme::set_sidebar_base(self.sidebar);
+        arkeo_core::format::language_changed();
+    }
+}
+
+fn redraw(cx: &mut VisualTestContext) {
+    for _ in 0..3 {
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+    }
+}
+
+fn choose_language(language: Language, cx: &mut VisualTestContext) {
+    cx.update(|_, cx| {
+        SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(|s| s.language = language, cx);
+        });
+    });
+    redraw(cx);
+}
+
+fn arabic_window(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\arabic", vec![file("example.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, r"C:\arabic");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "folder loaded", loaded(r"C:\arabic"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.update(|_, cx| {
+        let store = SettingsStore::global(cx);
+        crate::follow_settings::follow_language_setting(&store, cx);
+    });
+    choose_language(Language::Ar, cx);
+    (ws, cx)
+}
+
+#[gpui::test]
+fn switching_to_arabic_and_back_mirrors_the_sidebar_and_settings(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    assert!(theme::is_rtl());
+    assert_eq!(rust_i18n::locale().as_ref(), "ar");
+    assert_eq!(t!("settings.title").as_ref(), "الإعدادات");
+    let sidebar = cx.debug_bounds("sidebar-column").expect("sidebar drawn");
+    assert!(
+        sidebar.left() > px(600.),
+        "sidebar on the right: {sidebar:?}"
+    );
+
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    redraw(cx);
+    let nav = cx
+        .debug_bounds("settings-nav")
+        .expect("settings navigation drawn");
+    assert!(nav.center().x > px(600.), "categories at the reading start");
+    screen::connect(cx);
+    let shown = screen::Screen::read(cx);
+    assert!(shown.find("الإعدادات").is_some(), "Arabic accessible labels");
+
+    choose_language(Language::En, cx);
+    assert!(!theme::is_rtl());
+    assert_eq!(t!("settings.title").as_ref(), "Settings");
+    let sidebar = cx.debug_bounds("sidebar-column").expect("sidebar drawn");
+    assert_eq!(sidebar.left(), px(0.));
+    let nav = cx
+        .debug_bounds("settings-nav")
+        .expect("settings navigation drawn");
+    assert!(nav.center().x < px(600.), "categories back on the left");
+    assert_eq!(settings(cx).language, Language::En);
+    assert!(read_settings(&ws, cx, |_, _| ()).is_some());
+}
+
+#[gpui::test]
+fn arabic_sidebar_resizes_from_the_right_edge(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (_ws, cx) = arabic_window(cx);
+    let hit = cx
+        .debug_bounds("sidebar-edge")
+        .expect("resize handle drawn");
+    let width = cx.update(|window, _| window.viewport_size().width);
+    let wanted = 320.;
+    let scaled = px(wanted * theme::scale_pct() as f32 / 100.);
+    let at = point(width - scaled, hit.center().y);
+    cx.simulate_mouse_down(hit.center(), MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(at, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+    redraw(cx);
+    assert!((settings(cx).sidebar_width - wanted).abs() < 1.);
+    let sidebar = cx.debug_bounds("sidebar-column").expect("sidebar drawn");
+    assert!((sidebar.right() - width).abs() < px(1.));
+    assert!((sidebar.size.width - scaled).abs() < px(1.));
+}

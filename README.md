@@ -171,8 +171,9 @@ Arkeo was featured in [Ruan Yifeng's tech weekly #420](https://www.ruanyifeng.co
   turn on "Win+E and the File Explorer icon open Arkeo too".
 - Screen reader support, x64 and ARM64 builds (both tested on real hardware),
   taskbar jump list, safe USB eject, system tray, settings backup. English, Simplified and
-  Traditional Chinese, Japanese, German, Spanish and Brazilian Portuguese (corrections to the
-  wording are welcome in issues).
+  Traditional Chinese, Japanese, German, Spanish, Brazilian Portuguese and
+  [Arabic with right-to-left interface layout](docs/arabic.md) (corrections to the wording are
+  welcome in issues).
 
 *Experimental* features are covered by automated tests and local test servers but not yet widely
 used; see the [changelog](CHANGELOG.md). Feedback in issues is welcome.

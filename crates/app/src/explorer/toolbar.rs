@@ -246,6 +246,11 @@ impl Explorer {
                 }
             }
             key => {
+                let key = match key {
+                    "left" if crate::theme::is_rtl() => "right",
+                    "right" if crate::theme::is_rtl() => "left",
+                    other => other,
+                };
                 if !self.toolbar.step(key) {
                     return;
                 }

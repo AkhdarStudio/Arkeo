@@ -25,7 +25,7 @@ use crate::explorer::{DropPlace, kind_icon};
 use crate::place_names::share_label;
 use crate::settings::{SettingsStore, SidebarSection};
 use crate::shell::{KnownFolder, Place, PlaceKind};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 use crate::workspace::sidebar_keys::{Expand, NavRow};
 use crate::workspace::{Tooltip, TooltipBelowExt as _, Workspace};
 
@@ -292,12 +292,17 @@ impl Sidebar {
                 .when(!leaf, |d| d.aria_expanded(expanded))
                 .relative()
                 .h(theme::h_row_side())
-                .flex()
+                .ui_row()
                 .flex_none()
                 .items_center()
                 .gap(theme::s_4())
-                .pl(indent + theme::s_4())
-                .pr(theme::s_8())
+                .map(|d| {
+                    if theme::is_rtl() {
+                        d.pr(indent + theme::s_4()).pl(theme::s_8())
+                    } else {
+                        d.pl(indent + theme::s_4()).pr(theme::s_8())
+                    }
+                })
                 .rounded(theme::r_8())
                 .cursor_pointer()
                 // Current location: neutral wash, drawn by the row once its highlight has
@@ -461,13 +466,7 @@ impl Sidebar {
         cue: Option<u64>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let turn = move |t: f32| {
-            gpui::Transformation::rotate(gpui::percentage(if expanded {
-                0.25 * t
-            } else {
-                0.25 * (1. - t)
-            }))
-        };
+        let turn = move |t: f32| theme::disclosure_rotation(expanded, t);
         let glyph = svg()
             .path(Icon::ChevronRight.path())
             .size(theme::icon_sm())
@@ -490,7 +489,7 @@ impl Sidebar {
                 path.display()
             )))
             .size(theme::s_20())
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .justify_center()
@@ -818,9 +817,15 @@ fn loading_row(indent: Pixels) -> AnyElement {
     div()
         .flex_none()
         .h(theme::h_row_side())
-        .flex()
+        .ui_row()
         .items_center()
-        .pl(indent)
+        .map(|d| {
+            if theme::is_rtl() {
+                d.pr(indent)
+            } else {
+                d.pl(indent)
+            }
+        })
         .text_size(theme::fs_12())
         .text_color(theme::text_subtle())
         .child(t!("info.loading").to_string())
@@ -1066,7 +1071,7 @@ fn tree_label(label: String, space: Option<DriveSpace>) -> impl IntoElement {
             .flex_1()
             .min_w_0()
             .pl(theme::s_4())
-            .flex()
+            .ui_row()
             .child(crate::place_names::drive_name(label));
     };
     div()
@@ -1078,7 +1083,7 @@ fn tree_label(label: String, space: Option<DriveSpace>) -> impl IntoElement {
         .gap(theme::s_2())
         .child(
             div()
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_8())
                 .child(crate::place_names::drive_name(label).flex_1())

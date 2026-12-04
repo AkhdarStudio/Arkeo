@@ -406,6 +406,7 @@ fn apply_language(locale: &str, cx: &mut App) {
     // (see `platform::sys::text_locale`).
     let text_locale = platform::sys::text_locale(locale, &platform::sys::user_locale_name());
     let mut changed = cx.text_system().set_locale(text_locale);
+    changed |= theme::set_rtl(theme::locale_is_rtl(locale));
     if changed {
         theme::touch();
     }

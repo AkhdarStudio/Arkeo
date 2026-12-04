@@ -18,7 +18,7 @@ use crate::assets::Icon;
 use crate::keynav::KeyStop as _;
 use crate::settings::{Settings, SettingsStore};
 use crate::text_input::TextInput;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Minimum row height on every settings page (one or two lines of text), matching Windows 11
 /// Settings.
@@ -124,10 +124,16 @@ pub(super) fn sub_row_with(
     let spoken = desc.as_ref().map(|d| SharedString::from(d.to_string()));
     let lit = search::note(&title, spoken.as_deref());
     let row = div()
-        .pl(theme::s_16() + icon_col() + theme::s_16())
-        .pr(theme::s_16())
+        .map(|d| {
+            let indent = theme::s_16() + icon_col() + theme::s_16();
+            if theme::is_rtl() {
+                d.pr(indent).pl(theme::s_16())
+            } else {
+                d.pl(indent).pr(theme::s_16())
+            }
+        })
         .pb(theme::s_12())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_16())
         .when(a11y, |d| {
@@ -278,7 +284,7 @@ pub(super) fn row_with(
         .min_h(card_min_h())
         .px(theme::s_16())
         .py(theme::s_12())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_16())
         .when(a11y, |d| {
@@ -310,7 +316,7 @@ pub(super) fn wrapping_card(
         .min_h(card_min_h())
         .px(theme::s_16())
         .py(theme::s_12())
-        .flex()
+        .ui_row()
         .items_center()
         .gap(theme::s_16())
         .when(a11y, |d| {
@@ -328,7 +334,7 @@ pub(in crate::workspace) fn row_icon(icon: Icon, color: gpui::Rgba) -> gpui::Div
     div()
         .w(icon_col())
         .flex_none()
-        .flex()
+        .ui_row()
         .justify_center()
         .child(
             svg()
@@ -347,6 +353,7 @@ pub(in crate::workspace) fn row_text(title: SharedString, desc: Option<AnyElemen
         .flex()
         .flex_col()
         .gap(theme::s_2())
+        .ui_text()
         .child(title)
         .children(desc)
 }
@@ -420,7 +427,7 @@ pub(in crate::workspace) fn choice_with<T: Copy + PartialEq + 'static>(
         .min_w(dropdown_min_w())
         .pl(theme::s_12())
         .pr(theme::s_8())
-        .flex()
+        .ui_row()
         .items_center()
         .justify_between()
         .gap(theme::s_12())
@@ -572,7 +579,7 @@ pub(in crate::workspace) fn choice_with<T: Copy + PartialEq + 'static>(
                         div()
                             .flex_1()
                             .min_w_0()
-                            .flex()
+                            .ui_row()
                             .items_center()
                             .justify_between()
                             .gap(theme::s_16())
@@ -703,7 +710,7 @@ pub(in crate::workspace) fn expander_spoken(
                 .min_h(card_min_h())
                 .px(theme::s_16())
                 .py(theme::s_12())
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_16())
                 .cursor_pointer()

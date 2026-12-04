@@ -28,7 +28,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::shell::Shell;
 use crate::text_input::{InputEvent, TextInput};
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 actions!(palette, [PaletteUp, PaletteDown, PaletteSplit]);
 
@@ -528,6 +528,7 @@ impl Render for LocationPalette {
             .shadow(theme::elev_3())
             .overflow_hidden()
             .ui_font()
+            .ui_text()
             .text_size(theme::fs_14())
             .text_color(theme::text())
             // Clicks on the panel don't close it (only the backdrop does).

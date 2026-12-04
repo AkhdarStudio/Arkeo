@@ -9,7 +9,7 @@ use crate::shell::Access;
 
 /// Whether `locale` writes the key after the text, as `(C)`, not under a letter of it.
 fn writes_key_after(locale: &str) -> bool {
-    locale.starts_with("zh") || locale.starts_with("ja")
+    locale.starts_with("zh") || locale.starts_with("ja") || crate::theme::locale_is_rtl(locale)
 }
 
 /// The access key for `letter` in `label`: its first occurrence there, compared without case and
@@ -201,7 +201,7 @@ mod access_tests {
     use super::super::{MenuItem, action, decorate, item};
     use super::*;
 
-    const LOCALES: [&str; 7] = ["en", "zh-TW", "zh-CN", "de", "es", "pt-BR", "ja"];
+    const LOCALES: [&str; 8] = ["en", "zh-TW", "zh-CN", "de", "es", "pt-BR", "ja", "ar"];
 
     /// No key for these: every letter of their words was taken by something they share a menu
     /// with.
@@ -315,7 +315,7 @@ mod access_tests {
     /// The pane row's "⋯" adds to a menu (#474): "Sort by" to the selection's, and in a split
     /// tab synchronized browsing and compare to it or to the folder's.
     fn more_menus() -> Vec<(String, String)> {
-        const SELECTION: [&str; 7] = [
+        const SELECTION: [&str; 8] = [
             "folder",
             "folder_rm",
             "file_archive",
@@ -407,8 +407,8 @@ mod access_tests {
     }
 
     #[test]
-    fn chinese_and_japanese_write_the_key_after_the_text() {
-        for locale in ["zh-TW", "zh-CN", "ja"] {
+    fn non_latin_menus_write_the_key_after_the_text() {
+        for locale in ["zh-TW", "zh-CN", "ja", "ar"] {
             for pair in LABELS.split_whitespace() {
                 let (name, label_key) = pair.split_once('=').expect("name=key");
                 let label = t!(label_key, locale = locale, name = "", dest = "", op = "");

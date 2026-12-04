@@ -10,7 +10,7 @@ use super::ToggleHandler;
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::keynav::KeyStop;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Whether a [`Checkbox`] is checked.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -109,7 +109,7 @@ fn check_box(state: CheckState, group: Option<SharedString>) -> Stateful<Div> {
         // An id, so the box can tell the check box is pressed (`group_active`).
         .id("box")
         .size(theme::icon())
-        .flex()
+        .ui_row()
         .flex_none()
         .items_center()
         .justify_center()
@@ -199,7 +199,7 @@ impl RenderOnce for Checkbox {
             .a11y_disabled(disabled)
             .when(key_stop && enabled, KeyStop::key_stop)
             .when_some(group.clone(), InteractiveElement::group)
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_8())
             .when(disabled, |d| d.text_color(theme::text_disabled()))

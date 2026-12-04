@@ -14,7 +14,7 @@ use super::{Counting, Drive, EST_GAP, EST_HEADING, HashState, Properties, Tri};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::shell::{ATTR_HIDDEN, ATTR_READONLY};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Width of the labels in the rows.
 const LABEL_W: gpui::Pixels = px(100.);
@@ -36,7 +36,7 @@ fn field(label: String, value: AnyElement, height: f32) -> CardRow {
             .min_h(px(ROW_H))
             .px(theme::s_16())
             .py(theme::s_8())
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_16())
             .when(a11y, |d| {
@@ -64,7 +64,7 @@ fn wide(element: AnyElement, height: f32) -> CardRow {
             .min_h(px(ROW_H))
             .px(theme::s_16())
             .py(theme::s_8())
-            .flex()
+            .ui_row()
             .items_center()
             .child(element)
             .into_any_element(),
@@ -113,7 +113,7 @@ fn card(icon: Icon, title: String, rows: Vec<CardRow>) -> (AnyElement, f32) {
                 .pt(theme::s_4())
                 .pb(theme::s_8())
                 .px(theme::s_4())
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_8())
                 .child(
@@ -188,7 +188,7 @@ fn check_box(state: Tri) -> gpui::Div {
     div()
         .size(theme::icon())
         .flex_none()
-        .flex()
+        .ui_row()
         .items_center()
         .justify_center()
         .rounded(theme::r_4())
@@ -272,7 +272,7 @@ impl Properties {
                 None => text_value(id, info.value),
             };
             let value = div()
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_8())
                 .child(value)
@@ -375,7 +375,7 @@ impl Properties {
         Some(field(
             t!("props.opens_with").into_owned(),
             div()
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_8())
                 .child(
@@ -422,7 +422,7 @@ impl Properties {
                 .id(id)
                 .debug_selector(move || id.to_owned())
                 .a11y_toggle(label.clone(), state == Tri::On)
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_8())
                 .cursor_pointer()
@@ -452,7 +452,7 @@ impl Properties {
                 cx.listener(|this, _: &ClickEvent, _, cx| this.start_hash(cx)),
             ),
             HashState::Running(percent) => div()
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_12())
                 .child(text_value("props-hash-progress", format!("{percent}%")))
@@ -466,7 +466,7 @@ impl Properties {
                 let copy = hex.clone();
                 let (a, b) = hex.split_at(hex.len() / 2);
                 div()
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .gap(theme::s_8())
                     .child(
@@ -520,7 +520,7 @@ impl Properties {
                     .id("props-recursive")
                     .debug_selector(|| "props-recursive".to_owned())
                     .a11y_toggle(t!("props.apply_inside").to_string(), self.recursive)
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .gap(theme::s_8())
                     .cursor_pointer()
@@ -575,7 +575,7 @@ impl Properties {
         let mut bar = div()
             .id("props-space-bar")
             .debug_selector(|| "props-space-bar".to_owned())
-            .flex()
+            .ui_row()
             .h(px(12.))
             .w_full()
             .rounded(theme::R_FULL)
@@ -590,14 +590,14 @@ impl Properties {
             );
         }
         let mut legend = div()
-            .flex()
+            .ui_row()
             .flex_wrap()
             .gap_x(theme::s_16())
             .gap_y(theme::s_4());
         for (category, bytes) in &view.categories {
             legend = legend.child(
                 div()
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .gap(theme::s_6())
                     .text_size(theme::fs_12())
@@ -640,7 +640,7 @@ impl Properties {
                     .gap(theme::s_4())
                     .child(
                         div()
-                            .flex()
+                            .ui_row()
                             .items_center()
                             .gap(theme::s_8())
                             .text_size(theme::fs_13())
