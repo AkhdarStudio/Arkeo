@@ -1074,8 +1074,9 @@ impl Explorer {
         let media = MediaStore::global(&services, cx);
         let settings = SettingsStore::global(cx);
         let folder_views = crate::folder_views::FolderViewStore::global(cx);
-        let preview =
-            cx.new(|cx| preview::PreviewPane::new(services.clone(), events_tx.clone(), cx));
+        let preview = cx.new(|cx| {
+            preview::PreviewPane::new(services.clone(), events_tx.clone(), media.clone(), cx)
+        });
         let mut subscriptions = vec![
             cx.subscribe_in(&preview, window, Self::on_preview_event),
             cx.observe(&media, |_, _, cx| cx.notify()),

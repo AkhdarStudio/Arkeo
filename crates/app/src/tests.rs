@@ -65,6 +65,7 @@ mod ops_panel;
 mod page_filter;
 mod place_names;
 mod popup_menus;
+mod preview_file_icon;
 mod preview_info;
 mod preview_media;
 mod preview_resave;

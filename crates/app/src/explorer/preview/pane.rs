@@ -15,8 +15,8 @@ use arkeo_core::filetype::{FileKind, file_kind, known_kind};
 use arkeo_core::format::{format_size, type_label};
 use arkeo_core::text::TextEncoding;
 use gpui::{
-    AnyElement, Bounds, ClickEvent, Context, MouseDownEvent, MouseMoveEvent, ObjectFit, Pixels,
-    Point, SharedString, Window, div, img, prelude::*, px,
+    AnyElement, Bounds, ClickEvent, Context, Entity, MouseDownEvent, MouseMoveEvent, ObjectFit,
+    Pixels, Point, RenderImage, SharedString, Window, div, img, prelude::*, px,
 };
 use rust_i18n::t;
 
@@ -98,6 +98,9 @@ pub(crate) struct PreviewPane {
     /// Where background reads send their results: the pane's channel, whose events the pane hands
     /// on to the preview (`Explorer::preview_result`).
     pub(super) events_tx: flume::Sender<AppEvent>,
+    /// The app's thumbnails and system icons, so an item with nothing to read shows the same
+    /// picture the list does (the `.exe`'s own icon, not a generic page).
+    pub(super) media: Entity<crate::media::MediaStore>,
     /// The item shown, and what was read of it.
     pub(crate) preview: Option<Preview>,
     /// The reads, scrolling, zoom and dividers.
@@ -115,16 +118,23 @@ impl PreviewPane {
     pub(in crate::explorer) fn new(
         services: Services,
         events_tx: flume::Sender<AppEvent>,
+        media: Entity<crate::media::MediaStore>,
         cx: &mut Context<Self>,
     ) -> Self {
+        // The media cache loads the file's icon in the background: draw again when it lands.
+        let media_loaded = cx.observe(&media, |_, _, cx| cx.notify());
         Self {
             props: PreviewProps::default(),
             services,
             events_tx,
+            media,
             preview: None,
             previewer: Previewer::new(),
             dates: std::cell::RefCell::default(),
-            _redraw: crate::redraw::follow(crate::redraw::Stores::PREFS, cx),
+            _redraw: crate::redraw::follow(crate::redraw::Stores::PREFS, cx)
+                .into_iter()
+                .chain([media_loaded])
+                .collect(),
         }
     }
 
@@ -140,6 +150,61 @@ impl PreviewPane {
     #[cfg(test)]
     pub(crate) fn shown(&self) -> Option<&Preview> {
         self.preview.as_ref()
+    }
+
+    /// The picture the list shows for the item on screen: the system icon or type icon its tile
+    /// carries. `None` while one loads, for a folder, and where the list draws no icons either (a
+    /// server): the theme's kind icon stands in then. Quick Look's empty states use it too.
+    pub(super) fn loaded_icon(
+        &self,
+        drawn: Pixels,
+        cx: &mut Context<Self>,
+    ) -> Option<Arc<RenderImage>> {
+        let (path, entry) = self
+            .preview
+            .as_ref()
+            .map(|p| (p.path.clone(), p.entry.clone()))?;
+        self.file_icon(&path, &entry, drawn, cx)
+    }
+
+    /// The file icon the media cache has for `entry` at `path`, drawn `drawn` wide: its system
+    /// icon (an `.exe`, `.lnk` or `.ico`) or its type's (a kind the theme has none for), loaded in
+    /// the background. `None` while one loads, and where none is asked for: folders, and servers,
+    /// where the list draws none.
+    pub(super) fn file_icon(
+        &self,
+        path: &Path,
+        entry: &Entry,
+        drawn: Pixels,
+        cx: &mut Context<Self>,
+    ) -> Option<Arc<RenderImage>> {
+        if entry.is_dir_like() {
+            return None;
+        }
+        // The size it is drawn at, in device pixels: Windows hands out the frame made for it.
+        let px = crate::media::icon_source_px(f32::from(drawn), self.props.screen.1);
+        let key = self.media.update(cx, |m, _| {
+            if !m.media_allowed(path) {
+                return None;
+            }
+            crate::media::MediaKey::at(path.to_path_buf(), entry, None)
+                .map(|key| key.with_icon_px(px))
+        })?;
+        let view = cx.entity_id();
+        self.media
+            .update(cx, |m, cx| m.want_side(view, vec![key.clone()], cx));
+        self.media.read(cx).get(&key)
+    }
+
+    /// An icon from the media cache at the size the theme's kind icon takes: the list's own picture
+    /// of the file, drawn where the theme's generic page would be. Sized like `kind_icon`'s, so a
+    /// title, a frame and a card line up the same either way.
+    pub(super) fn icon_picture(image: Arc<RenderImage>, size: Pixels) -> AnyElement {
+        img(image)
+            .size(size)
+            .flex_none()
+            .object_fit(ObjectFit::Contain)
+            .into_any_element()
     }
 
     /// A date as the details show it.
@@ -395,8 +460,21 @@ impl PreviewPane {
     /// leading side, the item's actions as icon buttons on the trailing side. The row wraps: when
     /// the name and actions don't fit side by side (a narrow pane, a long name), actions move to a line of
     /// their own and the name gets the whole width, wrapping instead of being cut.
-    pub(super) fn pane_title(preview: &Preview, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn pane_title(
+        preview: &Preview,
+        icon: Option<Arc<RenderImage>>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let rtl = theme::is_rtl();
+        // The title's icon is the picture the list shows for the file, where the media cache has
+        // it (an `.exe`'s own icon, a type's): the frame, the title and the tile read as one item.
+        let icon = {
+            let size = theme::icon_lg();
+            match icon {
+                Some(image) => Self::icon_picture(image, size),
+                None => kind_icon(known_kind(&preview.path, &preview.entry), size),
+            }
+        };
         div()
             .flex()
             .when(rtl, gpui::Styled::flex_row_reverse)
@@ -419,10 +497,7 @@ impl PreviewPane {
                         div()
                             .debug_selector(|| "pane-kind".into())
                             .flex_none()
-                            .child(kind_icon(
-                                known_kind(&preview.path, &preview.entry),
-                                theme::icon_lg(),
-                            )),
+                            .child(icon),
                     )
                     .child(
                         div()
@@ -775,8 +850,13 @@ impl PreviewPane {
     }
 
     /// `frame_ratio`: width over height of the frame the body is drawn in.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per kind of body, kept together so their layouts are easy to compare"
+    )]
     pub(super) fn preview_body(
         preview: &Preview,
+        icon: Option<Arc<RenderImage>>,
         scroll: &gpui::ScrollHandle,
         bars: super::office::SheetBars,
         frame_ratio: f32,
@@ -853,32 +933,48 @@ impl PreviewPane {
                 )
                 .child(t!("preview.cloud").to_string())
                 .into_any_element(),
-            PreviewBody::Unreadable(reason) => div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .items_center()
-                .justify_center()
-                .gap(theme::s_8())
-                .px(theme::s_12())
-                .text_size(theme::fs_12())
-                .text_color(theme::text_subtle())
-                .child(kind_icon(
-                    known_kind(&preview.path, &preview.entry),
-                    crate::theme::scaled_px(32.),
-                ))
-                .child(div().text_center().child(reason.clone()))
-                .into_any_element(),
-            PreviewBody::Nothing => div()
-                .size_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(kind_icon(
-                    known_kind(&preview.path, &preview.entry),
-                    crate::theme::scaled_px(64.),
-                ))
-                .into_any_element(),
+            PreviewBody::Unreadable(reason) => {
+                let size = theme::scaled_px(32.);
+                let icon = match &icon {
+                    Some(image) => Self::icon_picture(Arc::clone(image), size),
+                    None => kind_icon(known_kind(&preview.path, &preview.entry), size),
+                };
+                div()
+                    .size_full()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_center()
+                    .gap(theme::s_8())
+                    .px(theme::s_12())
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .child(icon)
+                    .child(div().text_center().child(reason.clone()))
+                    .into_any_element()
+            }
+            // Nothing to read: the picture the list shows for the file (an `.exe`'s own icon, an
+            // unknown type's), so the frame doesn't fall back to the theme's generic page.
+            PreviewBody::Nothing => {
+                let size = theme::scaled_px(64.);
+                let icon = match icon {
+                    // Marked only when it is the file's own picture, so a test can tell the
+                    // list's icon from the theme's page the frame falls back to while it loads.
+                    Some(image) => div()
+                        .debug_selector(|| "preview-file-icon".into())
+                        .flex_none()
+                        .child(Self::icon_picture(image, size))
+                        .into_any_element(),
+                    None => kind_icon(known_kind(&preview.path, &preview.entry), size),
+                };
+                div()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(icon)
+                    .into_any_element()
+            }
         }
     }
 
@@ -1224,6 +1320,9 @@ impl PreviewPane {
                 .child(t!("preview.nothing_selected").to_string())
                 .into_any_element();
         };
+        // The picture the list shows for the item (an `.exe`'s own icon, a shortcut's), for its
+        // title and a frame with nothing to read.
+        let icon = self.loaded_icon(theme::scaled_px(64.), cx);
         // Folders and archives: name and summary, the contents filling the column, and the same
         // details as a file's below. Loading has the same layout, so nothing jumps or disappears
         // when the contents come in (#290).
@@ -1259,16 +1358,20 @@ impl PreviewPane {
                 PreviewBody::Loading(since) => loading_skeleton(*since),
                 _ => div().into_any_element(),
             };
+            let title_icon = match icon {
+                Some(image) => Self::icon_picture(image, theme::scaled_px(20.)),
+                None => kind_icon(
+                    known_kind(&preview.path, &preview.entry),
+                    crate::theme::scaled_px(20.),
+                ),
+            };
             return pane
                 .child(
                     div()
                         .flex()
                         .items_start()
                         .gap(theme::s_8())
-                        .child(div().flex_none().child(kind_icon(
-                            known_kind(&preview.path, &preview.entry),
-                            crate::theme::scaled_px(20.),
-                        )))
+                        .child(div().flex_none().child(title_icon))
                         .child(
                             // Wraps like a file's name, so a narrow pane shows all of it.
                             div()
@@ -1391,17 +1494,18 @@ impl PreviewPane {
                             } else {
                                 Self::pdf_page_view(&view.render, shown, false)
                             }
-                        } else if let PreviewBody::Slides(view) = &preview.body
-                            && view.deck.slides.len() > 1
+                        } else if let PreviewBody::Slides(slides) = &preview.body
+                            && slides.deck.slides.len() > 1
                         {
                             Self::with_preview_scrollbar(
-                                super::office::slides_list(view, frame_w, &self.previewer.scroll),
+                                super::office::slides_list(slides, frame_w, &self.previewer.scroll),
                                 &self.previewer.scroll,
                                 &self.previewer.scrollbar,
                             )
                         } else {
                             let body = Self::preview_body(
                                 preview,
+                                icon.clone(),
                                 &self.previewer.scroll,
                                 (
                                     Rc::clone(&self.previewer.scrollbar),
@@ -1425,7 +1529,7 @@ impl PreviewPane {
                     }),
             )
             .child(self.preview_split_handle(cx))
-            .child(div().flex_none().child(Self::pane_title(preview, cx)))
+            .child(div().flex_none().child(Self::pane_title(preview, icon, cx)))
             .child(self.pane_info_block(preview, cx))
             .into_any_element()
     }
@@ -1460,8 +1564,13 @@ impl PreviewPane {
 /// multiple selection's summary there instead; Quick Look is the pane's floating layer
 /// ([`PreviewPane::render_quick_look`]).
 impl Render for PreviewPane {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::redraw::drawing(cx.entity_id());
+        // What it asks of the media cache this frame replaces what it asked before: the picture of
+        // an item with nothing to read stays while it is on screen, and goes with it.
+        let (window_id, view) = (window.window_handle().window_id(), cx.entity_id());
+        self.media
+            .update(cx, |m, cx| m.drawing(window_id, view, cx));
         let frame = preview_frame(self.props.width).when(self.props.bordered, |frame| {
             frame.border_l_1().border_color(theme::line())
         });
