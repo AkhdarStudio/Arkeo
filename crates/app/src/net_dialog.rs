@@ -127,11 +127,13 @@ impl NetDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let folder = cx.new(|cx| TextInput::new(r"\\server\share", cx));
-        let host = cx.new(|cx| TextInput::new(t!("net.host_hint").to_string(), cx));
+        let host =
+            cx.new(|cx| TextInput::dynamic_placeholder(|| t!("net.host_hint").into_owned(), cx));
         let port = cx.new(|cx| TextInput::new("22", cx));
         let path = cx.new(|cx| TextInput::new("/", cx));
         let key_file = cx.new(|cx| TextInput::new(r"C:\Users\me\.ssh\id_ed25519", cx));
-        let user = cx.new(|cx| TextInput::new(t!("net.user_hint").to_string(), cx));
+        let user =
+            cx.new(|cx| TextInput::dynamic_placeholder(|| t!("net.user_hint").into_owned(), cx));
         let password = cx.new(|cx| {
             let mut input = TextInput::new("", cx);
             input.set_masked(true, cx);

@@ -215,3 +215,14 @@ fn saving_a_workspace_redraws_every_window(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_redrawn(&views, "a workspace is saved");
 }
+
+/// Locale is committed after settings observers run: an independent invalidation reaches every
+/// view, also when switching between two LTR languages with the same text fallback locale.
+#[gpui::test]
+fn arabic_and_ltr_locale_invalidation_redraws_every_window(cx: &mut TestAppContext) {
+    let (ws, second, cx) = two_windows(cx);
+    let views = watch_both(&ws, second, true, cx);
+    cx.update(|_, cx| crate::redraw::language_changed(cx));
+    cx.run_until_parked();
+    assert_redrawn(&views, "the committed UI locale changes");
+}

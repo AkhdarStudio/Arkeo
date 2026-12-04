@@ -1770,3 +1770,24 @@ fn test_hooks(source: &str) -> Vec<(usize, String)> {
     }
     found
 }
+
+#[test]
+fn localized_input_hints_are_not_frozen_at_construction() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut frozen = Vec::new();
+    for (name, path) in rust_sources(&dir) {
+        if name == "tests.rs" || name.starts_with("tests/") {
+            continue;
+        }
+        let source = std::fs::read_to_string(path).unwrap();
+        for (line, code, _) in non_test_lines(&source) {
+            if code.contains("TextInput::new(t!(") {
+                frozen.push(format!("{name}:{}", line + 1));
+            }
+        }
+    }
+    assert!(
+        frozen.is_empty(),
+        "use dynamic_placeholder for localized hints: {frozen:?}"
+    );
+}

@@ -617,7 +617,8 @@ impl SettingsPanel {
         subscriptions.push(cx.subscribe_in(&accent_input, window, Self::on_accent_input));
         let image_input = cx.new(|cx| {
             let mut input =
-                TextInput::new(t!("settings.background_path").to_string(), cx).key_stop();
+                TextInput::dynamic_placeholder(|| t!("settings.background_path").into_owned(), cx)
+                    .key_stop();
             input.set_text(
                 settings
                     .background_image
@@ -628,15 +629,20 @@ impl SettingsPanel {
             input
         });
         subscriptions.push(cx.subscribe_in(&image_input, window, Self::on_image_input));
-        let import_input =
-            cx.new(|cx| TextInput::new(t!("backup.import_placeholder").to_string(), cx).key_stop());
+        let import_input = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("backup.import_placeholder").into_owned(), cx)
+                .key_stop()
+        });
         subscriptions.push(cx.subscribe_in(&import_input, window, Self::on_import_input));
-        let app_input =
-            cx.new(|cx| TextInput::new(t!("openwith.placeholder").to_string(), cx).key_stop());
+        let app_input = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("openwith.placeholder").into_owned(), cx)
+                .key_stop()
+        });
         subscriptions.push(cx.subscribe_in(&app_input, window, Self::on_app_input));
         let route_input = cx.new(|cx| {
             let mut input =
-                TextInput::new(t!("update.route_placeholder").to_string(), cx).key_stop();
+                TextInput::dynamic_placeholder(|| t!("update.route_placeholder").into_owned(), cx)
+                    .key_stop();
             input.set_text(settings.update_route.clone(), cx);
             input
         });
@@ -1233,6 +1239,17 @@ impl Render for SettingsPanel {
 /// What tests read of the Settings view.
 #[cfg(test)]
 impl SettingsPanel {
+    pub(crate) fn localized_inputs_for_test(&self) -> [(&'static str, Entity<TextInput>); 6] {
+        [
+            ("settings.find_setting", self.search.input.clone()),
+            ("shortcuts.search", self.shortcuts.input_for_test()),
+            ("settings.background_path", self.image_input.clone()),
+            ("backup.import_placeholder", self.import_input.clone()),
+            ("openwith.placeholder", self.app_input.clone()),
+            ("update.route_placeholder", self.route_input.clone()),
+        ]
+    }
+
     pub(crate) fn accent_input_for_test(&self) -> Entity<TextInput> {
         self.accent_input.clone()
     }

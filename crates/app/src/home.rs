@@ -570,7 +570,7 @@ pub(crate) fn short_folder(folder: &Path, places: &[Place]) -> String {
         .max_by_key(|p| p.path.components().count());
     if let Some(place) = best {
         let rest = folder.strip_prefix(&place.path).map_or_default(names);
-        let mut parts = vec![place.label.clone()];
+        let mut parts = vec![place.display_label()];
         parts.extend(tail(rest));
         return parts.join(SEP);
     }

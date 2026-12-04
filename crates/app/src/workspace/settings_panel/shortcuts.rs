@@ -36,8 +36,15 @@ struct Recording {
 }
 
 impl Page {
+    #[cfg(test)]
+    pub(super) fn input_for_test(&self) -> Entity<TextInput> {
+        self.search.clone()
+    }
+
     pub(super) fn new(window: &mut Window, cx: &mut Context<SettingsPanel>) -> Self {
-        let search = cx.new(|cx| TextInput::new(t!("shortcuts.search").to_string(), cx).key_stop());
+        let search = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("shortcuts.search").into_owned(), cx).key_stop()
+        });
         let subscription = cx.subscribe_in(&search, window, |_, _, event, _, cx| {
             if matches!(event, InputEvent::Changed) {
                 cx.notify();

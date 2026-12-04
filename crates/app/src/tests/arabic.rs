@@ -509,3 +509,143 @@ fn arabic_details_overflow_scrolls_headers_and_cells_together(cx: &mut TestAppCo
         crate::prefs::set_width(crate::prefs::Col::Name, None, cx);
     });
 }
+
+/// These fields used to keep whichever translation was current when Settings first opened.
+#[gpui::test]
+fn arabic_and_other_languages_update_existing_settings_inputs(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    choose_language(Language::En, cx);
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    redraw(cx);
+    let inputs = read_settings(&ws, cx, |p, _| p.localized_inputs_for_test()).expect("Settings");
+    let editing = &inputs[3].1;
+    let typed = r"C:\pictures\wallpaper.png";
+    editing.update(cx, |input, cx| {
+        input.replace_text(typed, cx);
+        input.select_range(3..8, cx);
+    });
+    let undo = editing.read_with(cx, |input, _| input.undo_steps());
+    for language in [
+        Language::ZhCn,
+        Language::Ar,
+        Language::De,
+        Language::Es,
+        Language::PtBr,
+        Language::Ja,
+        Language::ZhTw,
+        Language::En,
+    ] {
+        choose_language(language, cx);
+        for (key, input) in &inputs {
+            assert_eq!(
+                input.read_with(cx, |input, _| input.placeholder_for_test()),
+                t!(*key).as_ref(),
+                "{language:?}: {key}"
+            );
+        }
+        assert_eq!(
+            editing.read_with(cx, |input, _| input.committed_text()),
+            typed
+        );
+        assert_eq!(editing.read_with(cx, |input, _| input.selection()), 3..8);
+        assert_eq!(editing.read_with(cx, |input, _| input.undo_steps()), undo);
+        screen::connect(cx);
+        let shown = screen::Screen::read(cx);
+        assert!(
+            shown
+                .with_role("TextInput")
+                .any(|n| n.label() == t!("settings.find_setting")),
+            "the drawn and accessible search hint also changes"
+        );
+        assert!(
+            shown.find(&t!("sidebar.favorites")).is_some(),
+            "sidebar heading changes"
+        );
+    }
+}
+
+/// The shell returns places only at startup/refresh. Their translated names must not be snapshots.
+#[gpui::test]
+fn arabic_and_other_languages_update_favorites_without_replacing_custom_names(
+    cx: &mut TestAppContext,
+) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "places loaded", |v| !v.places.is_empty());
+    let places = view.update(cx, |v, _| Arc::clone(&v.places));
+    for language in [
+        Language::En,
+        Language::De,
+        Language::Ar,
+        Language::ZhCn,
+        Language::En,
+    ] {
+        choose_language(language, cx);
+        let names = crate::place_names::Names::default();
+        assert_eq!(
+            crate::place_names::place_label(&names, &places[0]),
+            t!("place.desktop")
+        );
+        screen::connect(cx);
+        assert!(
+            screen::Screen::read(cx)
+                .find(&t!("place.desktop"))
+                .is_some(),
+            "the actual favorite tile changes without reloading a tab"
+        );
+    }
+    cx.update(|_, cx| {
+        SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(
+                |s| {
+                    s.favorite_names
+                        .insert(crate::place_names::key(&places[0].path), "My work".into());
+                },
+                cx,
+            );
+        });
+    });
+    choose_language(Language::Ar, cx);
+    screen::connect(cx);
+    assert!(
+        screen::Screen::read(cx).find("My work").is_some(),
+        "custom favorite names are data"
+    );
+}
+
+#[gpui::test]
+fn arabic_menu_hides_latin_suffixes_until_keyboard_cues_are_used(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    right_click(&view, cx, None);
+    let label = t!("menu.new").into_owned();
+    let key = |cx: &mut VisualTestContext| {
+        view.update(cx, |v, _| {
+            v.context_menu
+                .open
+                .as_ref()
+                .expect("menu open")
+                .key_of(&label)
+                .expect("New key")
+        })
+    };
+    assert_eq!(key(cx), ('W', label.clone()));
+    cx.simulate_keystrokes("z");
+    redraw(cx);
+    assert_eq!(key(cx), ('W', format!("{label}(W)")));
+    cx.simulate_keystrokes("w");
+    redraw(cx);
+    assert_eq!(
+        view.update(cx, |v, _| v
+            .context_menu
+            .open
+            .as_ref()
+            .expect("menu")
+            .depth()),
+        1,
+        "hidden mnemonic still operates the submenu"
+    );
+}

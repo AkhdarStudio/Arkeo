@@ -894,7 +894,8 @@ impl ContextMenu {
     pub(crate) fn key_of(&self, label: &str) -> Option<(char, String)> {
         self.level(0).iter().find_map(|entry| match entry {
             MenuEntry::Item(row) if row.label.as_ref() == label => row.access.map(|access| {
-                let text = drawn_text(row.label.clone(), access).0;
+                let text = access::visible_access(Some(access), self.cues, &rust_i18n::locale())
+                    .map_or_else(|| row.label.clone(), |a| drawn_text(row.label.clone(), a).0);
                 (access.key.to_ascii_uppercase(), text.to_string())
             }),
             _ => None,

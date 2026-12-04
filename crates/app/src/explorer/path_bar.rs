@@ -492,7 +492,7 @@ impl Explorer {
         {
             items.push(PopupItem {
                 icon: Some(Icon::KfDocuments),
-                ..PopupItem::folder(docs.label.clone(), docs.path.clone())
+                ..PopupItem::folder(docs.display_label(), docs.path.clone())
             });
         }
         let mut group = true;

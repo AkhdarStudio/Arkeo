@@ -148,6 +148,7 @@ pub struct TextInput {
     focus_handle: FocusHandle,
     content: SharedString,
     placeholder: SharedString,
+    placeholder_text: Option<fn() -> String>,
     selected_range: Range<usize>,
     selection_reversed: bool,
     marked_range: Option<Range<usize>>,
@@ -273,6 +274,7 @@ impl TextInput {
             focus_handle: cx.focus_handle(),
             content: SharedString::default(),
             placeholder: placeholder.into(),
+            placeholder_text: None,
             selected_range: 0..0,
             selection_reversed: false,
             marked_range: None,
@@ -289,6 +291,20 @@ impl TextInput {
             activation: None,
             max_len: None,
         }
+    }
+
+    /// An empty field whose hint is resolved when drawn, not frozen at construction. The
+    /// callback is also used for accessibility and text direction. Changing a UI language must
+    /// not recreate an input (and lose its text, selection, undo history or IME composition).
+    pub fn dynamic_placeholder(text: fn() -> String, cx: &mut Context<Self>) -> Self {
+        let mut input = Self::new("", cx);
+        input.placeholder_text = Some(text);
+        input
+    }
+
+    fn placeholder(&self) -> SharedString {
+        self.placeholder_text
+            .map_or_else(|| self.placeholder.clone(), |text| text().into())
     }
 
     /// Caps what typing and pasting can make the text: at most `units` UTF-16 units. Text set
@@ -398,7 +414,7 @@ impl TextInput {
     /// `top_bar.rs`, through the explorer's own hook to its box.
     #[cfg(any(test, feature = "test-support"))]
     pub fn placeholder_for_test(&self) -> String {
-        self.placeholder.to_string()
+        self.placeholder().to_string()
     }
 
     /// Replaces the text shown while the box is empty.
@@ -407,6 +423,7 @@ impl TextInput {
         placeholder: impl Into<SharedString>,
         cx: &mut Context<Self>,
     ) {
+        self.placeholder_text = None;
         self.placeholder = placeholder.into();
         cx.notify();
     }
@@ -890,12 +907,11 @@ impl TextInput {
         if self.masked {
             return false;
         }
-        let text = if self.content.is_empty() {
-            &self.placeholder
+        if self.content.is_empty() {
+            text_is_rtl(&self.placeholder())
         } else {
-            &self.content
-        };
-        text_is_rtl(text)
+            text_is_rtl(&self.content)
+        }
     }
 
     /// Screen x of the shaped line's left edge as drawn last. LTR text starts at the field's left
@@ -1580,7 +1596,7 @@ impl Element for TextElement {
         let style = window.text_style();
 
         let (display_text, text_color) = if content.is_empty() {
-            (input.placeholder.clone(), theme::placeholder())
+            (input.placeholder(), theme::placeholder())
         } else if input.masked {
             (
                 SharedString::from(MASK.repeat(content.chars().count())),
@@ -1728,7 +1744,7 @@ impl TextInput {
             self.content.to_string()
         };
         let reversed = self.selection_reversed;
-        let placeholder = self.placeholder.clone();
+        let placeholder = self.placeholder();
         move |builder| {
             // A field under a form label (see `a11y::label_scope`) is named by it, others by
             // their placeholder.
@@ -2418,6 +2434,44 @@ mod rtl_tests {
     fn an_empty_line_has_its_caret_at_zero() {
         assert_eq!(caret_x_in(&[], px(0.), 0), px(0.));
         assert_eq!(index_for_x_in(&[], px(0.), 0, px(5.)), 0);
+    }
+
+    /// Updating a translated hint is independent of editing state, including an active IME.
+    #[gpui::test]
+    fn dynamic_placeholder_preserves_editing_and_uses_current_direction(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let input = cx.new(|cx| TextInput::dynamic_placeholder(|| "ابحث".into(), cx));
+        input.update(cx, |input, cx| {
+            assert!(input.is_rtl());
+            input.replace_text("typed", cx);
+            input.select_range(1..3, cx);
+            input.marked_range = Some(1..3);
+            let before = (
+                input.content.clone(),
+                input.selection(),
+                input.marked_range.clone(),
+                input.undo.len(),
+            );
+            assert_eq!(input.placeholder().as_ref(), "ابحث");
+            assert_eq!(
+                (
+                    input.content.clone(),
+                    input.selection(),
+                    input.marked_range.clone(),
+                    input.undo.len()
+                ),
+                before
+            );
+            assert!(
+                !input.is_rtl(),
+                "content, not the hint, sets a nonempty field's direction"
+            );
+            input.set_text("", cx);
+            input.set_placeholder("Static override", cx);
+            assert!(!input.is_rtl());
+            assert_eq!(input.placeholder().as_ref(), "Static override");
+        });
     }
 
     /// The field picks up the direction of its content, falling back to the placeholder when

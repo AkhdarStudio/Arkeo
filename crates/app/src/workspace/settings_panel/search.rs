@@ -68,8 +68,10 @@ pub(super) struct Search {
 impl Search {
     /// An empty box, Tab stops at it.
     pub(super) fn new(window: &mut Window, cx: &mut Context<SettingsPanel>) -> Self {
-        let input =
-            cx.new(|cx| TextInput::new(t!("settings.find_setting").to_string(), cx).key_stop());
+        let input = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("settings.find_setting").into_owned(), cx)
+                .key_stop()
+        });
         let subscription = cx.subscribe_in(&input, window, SettingsPanel::on_settings_search);
         Self {
             input,

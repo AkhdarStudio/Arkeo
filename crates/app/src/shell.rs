@@ -558,6 +558,22 @@ pub(crate) struct Place {
     pub(crate) kind: PlaceKind,
 }
 
+impl Place {
+    /// Resolve Arkeo's known-folder names at display time. Paths and names supplied by Windows
+    /// (profile, volume labels, cloud providers and devices) are data, not translated UI text.
+    pub(crate) fn display_label(&self) -> String {
+        match self.kind {
+            PlaceKind::Folder(KnownFolder::Desktop) => t!("place.desktop").into_owned(),
+            PlaceKind::Folder(KnownFolder::Downloads) => t!("place.downloads").into_owned(),
+            PlaceKind::Folder(KnownFolder::Documents) => t!("place.documents").into_owned(),
+            PlaceKind::Folder(KnownFolder::Pictures) => t!("place.pictures").into_owned(),
+            PlaceKind::Folder(KnownFolder::Music) => t!("place.music").into_owned(),
+            PlaceKind::Folder(KnownFolder::Videos) => t!("place.videos").into_owned(),
+            _ => self.label.clone(),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PlaceKind {
     Folder(KnownFolder),

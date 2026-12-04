@@ -165,6 +165,17 @@ pub(super) const fn click_command(command: MenuCommand, shift: bool) -> MenuComm
     }
 }
 
+/// Latin mnemonic suffixes are keyboard cues, not part of an Arabic translation. Keep the
+/// bindings, but reveal the suffix only for keyboard use (or Windows' always-show setting).
+/// CJK menus retain their conventional always-present suffixes.
+pub(super) fn visible_access(access: Option<Access>, cues: Cues, locale: &str) -> Option<Access> {
+    if crate::theme::locale_is_rtl(locale) && !cues.shown() {
+        None
+    } else {
+        access
+    }
+}
+
 /// The text a row with `access` draws, and where the key is in it: the label, with the key
 /// after it as `(O)` in the CJK form.
 pub(super) fn drawn_text(label: SharedString, access: Access) -> (SharedString, usize) {
@@ -672,6 +683,24 @@ mod access_tests {
         assert!(Cues::opened(true, false).shown());
         assert!(Cues::opened(false, true).shown());
         assert!(!Cues::default().shown());
+    }
+
+    #[test]
+    fn arabic_suffix_visibility_does_not_remove_the_binding_or_change_cjk() {
+        let access = access_in("ar", "search_folder", "البحث في هذا المجلد", None);
+        assert_eq!(access.map(|a| a.key), Some('S'));
+        assert_eq!(visible_access(access, Cues::default(), "ar"), None);
+        assert_eq!(
+            visible_access(access, Cues::opened(true, false), "ar"),
+            access
+        );
+        assert_eq!(
+            visible_access(access, Cues::opened(false, true), "ar-EG"),
+            access
+        );
+        for locale in ["en", "de", "zh-CN", "zh-TW", "ja"] {
+            assert_eq!(visible_access(access, Cues::default(), locale), access);
+        }
     }
 
     #[test]
