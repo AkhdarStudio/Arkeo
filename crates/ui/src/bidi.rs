@@ -57,17 +57,26 @@ mod tests {
         assert!(rtl_isolate("").is_empty());
     }
 
-    #[gpui::test]
-    fn arabic_search_and_status_shape_in_reading_order(cx: &mut gpui::TestAppContext) {
-        let (_, cx) = cx.add_window_view(|_, cx| crate::text_input::TextInput::new("", cx));
-        cx.update(|window, _| {
+    // The default GPUI test context uses NoopTextSystem: it places every character LTR and
+    // cannot test bidi geometry. Exercise the same DirectWrite shaper as the Windows app.
+    #[cfg(windows)]
+    #[test]
+    fn arabic_search_and_status_shape_in_reading_order() {
+        let platform = gpui_windows::WindowsPlatform::new(false).expect("Windows platform");
+        let text_system = gpui::WindowTextSystem::new(std::sync::Arc::new(gpui::TextSystem::new(
+            gpui::Platform::text_system(&platform),
+        )));
+        {
             let shape = |text: &str| {
-                window.text_system().shape_line(
+                text_system.shape_line(
                     text.to_owned().into(),
                     gpui::px(14.),
                     &[gpui::TextRun {
                         len: text.len(),
-                        font: window.text_style().font(),
+                        font: gpui::Font {
+                            family: "Segoe UI".into(),
+                            ..Default::default()
+                        },
                         ..Default::default()
                     }],
                     None,
@@ -104,6 +113,6 @@ mod tests {
                 x(&line, count + 1) < x(&line, count + 2),
                 "digits are never reversed"
             );
-        });
+        }
     }
 }
