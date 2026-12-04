@@ -1,12 +1,13 @@
 //! Display-only bidi boundaries for mixed-script UI phrases. Never add these controls to stored
 //! paths, queries or clipboard text. Text alignment alone does not set a shaper's reading order.
 
-/// A right-to-left phrase isolated from the surrounding (potentially LTR) paragraph.
-pub fn rtl_isolate(text: &str) -> String {
+/// An explicitly RTL display phrase. DirectWrite versions used by supported Windows builds
+/// honor embedding controls even when they do not honor the newer Unicode isolate controls.
+pub fn rtl_phrase(text: &str) -> String {
     if text.is_empty() {
         return String::new();
     }
-    format!("\u{2067}{text}\u{2069}")
+    format!("\u{202b}{text}\u{202c}")
 }
 
 /// Keep a trailing Latin keyboard hint separate from a Latin folder name. Otherwise both
@@ -17,23 +18,30 @@ pub fn rtl_hint(text: &str) -> String {
         && shortcut.is_ascii()
         && shortcut.contains('+')
     {
-        return rtl_isolate(&format!("{phrase} \u{2066}({shortcut}\u{2069}"));
+        return rtl_phrase(&format!("{phrase} \u{202a}({shortcut}\u{202c}"));
     }
-    rtl_isolate(text)
+    rtl_phrase(text)
 }
 
 /// A status summary whose independently directed phrases are separated by a middle dot.
-/// FSI lets a count with an Arabic label read RTL while a size such as `1.2 MB` stays LTR.
+/// Each count with an Arabic label reads RTL while a size such as `1.2 MB` stays LTR.
 pub fn rtl_summary(text: &str) -> String {
     if text.is_empty() {
         return String::new();
     }
     let parts = text
         .split(" · ")
-        .map(|part| format!("\u{2068}{part}\u{2069}"))
+        .map(|part| {
+            let direction = if crate::text_input::text_is_rtl(part) {
+                '\u{202b}'
+            } else {
+                '\u{202a}'
+            };
+            format!("{direction}{part}\u{202c}")
+        })
         .collect::<Vec<_>>()
         .join(" · ");
-    rtl_isolate(&parts)
+    rtl_phrase(&parts)
 }
 
 #[cfg(test)]
@@ -44,17 +52,17 @@ mod tests {
     fn arabic_summary_preserves_numbers_and_isolates_each_phrase() {
         let text = "106 عناصر · 22 عناصر مخفية (Ctrl+H للإظهار)";
         let display = rtl_summary(text);
-        assert_eq!(display.matches('\u{2068}').count(), 2);
-        assert_eq!(display.matches('\u{2069}').count(), 3);
+        assert_eq!(display.matches('\u{202b}').count(), 3);
+        assert_eq!(display.matches('\u{202c}').count(), 3);
         assert_eq!(
             display
                 .chars()
-                .filter(|c| !matches!(c, '\u{2067}' | '\u{2068}' | '\u{2069}'))
+                .filter(|c| !matches!(c, '\u{202b}' | '\u{202a}' | '\u{202c}'))
                 .collect::<String>(),
             text
         );
         assert!(rtl_summary("").is_empty());
-        assert!(rtl_isolate("").is_empty());
+        assert!(rtl_phrase("").is_empty());
     }
 
     // The default GPUI test context uses NoopTextSystem: it places every character LTR and
@@ -62,9 +70,8 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn arabic_search_and_status_shape_in_reading_order() {
-        let platform = gpui_windows::WindowsPlatform::new(false).expect("Windows platform");
         let text_system = gpui::WindowTextSystem::new(std::sync::Arc::new(gpui::TextSystem::new(
-            gpui::Platform::text_system(&platform),
+            gpui_windows::test_text_system().expect("DirectWrite text system"),
         )));
         {
             let shape = |text: &str| {

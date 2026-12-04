@@ -1366,7 +1366,7 @@ fn is_rtl_char(c: char) -> bool {
 /// Auto direction: the first strong character decides. An RTL letter (or the RTL mark) makes the
 /// text right-to-left; the first other letter (Latin and the like) makes it left-to-right. Digits,
 /// spaces and punctuation are skipped, so "123 الصور" is RTL and `C:\Users` is LTR.
-fn text_is_rtl(text: &str) -> bool {
+pub(crate) fn text_is_rtl(text: &str) -> bool {
     for c in text.chars() {
         if is_rtl_char(c) {
             return true;
