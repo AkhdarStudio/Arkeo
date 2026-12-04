@@ -1143,7 +1143,7 @@ fn recycle_reselection_waits_for_delayed_watcher_then_selects_survivor(cx: &mut 
         names(v).len() == 251
     });
     view.update(cx, |v, _| {
-        assert!(v.selection.is_empty(), "watcher has not caught up")
+        assert!(v.selection.is_empty(), "watcher has not caught up");
     });
     fs.remove_dir(dir);
     fs.insert_dir(dir, vec![file("survivor", 1)]);
