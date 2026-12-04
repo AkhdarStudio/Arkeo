@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, MouseUpEvent, Window, div,
-    prelude::*, px,
+    prelude::*,
 };
 use rust_i18n::t;
 
@@ -352,10 +352,6 @@ impl Workspace {
         Self::horizontal_tabs(cx).then(|| self.render_tab_strip(window, cx).into_any_element())
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        reason = "the strip's layout, read top to bottom"
-    )]
     fn render_tab_strip(&self, _window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The active tab's highlight travels to the new one when it changes (#605).
         let active = self.tabs.get(self.active).map(|t| t.id);

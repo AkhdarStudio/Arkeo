@@ -127,6 +127,7 @@ impl Sidebar {
             .map(|(pane, title)| {
                 div()
                     .id(("tab-half", ix * 2 + pane))
+                    .debug_selector(move || format!("tab-half-{ix}-{pane}"))
                     .flex_1()
                     .min_w_0()
                     .h(theme::h_ctl_sm())

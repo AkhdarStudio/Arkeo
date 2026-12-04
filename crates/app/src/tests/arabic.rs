@@ -206,6 +206,7 @@ fn arabic_horizontal_tabs_start_on_the_right_and_close_the_correct_tab(cx: &mut 
             );
         });
     });
+    let first_view = ws.update(cx, |ws, _| ws.active_view().clone());
     cx.simulate_keystrokes("ctrl-t");
     redraw(cx);
     let first = cx.debug_bounds("tab-title-0").expect("first tab");
@@ -217,7 +218,11 @@ fn arabic_horizontal_tabs_start_on_the_right_and_close_the_correct_tab(cx: &mut 
     let close = cx.debug_bounds("tab-close-1").expect("active close");
     cx.simulate_click(close.center(), Modifiers::none());
     redraw(cx);
-    assert_eq!(ws.update(cx, |ws, _| ws.tabs.len()), 1);
+    assert_eq!(ws.update(cx, |ws, _| ws.tab_views().count()), 1);
+    assert_eq!(
+        ws.update(cx, |ws, _| ws.active_view().entity_id()),
+        first_view.entity_id()
+    );
 }
 
 #[gpui::test]
@@ -251,7 +256,7 @@ fn arabic_overflow_scrolls_to_logical_first_and_last_tabs(cx: &mut TestAppContex
     });
     for _ in 0..9 {
         ws.update_in(cx, |ws, window, cx| {
-            let at = ws.tabs.len();
+            let at = ws.tab_views().count();
             ws.open_tab(PathBuf::from(r"C:\arabic"), at, true, window, cx);
         });
     }
@@ -273,5 +278,38 @@ fn arabic_overflow_scrolls_to_logical_first_and_last_tabs(cx: &mut TestAppContex
         let max = ws.update(cx, |ws, _| ws.strip_max_offset_for_test());
         let offset = ws.update(cx, |ws, _| ws.strip_offset_for_test());
         assert!((offset - if first_at_right { px(0.) } else { -max }).abs() < px(1.));
+    }
+}
+
+#[gpui::test]
+fn arabic_split_tab_halves_still_select_the_physical_left_and_right_panes(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    cx.update(|_, cx| {
+        SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(
+                |s| s.tab_layout = crate::settings::TabLayout::Horizontal,
+                cx,
+            );
+        });
+    });
+    let left = ws.update(cx, |ws, _| ws.active_view().clone());
+    left.update(cx, |_, cx| cx.emit(ExplorerEvent::ToggleSplit));
+    redraw(cx);
+    let right = ws.update(cx, |ws, _| ws.pane_views()[1].clone());
+    wait_until(cx, &right, "split folder loaded", loaded(r"C:\arabic"));
+    redraw(cx);
+    let left_half = cx.debug_bounds("tab-half-0-0").expect("left pane half");
+    let right_half = cx.debug_bounds("tab-half-0-1").expect("right pane half");
+    let close = cx.debug_bounds("tab-close-0").expect("split tab close");
+    assert!(close.right() <= left_half.left());
+    assert!(left_half.right() <= right_half.left());
+    for (half, view) in [(right_half, right), (left_half, left)] {
+        cx.simulate_click(half.center(), Modifiers::none());
+        redraw(cx);
+        assert_eq!(
+            ws.update(cx, |ws, _| ws.active_view().entity_id()),
+            view.entity_id()
+        );
     }
 }

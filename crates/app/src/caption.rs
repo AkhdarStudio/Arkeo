@@ -4,7 +4,7 @@
 //! the caption buttons, and the top-right corner, to those buttons (Fitts's law: a flick into the
 //! corner closes the window). Arkeo's buttons sit inset in its own title bar, so those pixels used
 //! to fall through to the bar. Each button therefore adds an invisible hit area that runs up to
-//! the top edge (and for Close, out to the right edge), registered as the same window control, so
+//! the top edge (and for Close, out to the trailing edge), registered as the same window control, so
 //! the system hit test (`WM_NCHITTEST`) answers `HTCLOSE` there.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,14 +23,14 @@ pub(crate) fn close_edge_hovered() -> bool {
 }
 
 /// How far from an edge a button may sit and still be stretched to it: the title bar's padding.
-/// A button further in (not in the window's top-right corner) keeps its own size.
+/// A button further in (not in the window's caption corner) keeps its own size.
 fn edge_reach() -> gpui::Pixels {
     crate::theme::s_16()
 }
 
 /// The extra hit area of a caption button drawn at `button` when the window is maximized: from
-/// the top edge down to the button's bottom, widened by `gap` to the right so the strip above the
-/// space between two buttons isn't dead, and for the `last` button out to the right edge. None
+/// the top edge down to the button's bottom, widened by `gap` toward the next button so the
+/// space between buttons isn't dead, and for Close out to the trailing screen edge. None
 /// when not maximized or when the button isn't next to the top edge.
 pub(crate) fn edge_hit_bounds(
     button: Bounds<Pixels>,

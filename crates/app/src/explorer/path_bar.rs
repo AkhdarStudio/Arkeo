@@ -1000,6 +1000,10 @@ impl Explorer {
             }))
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "address field states and literal breadcrumb layout read together"
+    )]
     fn render_path_bar(
         &mut self,
         compact: bool,
