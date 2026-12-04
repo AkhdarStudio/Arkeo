@@ -662,12 +662,18 @@ fn arabic_preview_info_mirrors_icons_labels_values_and_title(cx: &mut TestAppCon
         v.display.preview_pane = true;
         cx.notify();
     });
-    cx.simulate_keystrokes("down");
+    // The first entry is a folder, which has a different title layout. Select the text file
+    // explicitly so this test exercises the file title and its action buttons.
+    cx.simulate_keystrokes("home down");
+    assert_eq!(
+        view.update(cx, |v, _| selected_name(v)).as_deref(),
+        Some("example.txt")
+    );
     wait_until_app(cx, &view, "preview loaded", |v, cx| {
-        v.preview
-            .read(cx)
-            .shown()
-            .is_some_and(|p| !matches!(p.body, crate::explorer::PreviewBody::Loading(_)))
+        v.preview.read(cx).shown().is_some_and(|p| {
+            p.entry.name.as_ref() == "example.txt"
+                && !matches!(p.body, crate::explorer::PreviewBody::Loading(_))
+        })
     });
     for language in [Language::Ar, Language::En, Language::Ar] {
         choose_language(language, cx);

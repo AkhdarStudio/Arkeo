@@ -399,7 +399,7 @@ impl PreviewPane {
         let rtl = theme::is_rtl();
         div()
             .flex()
-            .when(rtl, |d| d.flex_row_reverse())
+            .when(rtl, gpui::Styled::flex_row_reverse)
             .flex_wrap()
             .items_center()
             .gap_x(theme::s_12())
@@ -412,7 +412,7 @@ impl PreviewPane {
                     .flex_shrink_1()
                     .min_w_0()
                     .flex()
-                    .when(rtl, |d| d.flex_row_reverse())
+                    .when(rtl, gpui::Styled::flex_row_reverse)
                     .items_start()
                     .gap(theme::s_12())
                     .child(
@@ -438,8 +438,8 @@ impl PreviewPane {
             .child(
                 div()
                     .debug_selector(|| "pane-actions".into())
-                    .when(rtl, |d| d.mr_auto())
-                    .when(!rtl, |d| d.ml_auto())
+                    .when(rtl, gpui::Styled::mr_auto)
+                    .when(!rtl, gpui::Styled::ml_auto)
                     .child(Self::pane_actions(preview, cx)),
             )
             .into_any_element()
@@ -451,7 +451,7 @@ impl PreviewPane {
         let is_dir = preview.entry.is_dir_like();
         div()
             .flex()
-            .when(theme::is_rtl(), |d| d.flex_row_reverse())
+            .when(theme::is_rtl(), gpui::Styled::flex_row_reverse)
             .flex_none()
             .items_center()
             .gap(theme::s_2())
@@ -575,7 +575,7 @@ impl PreviewPane {
                 // cross the pane to pair them.
                 div()
                     .flex()
-                    .when(rtl, |d| d.flex_row_reverse())
+                    .when(rtl, gpui::Styled::flex_row_reverse)
                     .items_start()
                     .gap(theme::s_12())
                     .child(
@@ -584,9 +584,9 @@ impl PreviewPane {
                             .w(label_w)
                             .flex_none()
                             .flex()
-                            .when(rtl, |d| d.flex_row_reverse())
-                            .when(rtl, |d| d.text_right())
-                            .when(!rtl, |d| d.text_left())
+                            .when(rtl, gpui::Styled::flex_row_reverse)
+                            .when(rtl, gpui::Styled::text_right)
+                            .when(!rtl, gpui::Styled::text_left)
                             .items_center()
                             .gap(theme::s_6())
                             .text_color(subtle)
