@@ -18,7 +18,9 @@ pub fn rtl_hint(text: &str) -> String {
         && shortcut.is_ascii()
         && shortcut.contains('+')
     {
-        return rtl_phrase(&format!("{phrase} \u{202a}({shortcut}\u{202c}"));
+        // A strong RTL boundary prevents the Latin folder and shortcut from merging into
+        // one LTR run when explicit embedding controls are removed by bidi rule X9.
+        return rtl_phrase(&format!("{phrase}\u{200f} \u{202a}({shortcut}\u{202c}"));
     }
     rtl_phrase(text)
 }
@@ -106,7 +108,9 @@ mod tests {
             );
             assert!(
                 x(&line, hint.find("mohmd").unwrap()) > x(&line, hint.find("Ctrl").unwrap()),
-                "folder follows Arabic verb, with shortcut further left"
+                "folder follows Arabic verb, with shortcut further left: folder={:?}, shortcut={:?}",
+                x(&line, hint.find("mohmd").unwrap()),
+                x(&line, hint.find("Ctrl").unwrap())
             );
             let summary = rtl_summary("106 عناصر · 22 عناصر مخفية");
             let line = shape(&summary);
