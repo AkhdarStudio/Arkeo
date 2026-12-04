@@ -16,7 +16,8 @@ use std::time::Instant;
 use gpui::{
     Along as _, Axis, Bounds, DispatchPhase, Div, Hsla, InteractiveElement as _, IntoElement,
     MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement as _, Pixels,
-    ScrollEvent, ScrollHandle, Stateful, Styled, canvas, div, point, px,
+    ScrollEvent, ScrollHandle, Stateful, Styled, canvas, div, point, prelude::FluentBuilder as _,
+    px,
 };
 
 use crate::theme;
@@ -144,7 +145,13 @@ pub fn scrollbar(handle: ScrollHandle, drag: ScrollbarDrag) -> gpui::Canvas<Boun
         .absolute()
         .top_0()
         .bottom_0()
-        .right_0()
+        .map(|d| {
+            if theme::is_rtl() {
+                d.left_0()
+            } else {
+                d.right_0()
+            }
+        })
         .w(track_w())
 }
 
@@ -154,8 +161,13 @@ pub fn scrollbar(handle: ScrollHandle, drag: ScrollbarDrag) -> gpui::Canvas<Boun
 pub fn hscrollbar(handle: ScrollHandle, drag: ScrollbarDrag) -> impl IntoElement {
     bar(handle, drag, Axis::Horizontal)
         .absolute()
-        .left_0()
-        .right(track_w())
+        .map(|d| {
+            if theme::is_rtl() {
+                d.left(track_w()).right_0()
+            } else {
+                d.left_0().right(track_w())
+            }
+        })
         .bottom_0()
         .h(track_w())
 }

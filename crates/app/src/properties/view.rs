@@ -261,7 +261,7 @@ impl Properties {
         div()
             .flex_none()
             .h(px(EST_TITLE))
-            .flex()
+            .ui_row()
             .items_center()
             .child(
                 div()
@@ -289,7 +289,17 @@ impl Properties {
                             .child(title),
                     ),
             )
-            .child(div().pr(theme::s_8()).child(caption_buttons(window)))
+            .child(
+                div()
+                    .map(|d| {
+                        if theme::is_rtl() {
+                            d.pl(theme::s_8())
+                        } else {
+                            d.pr(theme::s_8())
+                        }
+                    })
+                    .child(caption_buttons(window)),
+            )
             .into_any_element()
     }
 

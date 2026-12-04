@@ -50,7 +50,10 @@ fn choose_language(language: Language, cx: &mut VisualTestContext) {
 
 fn arabic_window(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\arabic", vec![file("example.txt", 1)]);
+    fs.insert_dir(
+        r"C:\arabic",
+        vec![dir("folder"), file("example.txt", 1), file("second.txt", 2)],
+    );
     let (ws, cx) = setup_workspace(cx, fs, r"C:\arabic");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "folder loaded", loaded(r"C:\arabic"));
@@ -226,19 +229,19 @@ fn arabic_horizontal_tabs_start_on_the_right_and_close_the_correct_tab(cx: &mut 
 }
 
 #[gpui::test]
-fn arabic_breadcrumb_group_is_right_aligned_but_keeps_literal_order(cx: &mut TestAppContext) {
+fn arabic_breadcrumb_buttons_follow_hierarchy_from_the_right(cx: &mut TestAppContext) {
     let _restore = RestoreUi::new();
     let (_ws, cx) = arabic_window(cx);
     let bar = cx.debug_bounds("path-bar").expect("path bar");
     let drive = cx.debug_bounds("crumb-0").expect("drive crumb");
     let folder = cx.debug_bounds("crumb-1").expect("folder crumb");
     assert!(
-        drive.right() <= folder.left(),
-        "C: precedes arabic physically"
+        drive.left() >= folder.right(),
+        "root precedes folder in RTL reading order"
     );
     assert!(
-        folder.right() > bar.center().x,
-        "literal run ends toward the right"
+        drive.right() > bar.center().x,
+        "breadcrumb hierarchy starts toward the right"
     );
 }
 
@@ -312,4 +315,72 @@ fn arabic_split_tab_halves_still_select_the_physical_left_and_right_panes(cx: &m
             view.entity_id()
         );
     }
+}
+
+#[gpui::test]
+fn arabic_details_names_and_headers_mirror_together(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    for language in [Language::Ar, Language::En, Language::Ar] {
+        choose_language(language, cx);
+        let name = cx.debug_bounds("name:folder").expect("folder name");
+        let header = cx.debug_bounds("details-header-name").expect("Name header");
+        let date = cx
+            .debug_bounds("details-header-modified")
+            .expect("Modified header");
+        if theme::is_rtl() {
+            assert!(header.left() > date.left(), "Name is the rightmost column");
+            assert!(
+                name.left() > date.left(),
+                "file names follow the mirrored header"
+            );
+        } else {
+            assert!(header.left() < date.left());
+        }
+        cx.simulate_click(name.center(), Modifiers::none());
+        assert_eq!(
+            view.update(cx, |v, _| selected_name(v)),
+            Some("folder".to_owned())
+        );
+    }
+}
+
+#[gpui::test]
+fn arabic_details_resize_handle_grows_column_to_the_left(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    let before = view.update(cx, |v, _| v.column_width(crate::prefs::Col::Name));
+    let handle = cx.debug_bounds("column-resize-name").expect("Name divider");
+    let at = handle.center();
+    let end = at - point(theme::s_24(), px(0.));
+    cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(end, Some(MouseButton::Left), Modifiers::none());
+    cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
+    redraw(cx);
+    let after = view.update(cx, |v, _| v.column_width(crate::prefs::Col::Name));
+    assert!(
+        (after - before - theme::s_24()).abs() < px(1.),
+        "{before:?} -> {after:?}"
+    );
+}
+
+#[gpui::test]
+fn arabic_icon_grid_starts_right_and_left_arrow_selects_next(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (ws, cx) = arabic_window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    cx.dispatch_action(crate::explorer::ViewIcons);
+    redraw(cx);
+    let first = cx.debug_bounds("tile-visual-0").expect("first tile");
+    let second = cx.debug_bounds("tile-visual-1").expect("second tile");
+    assert!(first.left() > second.right(), "icons start on the right");
+    cx.simulate_click(first.center(), Modifiers::none());
+    cx.simulate_keystrokes("left");
+    redraw(cx);
+    assert_eq!(
+        view.update(cx, |v, _| selected_name(v)),
+        Some("example.txt".to_owned())
+    );
 }

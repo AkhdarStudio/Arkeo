@@ -19,7 +19,7 @@ use rust_i18n::t;
 
 use super::Explorer;
 use crate::a11y::A11yExt as _;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 impl Explorer {
     /// What the row says: the folder's or the search's info ("6 items"), and with a selection
@@ -94,12 +94,11 @@ impl Explorer {
                 .a11y_lazy(gpui::Role::Status, move || spoken.unwrap_or_default())
                 .flex_none()
                 .h(theme::s_24())
-                .flex()
+                .ui_row()
                 .items_center()
                 .gap(theme::s_16())
                 // Where the Name column starts (the list's inset and the row's padding).
-                .pl(theme::list_inset() + super::layout::row_pad_l())
-                .pr(theme::s_16())
+                .map(|d| if theme::is_rtl() { d.pr(theme::list_inset() + super::layout::row_pad_l()).pl(theme::s_16()) } else { d.pl(theme::list_inset() + super::layout::row_pad_l()).pr(theme::s_16()) })
                 .overflow_hidden()
                 .text_size(theme::fs_12())
                 .text_color(theme::text_subtle())

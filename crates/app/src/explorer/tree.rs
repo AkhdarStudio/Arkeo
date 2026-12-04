@@ -33,7 +33,7 @@ use rust_i18n::t;
 use super::{AppEvent, Explorer, ToggleTree, ViewMode};
 use crate::assets::Icon;
 use crate::settings::SettingsStore;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Expanded folders (and the column view's parent column) with at most this many items resort
 /// inline when the sort changes; larger ones are relisted in the background in the new order.
@@ -216,16 +216,22 @@ impl Explorer {
                             if row.expanded {
                                 std::f32::consts::FRAC_PI_2
                             } else {
-                                0.
+                                if theme::is_rtl() { std::f32::consts::PI } else { 0. }
                             },
                         ))),
                 )
         });
         div()
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
-            .pl(theme::tree_indent() * f32::from(row.depth))
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.pr(theme::tree_indent() * f32::from(row.depth))
+                } else {
+                    d.pl(theme::tree_indent() * f32::from(row.depth))
+                }
+            })
             .child(
                 div()
                     .size(theme::tree_chevron())

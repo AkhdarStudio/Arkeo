@@ -23,7 +23,7 @@ use crate::assets::Icon;
 use crate::explorer::{DragPreview, DraggedFiles, ShelfDrag, TakesDrops as _, kind_icon};
 use crate::settings::SidebarSection;
 use crate::shelf::{ShelfItem, ShelfStore};
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Icon kind for a shelf item, from what the shelf recorded (no disk access).
 fn item_kind(item: &ShelfItem) -> FileKind {
@@ -215,7 +215,7 @@ impl Sidebar {
             })
             .relative()
             .h(theme::h_row_side())
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_4())
@@ -227,7 +227,7 @@ impl Sidebar {
             .child(
                 div()
                     .size(theme::s_20())
-                    .flex()
+                    .ui_row()
                     .flex_none()
                     .items_center()
                     .justify_center()
@@ -302,7 +302,7 @@ impl Sidebar {
             rows.push(
                 div()
                     .h(theme::h_row_side())
-                    .flex()
+                    .ui_row()
                     .flex_none()
                     .items_center()
                     .pl(theme::s_4() + theme::s_20() + theme::s_4())
@@ -372,13 +372,12 @@ impl Sidebar {
             })
             .group(group.clone())
             .h(theme::h_row_side())
-            .flex()
+            .ui_row()
             .flex_none()
             .items_center()
             .gap(theme::s_8())
             // Lines up under the Shelf label, like a tree child.
-            .pl(item_indent())
-            .pr(theme::s_4())
+            .map(|d| if theme::is_rtl() { d.pr(item_indent()).pl(theme::s_4()) } else { d.pl(item_indent()).pr(theme::s_4()) })
             .rounded(theme::r_8())
             .cursor_pointer()
             .hover(|s| s.bg(theme::wash()))
@@ -388,7 +387,7 @@ impl Sidebar {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .flex()
+                    .ui_row()
                     .items_baseline()
                     .gap(theme::s_6())
                     .overflow_hidden()
@@ -485,7 +484,7 @@ impl Sidebar {
             None => t!("shelf.no_folder").into_owned(),
         };
         div()
-            .flex()
+            .ui_row()
             .flex_none()
             .flex_wrap()
             .items_center()

@@ -34,7 +34,7 @@ use crate::assets::Icon;
 use crate::media::MediaKey;
 use crate::press_guard::is_double_click;
 use crate::text_input::TextInput;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// Empty space after the last row (about three rows) so a long, fully scrolled list still has room
 /// to right-click for the folder menu, click to deselect, or drop files into the folder.
@@ -162,10 +162,15 @@ impl Explorer {
                 None => d.w_full(),
             })
             .h(height)
-            .flex()
+            .ui_row()
             .items_center()
-            .pl(layout::row_pad_l())
-            .pr(layout::row_pad_r())
+            .map(|d| {
+                if theme::is_rtl() {
+                    d.pr(layout::row_pad_l()).pl(layout::row_pad_r())
+                } else {
+                    d.pl(layout::row_pad_l()).pr(layout::row_pad_r())
+                }
+            })
             .gap(layout::col_gap())
             .child(wash)
     }
@@ -298,7 +303,7 @@ impl Explorer {
         div()
             .flex_1()
             .min_w_0()
-            .flex()
+            .ui_row()
             .items_center()
             .gap(theme::s_12())
             .child(name_cell(
@@ -319,7 +324,7 @@ impl Explorer {
     /// (filling the row in the column view).
     fn name_block(&self) -> gpui::Div {
         div()
-            .flex()
+            .ui_row()
             .items_center()
             .gap(layout::col_gap())
             .map(|d| match self.measured.cols {
@@ -414,7 +419,7 @@ impl Explorer {
                     .when(!columns, |d| {
                         d.children(self.detail_cells(entry))
                     })
-                    .into_any_element()
+                    .map(|d| self.align_details_row(d.into_any_element()))
             })
             .collect();
         if let Some(bench) = self.bench.as_mut() {
@@ -659,7 +664,7 @@ impl Explorer {
                     })
                     .collect();
                 div()
-                    .flex()
+                    .ui_row()
                     .px(theme::s_8())
                     .children(tiles)
                     .into_any_element()
@@ -711,6 +716,25 @@ impl Explorer {
         self.with_scrollbar(list, &self.scroll)
     }
 
+    pub(in crate::explorer) fn details_content_width(&self) -> Pixels {
+        self.measured.cols.map_or(px(0.), |c| {
+            c.row.max(self.measured.pane_width - layout::list_chrome())
+        })
+    }
+
+    fn align_details_row(&self, row: AnyElement) -> AnyElement {
+        if theme::is_rtl() && self.measured.cols.is_some() {
+            div()
+                .w(self.details_content_width())
+                .flex()
+                .justify_end()
+                .child(row)
+                .into_any_element()
+        } else {
+            row
+        }
+    }
+
     /// Details list (also the last column of the column view); when grouped, headers and items are
     /// laid out together.
     fn details_list(&mut self, len: usize, focused: bool, cx: &mut Context<Self>) -> AnyElement {
@@ -732,8 +756,8 @@ impl Explorer {
         .map(sideways_is_not_down)
         // Rows start a little in from the sidebar, so a marquee started beside it starts in
         // empty space (#448).
-        .pl(theme::list_inset())
-        .pr(theme::s_8() + layout::list_gutter())
+        .map(|d| if theme::is_rtl() { d.pr(theme::list_inset()).pl(theme::s_8() + layout::list_gutter()) }
+            else { d.pl(theme::list_inset()).pr(theme::s_8() + layout::list_gutter()) })
         .flex_1();
         self.with_scrollbars(list, &self.scroll)
     }
@@ -752,6 +776,40 @@ impl Explorer {
         let list =
             list.with_horizontal_sizing_behavior(gpui::ListHorizontalSizingBehavior::Unconstrained);
         let base = handle.0.borrow().base_handle.clone();
+        let watch_handle = base.clone();
+        let direction = Rc::clone(&self.details.scroll_direction);
+        let rtl = theme::is_rtl();
+        let watch = gpui::canvas(
+            move |_, window, _| {
+                let max = watch_handle.max_offset().x;
+                let previous = direction.replace(Some((rtl, max)));
+                let at = watch_handle.offset();
+                let x = match previous {
+                    Some((was_rtl, old_max)) if was_rtl == rtl => {
+                        if rtl {
+                            at.x + old_max - max
+                        } else {
+                            at.x
+                        }
+                    }
+                    _ => {
+                        if rtl {
+                            -max
+                        } else {
+                            px(0.)
+                        }
+                    }
+                }
+                .clamp(-max, px(0.));
+                if x != at.x {
+                    watch_handle.set_offset(gpui::point(x, at.y));
+                    window.refresh();
+                }
+            },
+            |_, (), _, _| {},
+        )
+        .absolute()
+        .inset_0();
         div()
             .relative()
             .flex()
@@ -760,6 +818,7 @@ impl Explorer {
             .min_h_0()
             .min_w_0()
             .child(self.with_scrollbar(list, handle))
+            .child(watch)
             .child(crate::scrollbar::hscrollbar(
                 base,
                 Rc::clone(&self.hscrollbar_drag),
@@ -1089,7 +1148,7 @@ impl Explorer {
                 }),
             )
             .child(size_cell(entry, super::super::sizes::FolderSize::Unknown))
-            .into_any_element()
+            .map(|d| self.align_details_row(d.into_any_element()))
     }
 
     /// A search hit's Location. A double-click on it opens the folder with the hit selected
@@ -1149,8 +1208,8 @@ impl Explorer {
                     .track_scroll(&self.search.scroll)
                     // A sideways swipe is back or forward (#70), not a scroll down the list.
                     .map(sideways_is_not_down)
-                    .pl(theme::list_inset())
-                    .pr(theme::s_8() + layout::list_gutter())
+                    .map(|d| if theme::is_rtl() { d.pr(theme::list_inset()).pl(theme::s_8() + layout::list_gutter()) }
+                        else { d.pl(theme::list_inset()).pr(theme::s_8() + layout::list_gutter()) })
                     .flex_1();
                     self.with_scrollbars(list, &self.search.scroll)
                 }
@@ -1199,7 +1258,7 @@ impl Explorer {
                     if self.columns_active() {
                         div()
                             .relative()
-                            .flex()
+                            .ui_row()
                             .flex_1()
                             .min_h_0()
                             .child(self.render_parent_column(cx))
@@ -1245,9 +1304,7 @@ impl Explorer {
         self.refresh_flash
             .list(div(), window)
             .id("file-list")
-            // This view's columns, icon positions and hit tests use physical left-to-right
-            // geometry. Do not inherit the interface labels' right alignment.
-            .text_left()
+            .ui_text()
             .debug_selector(|| "file-list".to_owned())
             .a11y_list(|| self.list_a11y_label(), count)
             .key_context("FileList")

@@ -58,8 +58,9 @@ pub fn disclosure_rotation(expanded: bool, progress: f32) -> gpui::Transformatio
     gpui::Transformation::rotate(gpui::percentage(turns))
 }
 
-/// Direction-aware layout for interface chrome. Do not use `ui_row` for coordinate-based file
-/// views, media timelines, path breadcrumbs or keyboard shortcuts: those keep their own order.
+/// Direction-aware layout for interface groups. Coordinate-based file views must mirror hit
+/// testing and keyboard navigation together with their rows. Keep media timelines, raw paths,
+/// document content and keyboard shortcut notation in their own physical order.
 pub trait UiDirection: gpui::Styled + Sized {
     /// A horizontal UI row, with its first child at the reading start.
     #[must_use]

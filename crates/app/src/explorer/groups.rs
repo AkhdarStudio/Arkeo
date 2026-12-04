@@ -33,7 +33,7 @@ use super::{Explorer, ViewMode};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::press_guard::is_double_click;
-use crate::theme;
+use crate::theme::{self, UiDirection as _};
 
 /// One row in the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -813,7 +813,7 @@ impl Explorer {
                     .text_color(theme::text_subtle())
                     .with_transformation(gpui::Transformation::rotate(gpui::radians(
                         if collapsed {
-                            0.
+                            if theme::is_rtl() { std::f32::consts::PI } else { 0. }
                         } else {
                             std::f32::consts::FRAC_PI_2
                         },
@@ -849,7 +849,7 @@ impl Explorer {
             .when_some(self.measured.cols, |d, c| d.min_w(c.row))
             .h(height)
             .px(theme::s_12())
-            .flex()
+            .ui_row()
             // In a compact row there is no room to sit the heading low: centered instead.
             .map(|d| {
                 if height < theme::h_row_tight() {

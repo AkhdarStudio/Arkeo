@@ -42,7 +42,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::components::MenuRow;
 use crate::text_input::TextInput;
-use crate::theme::{self, UiFont as _};
+use crate::theme::{self, UiDirection as _, UiFont as _};
 
 actions!(explorer, [PathUp, PathDown, PathAccept, PathClose]);
 
@@ -1096,7 +1096,7 @@ impl Explorer {
             .map(|dir| Self::tail_chevron(dir, tail_open, cx));
         // The bar fills its slot. Pointed at, its hairline shows, as a text box's at rest; the
         // crumbs light up inside it.
-        bar.cursor_text()
+        bar.ui_row().cursor_text()
             .hover(|s| s.border_color(theme::line()))
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.start_edit_path(window, cx);
@@ -1114,10 +1114,9 @@ impl Explorer {
             })
             .child(
                 div().debug_selector(|| "path-literal-group".to_owned())
-                    .flex().flex_row().items_center().min_w_0()
-                    .when(theme::is_rtl(), |d| d.flex_1().justify_end())
+                    .ui_row().items_center().min_w_0()
                     .children(lead)
-                    .child(div().flex().flex_row().items_center().min_w_0().children(crumbs))
+                    .child(div().ui_row().items_center().min_w_0().children(crumbs))
                     .children(search_tag)
                     .children(tail)
             )
@@ -1131,7 +1130,7 @@ impl Explorer {
                     // The bar's own press handling starts the edit; a screen reader's Enter
                     // comes here.
                     .a11y_on_click(edit_path(cx.entity().downgrade()))
-                    .map(|d| if theme::is_rtl() { d.flex_none() } else { d.flex_1() })
+                    .flex_1()
                     .min_w(if compact { theme::s_8() } else { path_blank_min() })
                     .h_full()
                     .tooltip(|_, cx| {
@@ -1217,7 +1216,7 @@ impl Explorer {
                 };
                 div()
                     .debug_selector(move || format!("crumb-{i}"))
-                    .flex()
+                    .ui_row()
                     .items_center()
                     .min_w_0()
                     .flex_shrink(shrink)
@@ -1779,6 +1778,8 @@ fn chevron(
         .expanded(open)
         .turn(if open {
             std::f32::consts::FRAC_PI_2
+        } else if theme::is_rtl() {
+            std::f32::consts::PI
         } else {
             0.
         })
