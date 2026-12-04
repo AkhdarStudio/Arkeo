@@ -1028,6 +1028,25 @@ fn redo_membership_preserves_partial_completion_and_fallbacks() {
             recycle: true
         })
     );
+    assert_eq!(
+        redo_of(
+            &FileOp::Delete {
+                paths: vec![b],
+                recycle: false
+            },
+            &partial
+        ),
+        None
+    );
+}
+
+/// Copies match the completed basenames while keeping source order and duplicate sources.
+#[test]
+fn redo_copy_membership_keeps_renamed_copy_fallback() {
+    use crate::shell::{Undo, redo_of};
+
+    let a = PathBuf::from(r"C:\fixture\a.txt");
+    let b = PathBuf::from(r"C:\fixture\b.txt");
     let copy = FileOp::Copy {
         sources: vec![a.clone(), b.clone(), a.clone()],
         dest: PathBuf::from(r"D:\dest"),
@@ -1045,16 +1064,6 @@ fn redo_membership_preserves_partial_completion_and_fallbacks() {
             &Undo::Remove(vec![PathBuf::from(r"D:\dest\renamed.txt")])
         ),
         Some(copy)
-    );
-    assert_eq!(
-        redo_of(
-            &FileOp::Delete {
-                paths: vec![b],
-                recycle: false
-            },
-            &partial
-        ),
-        None
     );
 }
 
