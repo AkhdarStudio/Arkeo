@@ -991,7 +991,7 @@ fn redo_membership_preserves_partial_completion_and_fallbacks() {
     assert_eq!(
         redo_of(&moved, &partial),
         Some(FileOp::Move {
-            sources: vec![a.clone(), c.clone(), a.clone()],
+            sources: vec![a.clone(), c, a.clone()],
             dest: PathBuf::from(r"D:\dest"),
         })
     );
@@ -1018,7 +1018,7 @@ fn redo_membership_preserves_partial_completion_and_fallbacks() {
     assert_eq!(
         redo_of(
             &FileOp::Delete {
-                paths: vec![a.clone(), b.clone()],
+                paths: vec![a, b.clone()],
                 recycle: true
             },
             &put_back(&[PathBuf::from(r"C:\fixture\A.txt"), b.clone()])
@@ -1048,7 +1048,7 @@ fn redo_copy_membership_keeps_renamed_copy_fallback() {
     let a = PathBuf::from(r"C:\fixture\a.txt");
     let b = PathBuf::from(r"C:\fixture\b.txt");
     let copy = FileOp::Copy {
-        sources: vec![a.clone(), b.clone(), a.clone()],
+        sources: vec![a.clone(), b, a.clone()],
         dest: PathBuf::from(r"D:\dest"),
     };
     assert_eq!(
