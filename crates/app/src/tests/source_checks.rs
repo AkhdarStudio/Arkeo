@@ -1626,6 +1626,14 @@ const TEST_HOOKS: &[(&str, &str)] = &[
         "app/workspace/settings_panel.rs dropdown_placed_for_test",
         DRAWN,
     ),
+    (
+        "app/workspace/settings_panel.rs localized_inputs_for_test",
+        REACHES,
+    ),
+    (
+        "app/workspace/settings_panel/shortcuts.rs input_for_test",
+        REACHES,
+    ),
     ("app/workspace/settings_panel.rs scroll_for_test", DRAWN),
     (
         "app/workspace/settings_panel.rs settings_panel_for_test",
