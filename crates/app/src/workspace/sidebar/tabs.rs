@@ -229,7 +229,7 @@ impl Sidebar {
                 row_h
             })
             .when(tab.pinned, |d| d.text_size(theme::fs_13()))
-            .ui_row()
+            .map(|d| if horizontal { d.flex().flex_row() } else { d.ui_row() })
             .flex_none()
             .items_center()
             .gap(theme::s_4())
@@ -329,7 +329,8 @@ impl Sidebar {
             },
         );
         let row = if split {
-            row.children(self.tab_halves(ix, active.then_some(tab.active_pane), titles))
+            row.flex_row()
+                .children(self.tab_halves(ix, active.then_some(tab.active_pane), titles))
         } else {
             let title = titles.into_iter().next().unwrap_or_default();
             // Home, Settings and Recycle Bin use their own page icon.

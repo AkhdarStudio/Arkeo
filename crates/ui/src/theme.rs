@@ -90,6 +90,31 @@ impl<T: gpui::Styled> UiDirection for T {}
 /// Default UI font.
 pub const DEFAULT_UI_FONT: &str = "Segoe UI Variable Text";
 
+/// Default Arabic UI font, embedded in the executable (no system installation required).
+pub const ARABIC_UI_FONT: &str = "Noto Sans Arabic";
+
+/// Installs the bundled Arabic regular and semibold faces into this app's text system.
+/// Call before opening windows, so popup windows and text measurements use the same faces.
+pub fn register_fonts(cx: &gpui::App) -> gpui::Result<()> {
+    use std::borrow::Cow;
+
+    cx.text_system().add_fonts(vec![
+        Cow::Borrowed(include_bytes!("../assets/fonts/NotoSansArabic-Regular.ttf")),
+        Cow::Borrowed(include_bytes!(
+            "../assets/fonts/NotoSansArabic-SemiBold.ttf"
+        )),
+    ])
+}
+
+fn default_font(rtl: bool) -> &'static str {
+    if rtl { ARABIC_UI_FONT } else { DEFAULT_UI_FONT }
+}
+
+/// The default UI font for the current interface language (ignores a custom font).
+pub fn default_ui_font() -> &'static str {
+    default_font(is_rtl())
+}
+
 /// User-selected UI font (`None` if unchanged).
 static FONT: parking_lot::RwLock<Option<gpui::SharedString>> = parking_lot::RwLock::new(None);
 
@@ -97,7 +122,7 @@ static FONT: parking_lot::RwLock<Option<gpui::SharedString>> = parking_lot::RwLo
 pub(crate) fn ui_font() -> gpui::SharedString {
     FONT.read()
         .clone()
-        .unwrap_or_else(|| DEFAULT_UI_FONT.into())
+        .unwrap_or_else(|| default_ui_font().into())
 }
 
 /// Sets the UI font (empty string means default). Returns whether it changed.
@@ -2062,6 +2087,12 @@ mod tests {
         ] {
             assert!(!locale_is_rtl(locale), "{locale}");
         }
+    }
+
+    #[test]
+    fn arabic_default_font_does_not_change_other_languages() {
+        assert_eq!(default_font(true), ARABIC_UI_FONT);
+        assert_eq!(default_font(false), DEFAULT_UI_FONT);
     }
 
     /// Inner corners follow the outer ones: a menu's rows, inset from its sides, round off with

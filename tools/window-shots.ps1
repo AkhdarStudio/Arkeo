@@ -2,13 +2,16 @@
 # window with 24 px around it: active, then inactive (Notepad in front, out of the way), plus the
 # whole screen. Logs the pixel colours across the four edges, outside to inside, so the top edge
 # can be compared with the border DWM draws on the other three. Used by window-shots.yml.
-param([ValidateSet('light', 'dark')] [string] $Theme = 'light')
+param(
+  [ValidateSet('light', 'dark')] [string] $Theme = 'light',
+  [ValidateSet('system', 'ar', 'en')] [string] $Language = 'system'
+)
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
 New-Item -ItemType Directory -Force $out | Out-Null
 function Log($m) { Write-Host $m; Add-Content "$out\log.txt" $m }
 $build = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuild
-Log "OS build $build, theme $Theme"
+Log "OS build $build, theme $Theme, language $Language"
 
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
@@ -56,10 +59,16 @@ public static class W {
 $profileDir = Join-Path $env:RUNNER_TEMP 'arkeo-profile'
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Arkeo", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arkeo = $false
-  welcome_seen = $true; theme = $Theme; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false } }
+  welcome_seen = $true; theme = $Theme; language = 'system'; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false } }
 [IO.File]::WriteAllText("$profileDir\Roaming\Arkeo\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKEO_NO_FOLDER_HANDLER = '1'; $env:ARKEO_UNINSTALL_SANDBOX = '1'
+
+if ($Language -eq 'system') {
+  Remove-Item Env:ARKEO_LANG -ErrorAction SilentlyContinue
+} else {
+  $env:ARKEO_LANG = $Language
+}
 
 $proc = Start-Process (Join-Path $PWD 'target\debug\arkeo.exe') 'C:\Windows' -PassThru
 $window = [IntPtr]::Zero
@@ -88,6 +97,19 @@ function Shot($name) {
 
 [W]::SetForegroundWindow($window) | Out-Null; Start-Sleep 2
 Shot 'active'
+if ($Language -eq 'ar') {
+  # Same executable and disposable profile: record real layouts at two window widths.
+  [W]::MoveWindow($window, 40, 40, 780, 600, $true) | Out-Null; Start-Sleep 2
+  Shot 'arabic-narrow'
+  [W]::MoveWindow($window, 40, 40, 1160, 700, $true) | Out-Null; Start-Sleep 2
+  Shot 'arabic-wide'
+  '{"v":1,"cmd":"run","id":"open_settings"}' | & (Join-Path $PWD 'target\debug\arkeo.exe') --api -
+  if ($LASTEXITCODE -ne 0) { throw 'Opening Settings through the API failed' }
+  Start-Sleep 3
+  Shot 'arabic-settings'
+  [W]::MoveWindow($window, 40, 40, 780, 600, $true) | Out-Null; Start-Sleep 2
+  Shot 'arabic-settings-narrow'
+}
 $notepad = Start-Process notepad -PassThru; Start-Sleep 3; $notepad.Refresh()
 [W]::MoveWindow($notepad.MainWindowHandle, 1100, 650, 300, 200, $true) | Out-Null
 [W]::SetForegroundWindow($notepad.MainWindowHandle) | Out-Null; Start-Sleep 2

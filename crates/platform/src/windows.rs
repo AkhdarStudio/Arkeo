@@ -430,7 +430,7 @@ pub fn supports_mica() -> bool {
     status.is_ok() && info.dwMajorVersion >= 10 && info.dwBuildNumber >= 22000
 }
 
-/// UI language: `ARKEO_LANG` wins, otherwise the user locale. Traditional Chinese locales
+/// UI language: `ARKEO_LANG` wins, otherwise the Windows display language. Traditional Chinese locales
 /// (TW, HK, MO, Hant) map to zh-TW, other Chinese ones (CN, SG, Hans, plain zh) to zh-CN,
 /// Japanese, German, Spanish, Portuguese and Arabic ones to ja, de, es, pt-BR and ar, everything else to
 /// English.
@@ -448,7 +448,13 @@ pub fn ui_locale() -> String {
 /// UI language Windows itself is set to (`zh-TW`, `zh-CN`, `ja`, `de`, `es`, `pt-BR`, `ar` or `en`), ignoring `ARKEO_LANG` and the
 /// Language setting.
 pub(crate) fn system_locale() -> &'static str {
-    locale_for(&user_locale_name())
+    preferred_ui_locale(system_display_locale(), &user_locale_name())
+}
+
+/// Follow the display language, not an unrelated regional date/number format. Fall back to
+/// the regional locale only when the display language is unavailable or unsupported.
+fn preferred_ui_locale(display: Option<&'static str>, regional: &str) -> &'static str {
+    display.unwrap_or_else(|| locale_for(regional))
 }
 
 /// The user's locale name as Windows reports it (`zh-HK`, `en-US`), empty if it can't be read.
@@ -488,7 +494,7 @@ pub fn text_locale(ui: &str, system: &str) -> Option<&'static str> {
 
 /// The language Windows shows its own texts in (File Explorer's type names), as one of Arkeo's
 /// locales; `None` when Arkeo has no translation for it. Not the regional format of
-/// [`system_locale`].
+/// [`user_locale_name`].
 pub fn system_display_locale() -> Option<&'static str> {
     let mut buf = [0u16; 85];
     // SAFETY: no arguments.
@@ -793,6 +799,14 @@ mod locale_tests {
                 assert_eq!(text_locale(ui, system), None, "{ui} on {system}");
             }
         }
+    }
+
+    #[test]
+    fn system_language_prefers_display_language_over_region() {
+        assert_eq!(preferred_ui_locale(Some("ar"), "en-US"), "ar");
+        assert_eq!(preferred_ui_locale(Some("en"), "ar-EG"), "en");
+        assert_eq!(preferred_ui_locale(None, "ar-EG"), "ar");
+        assert_eq!(preferred_ui_locale(None, "fr-FR"), "en");
     }
 
     #[test]

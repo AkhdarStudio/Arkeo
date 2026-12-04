@@ -342,11 +342,12 @@ impl super::sidebar::Sidebar {
             .flex_none()
             .h(theme::h_row_side())
             // The places and tabs' left edge, so its icon and text line up with theirs (#686).
-            .ml(theme::s_12())
-            .mr(theme::s_8())
+            .map(|d| if theme::is_rtl() {
+                d.mr(theme::s_12()).ml(theme::s_8())
+            } else { d.ml(theme::s_12()).mr(theme::s_8()) })
             // Its bottom lines up with the paper's.
             .mb(theme::paper_gap())
-            .pl(theme::s_8())
+            .map(|d| if theme::is_rtl() { d.pr(theme::s_8()) } else { d.pl(theme::s_8()) })
             .ui_row()
             .items_center()
             .gap(theme::s_8())

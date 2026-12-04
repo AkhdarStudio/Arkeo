@@ -56,6 +56,7 @@ fn arabic_window(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTest
     wait_until(cx, &view, "folder loaded", loaded(r"C:\arabic"));
     cx.simulate_resize(gpui::size(px(1200.), px(800.)));
     cx.update(|_, cx| {
+        theme::register_fonts(cx).expect("bundled Arabic fonts load");
         let store = SettingsStore::global(cx);
         crate::follow_settings::follow_language_setting(&store, cx);
     });
@@ -118,4 +119,26 @@ fn arabic_sidebar_resizes_from_the_right_edge(cx: &mut TestAppContext) {
     let sidebar = cx.debug_bounds("sidebar-column").expect("sidebar drawn");
     assert!((sidebar.right() - width).abs() < px(1.));
     assert!((sidebar.size.width - scaled).abs() < px(1.));
+}
+
+/// The close overlay and split-pane halves are positioned in physical tab-strip coordinates.
+#[gpui::test]
+fn arabic_horizontal_tab_title_does_not_overlap_close_button(cx: &mut TestAppContext) {
+    let _restore = RestoreUi::new();
+    let (_ws, cx) = arabic_window(cx);
+    cx.update(|_, cx| {
+        SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(
+                |s| s.tab_layout = crate::settings::TabLayout::Horizontal,
+                cx,
+            );
+        });
+    });
+    redraw(cx);
+    let title = cx.debug_bounds("tab-title-0").expect("tab title drawn");
+    let close = cx.debug_bounds("tab-close-0").expect("close button drawn");
+    assert!(
+        title.right() <= close.left(),
+        "title {title:?}, close {close:?}"
+    );
 }

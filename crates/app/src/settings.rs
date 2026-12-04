@@ -2207,6 +2207,15 @@ mod tests {
         assert_eq!(Settings::default().language, Language::System);
     }
 
+    #[test]
+    fn first_launch_uses_system_language_and_default_font() {
+        for bytes in [b"{}".as_slice(), b"{\"show_hidden\":true}".as_slice()] {
+            let settings = parse_settings(bytes, Path::new("settings.json")).unwrap();
+            assert_eq!(settings.language, Language::System);
+            assert!(settings.font.is_empty());
+        }
+    }
+
     /// 0.10's enum: three variants, same rename rule. It must read what this version saves.
     #[derive(Deserialize)]
     #[serde(rename_all = "snake_case")]

@@ -1245,6 +1245,9 @@ impl Explorer {
         self.refresh_flash
             .list(div(), window)
             .id("file-list")
+            // This view's columns, icon positions and hit tests use physical left-to-right
+            // geometry. Do not inherit the interface labels' right alignment.
+            .text_left()
             .debug_selector(|| "file-list".to_owned())
             .a11y_list(|| self.list_a11y_label(), count)
             .key_context("FileList")

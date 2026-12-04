@@ -523,7 +523,7 @@ fn font_card(s: &Settings, fonts: &std::rc::Rc<Vec<SharedString>>, ui: &Ui) -> A
             .enumerate()
             .map(|(ix, (_, name))| {
                 if ix == 0 {
-                    SharedString::from(theme::DEFAULT_UI_FONT)
+                    SharedString::from(theme::default_ui_font())
                 } else {
                     SharedString::from(name.to_string())
                 }

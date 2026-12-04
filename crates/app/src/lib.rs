@@ -421,6 +421,9 @@ fn app_main(mut args: Args) {
         app
     };
     app.run(move |cx: &mut App| {
+        if let Err(error) = theme::register_fonts(cx) {
+            log::warn!("bundled Arabic fonts could not be loaded: {error}");
+        }
         start_type_names(cx);
         platform::sys::sync_ui_settings(cx);
         frame_probe::init();
