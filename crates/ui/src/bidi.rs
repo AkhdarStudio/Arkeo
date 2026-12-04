@@ -1,0 +1,96 @@
+//! Display-only bidi boundaries for mixed-script UI phrases. Never add these controls to stored
+//! paths, queries or clipboard text. Text alignment alone does not set a shaper's reading order.
+
+/// A right-to-left phrase isolated from the surrounding (potentially LTR) paragraph.
+pub fn rtl_isolate(text: &str) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
+    format!("\u{2067}{text}\u{2069}")
+}
+
+/// A status summary whose independently directed phrases are separated by a middle dot.
+/// FSI lets a count with an Arabic label read RTL while a size such as `1.2 MB` stays LTR.
+pub fn rtl_summary(text: &str) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
+    let parts = text
+        .split(" · ")
+        .map(|part| format!("\u{2068}{part}\u{2069}"))
+        .collect::<Vec<_>>()
+        .join(" · ");
+    rtl_isolate(&parts)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arabic_summary_preserves_numbers_and_isolates_each_phrase() {
+        let text = "106 عناصر · 22 عناصر مخفية (Ctrl+H للإظهار)";
+        let display = rtl_summary(text);
+        assert_eq!(display.matches('\u{2068}').count(), 2);
+        assert_eq!(display.matches('\u{2069}').count(), 3);
+        assert_eq!(
+            display
+                .chars()
+                .filter(|c| !matches!(c, '\u{2067}' | '\u{2068}' | '\u{2069}'))
+                .collect::<String>(),
+            text
+        );
+        assert!(rtl_summary("").is_empty());
+        assert!(rtl_isolate("").is_empty());
+    }
+
+    #[gpui::test]
+    fn arabic_search_and_status_shape_in_reading_order(cx: &mut gpui::TestAppContext) {
+        let (_, cx) = cx.add_window_view(|_, cx| crate::text_input::TextInput::new("", cx));
+        cx.update(|window, _| {
+            let shape = |text: &str| {
+                window.text_system().shape_line(
+                    text.to_owned().into(),
+                    gpui::px(14.),
+                    &[gpui::TextRun {
+                        len: text.len(),
+                        font: window.text_style().font(),
+                        ..Default::default()
+                    }],
+                    None,
+                )
+            };
+            let x = |line: &gpui::ShapedLine, index| {
+                line.runs
+                    .iter()
+                    .flat_map(|r| &r.glyphs)
+                    .find(|g| g.index == index)
+                    .expect("glyph for the first character")
+                    .position
+                    .x
+            };
+            let hint = rtl_isolate("بحث في mohmd (Ctrl+F)");
+            let line = shape(&hint);
+            assert!(
+                x(&line, hint.find('ب').unwrap()) > x(&line, hint.find("mohmd").unwrap()),
+                "Arabic search verb on the right of the folder name"
+            );
+            assert!(
+                x(&line, hint.find("mohmd").unwrap()) < x(&line, hint.find("Ctrl").unwrap()),
+                "folder and shortcut retain LTR order"
+            );
+            let summary = rtl_summary("106 عناصر · 22 عناصر مخفية");
+            let line = shape(&summary);
+            let count = summary.find("106").unwrap();
+            assert!(
+                x(&line, count) > x(&line, summary.find("22").unwrap()),
+                "item count precedes hidden count from the right"
+            );
+            assert!(x(&line, count) < x(&line, count + 1));
+            assert!(
+                x(&line, count + 1) < x(&line, count + 2),
+                "digits are never reversed"
+            );
+        });
+    }
+}

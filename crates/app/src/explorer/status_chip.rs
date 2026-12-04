@@ -87,6 +87,17 @@ impl Explorer {
             return None;
         }
         let (info, selection) = texts.unwrap_or_default();
+        // Keep the source and screen-reader text untouched. Each displayed count/size phrase
+        // gets its own bidi context, inside a right-to-left summary, so adjacent numbers cannot
+        // migrate across the separator or attach to another count's Arabic label.
+        let (info, selection) = if theme::is_rtl() {
+            (
+                arkeo_ui::bidi::rtl_summary(&info),
+                selection.map(|s| arkeo_ui::bidi::rtl_summary(&s)),
+            )
+        } else {
+            (info, selection)
+        };
         Some(
             div()
                 .id("status-row")

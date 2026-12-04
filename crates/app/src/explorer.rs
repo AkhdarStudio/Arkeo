@@ -1066,8 +1066,10 @@ impl Explorer {
             TextInput::dynamic_placeholder(|| t!("path.placeholder").into_owned(), cx).path_mode()
         });
         let input_focus = path_input.read(cx).focus_handle(cx);
-        let filter_input = cx
-            .new(|cx| TextInput::dynamic_placeholder(|| t!("filter.placeholder").into_owned(), cx));
+        let filter_input = cx.new(|cx| {
+            TextInput::dynamic_placeholder(|| t!("filter.placeholder").into_owned(), cx)
+                .isolate_rtl_placeholder()
+        });
         // Thumbnail and system icon cache is shared app-wide; repaint when new images load.
         let media = MediaStore::global(&services, cx);
         let settings = SettingsStore::global(cx);
