@@ -7213,6 +7213,15 @@ undo.missing:
   es: "No se puede deshacer: %{name} ya no está"
   pt-BR: "Não é possível desfazer: %{name} não está mais lá"
   ja: "元に戻せません: %{name} は既にありません"
+error.unsupported:
+  en: "This operation is not supported here"
+  ar: "هذه العملية غير مدعومة هنا"
+  zh-TW: "這裡不支援此操作"
+  zh-CN: "此处不支持此操作"
+  de: "Dieser Vorgang wird hier nicht unterstützt"
+  es: "Esta operación no está disponible aquí"
+  pt-BR: "Esta operação não é suportada aqui"
+  ja: "ここではこの操作はサポートされていません"
 undo.unsupported:
   en: "Undo isn't available here"
   ar: "التراجع غير متاح هنا"

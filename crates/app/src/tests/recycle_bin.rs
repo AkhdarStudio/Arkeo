@@ -3,6 +3,26 @@
 use super::screen::{self, Node, Screen};
 use super::*;
 
+/// Use the same routing layers as app startup, not a direct FakeShell: missing forwarding in
+/// RemoteShell must fail the sidebar and bin-page tests, even for purely local folders.
+pub(super) fn setup_recycle_workspace<'a>(
+    cx: &'a mut TestAppContext,
+    fs: Arc<FakeFs>,
+    shell: Arc<FakeShell>,
+    start: &str,
+) -> (Entity<Workspace>, &'a mut VisualTestContext) {
+    let remotes = crate::remote_shell::test_remotes();
+    let services = Services {
+        fs: Arc::new(arkeo_remote::RoutingFs::new(fs, Arc::clone(&remotes))),
+        shell: Arc::new(crate::remote_shell::RemoteShell::new(
+            shell,
+            Arc::clone(&remotes),
+        )),
+        remotes,
+    };
+    setup_workspace_services(cx, services, PathBuf::from(start))
+}
+
 /// Sizes the window to show the page and connects a screen reader to it.
 pub(super) fn read_bin(cx: &mut VisualTestContext) {
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
@@ -174,7 +194,7 @@ fn a_late_recycle_bin_window_shows_in_the_page_opened_early(cx: &mut TestAppCont
     use arkeo_core::takeover::Target;
     let fs = FakeFs::new();
     fs.insert_many(r"C:\home", 1);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\home");
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::default(), r"C:\home");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &first, "load", loaded(r"C:\home"));
     let merge = |cx: &mut VisualTestContext, target: &Target| {
@@ -219,7 +239,7 @@ fn the_newest_early_mark_takes_the_late_window(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_many(r"C:\home", 1);
     fs.insert_many(r"C:\work", 2);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\home");
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::default(), r"C:\home");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &first, "load", loaded(r"C:\home"));
     let work = Target::Folder(PathBuf::from(r"C:\work"));
@@ -274,7 +294,7 @@ fn recycle_bin_page_restores_and_purges(cx: &mut TestAppContext) {
         item("new.txt", 300, 2),
         item("mid.txt", 200, 3),
     ];
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::clone(&shell), r"C:\o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\o"));
     read_bin(cx);
@@ -541,7 +561,7 @@ fn open_bin_page<'a>(
 ) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(shell), r"C:\o");
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::clone(shell), r"C:\o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\o"));
     read_bin(cx);
@@ -717,7 +737,7 @@ fn sidebar_empty_confirms_then_runs_without_listing(cx: &mut TestAppContext) {
     *shell.empty_gate.lock() = Some(gate);
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::clone(&shell), r"C:\o");
     read_bin(cx);
 
     ask_sidebar_empty(cx);
@@ -795,7 +815,7 @@ fn sidebar_empty_reports_errors_and_can_run_again(cx: &mut TestAppContext) {
     *shell.empty_error.lock() = Some("access denied".into());
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", Vec::new());
-    let (_, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (_, cx) = setup_recycle_workspace(cx, fs, Arc::clone(&shell), r"C:\o");
     read_bin(cx);
     ask_sidebar_empty(cx);
     answer(cx, true);
@@ -854,7 +874,7 @@ fn sidebar_empty_finishes_after_its_window_closes(cx: &mut TestAppContext) {
     *shell.empty_gate.lock() = Some(gate);
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", Vec::new());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::clone(&shell), r"C:\o");
     read_bin(cx);
     ask_sidebar_empty(cx);
     answer(cx, true);
@@ -888,8 +908,8 @@ fn sidebar_empty_rechecks_the_shared_slot_across_windows(cx: &mut TestAppContext
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", Vec::new());
     let mut other_app = cx.clone();
-    let (_, first) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\o");
-    let (_, second) = setup_workspace_with(&mut other_app, fs, Arc::clone(&shell), r"C:\o");
+    let (_, first) = setup_recycle_workspace(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\o");
+    let (_, second) = setup_recycle_workspace(&mut other_app, fs, Arc::clone(&shell), r"C:\o");
     read_bin(first);
     read_bin(second);
     ask_sidebar_empty(first);

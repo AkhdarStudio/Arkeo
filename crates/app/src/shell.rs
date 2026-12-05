@@ -147,7 +147,7 @@ pub(crate) enum ShellError {
     #[error("{}", t!("error.open_blocked", error = .0.message()))]
     OpenBlocked(#[source] OsError),
     /// Not available on this shell (default trait implementations).
-    #[error("{}", t!("undo.unsupported"))]
+    #[error("{}", t!("error.unsupported"))]
     Unsupported,
     /// A required environment variable (named) is not set.
     #[error("{0}")]

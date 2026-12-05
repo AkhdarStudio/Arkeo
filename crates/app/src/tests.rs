@@ -2146,7 +2146,7 @@ fn open_recycle_page<'a>(
             is_dir: false,
         })
         .collect();
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(shell), r"C:\o");
+    let (ws, cx) = recycle_bin::setup_recycle_workspace(cx, fs, Arc::clone(shell), r"C:\o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\o"));
     recycle_bin::read_bin(cx);
