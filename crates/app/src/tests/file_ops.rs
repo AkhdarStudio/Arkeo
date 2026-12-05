@@ -902,3 +902,253 @@ fn redo_replays_what_the_operation_actually_did() {
         })
     );
 }
+
+/// Completion used to compare each source with every completed path on the UI thread.
+/// Exercise the real redo builder at the size of the reported recycle operation, with the
+/// undo records in another order; the output must retain the original operation's order.
+#[test]
+fn redo_of_100k_recycled_paths_keeps_source_order() {
+    use crate::shell::{PutBack, Undo, redo_of};
+
+    let paths: Vec<_> = (0..100_000)
+        .map(|i| PathBuf::from(format!(r"C:\fixture\item_{i:06}.txt")))
+        .collect();
+    let undo = Undo::PutBack(
+        paths
+            .iter()
+            .rev()
+            .map(|p| PutBack {
+                now: format!(
+                    r"C:\$Recycle.Bin\{}",
+                    p.file_name().unwrap().to_string_lossy()
+                ),
+                parent: p.parent().unwrap().to_path_buf(),
+                name: p.file_name().unwrap().to_string_lossy().into_owned(),
+            })
+            .collect(),
+    );
+    let recycle = FileOp::Delete {
+        paths,
+        recycle: true,
+    };
+    let start = Instant::now();
+    let redone = redo_of(&recycle, &undo);
+    let elapsed = start.elapsed();
+    assert_eq!(redone, Some(recycle));
+    // A generous regression ceiling, not a frame-time or end-to-end delete benchmark.
+    assert!(
+        elapsed < Duration::from_secs(10),
+        "redo preparation took {elapsed:?}"
+    );
+}
+
+/// A cancelled/partially completed operation only redoes reached sources, and preserves source
+/// order and the existing fallback when the undo records name different paths.
+#[test]
+fn redo_membership_preserves_partial_completion_and_fallbacks() {
+    use crate::shell::{PutBack, Undo, redo_of};
+
+    let a = PathBuf::from(r"C:\fixture\a.txt");
+    let b = PathBuf::from(r"C:\fixture\b.txt");
+    let c = PathBuf::from(r"C:\fixture\c.txt");
+    let put_back = |paths: &[PathBuf]| {
+        Undo::PutBack(
+            paths
+                .iter()
+                .map(|p| PutBack {
+                    now: format!(
+                        r"C:\$Recycle.Bin\{}",
+                        p.file_name().unwrap().to_string_lossy()
+                    ),
+                    parent: p.parent().unwrap().to_path_buf(),
+                    name: p.file_name().unwrap().to_string_lossy().into_owned(),
+                })
+                .collect(),
+        )
+    };
+    let paths = vec![a.clone(), b.clone(), c.clone(), a.clone()];
+    let partial = put_back(&[c.clone(), a.clone()]);
+    let recycle = FileOp::Delete {
+        paths: paths.clone(),
+        recycle: true,
+    };
+    assert_eq!(
+        redo_of(&recycle, &partial),
+        Some(FileOp::Delete {
+            paths: vec![a.clone(), c.clone(), a.clone()],
+            recycle: true,
+        })
+    );
+    assert_eq!(
+        redo_of(&recycle, &put_back(&[])),
+        None,
+        "cancelled before any item"
+    );
+    let moved = FileOp::Move {
+        sources: paths,
+        dest: PathBuf::from(r"D:\dest"),
+    };
+    assert_eq!(
+        redo_of(&moved, &partial),
+        Some(FileOp::Move {
+            sources: vec![a.clone(), c, a.clone()],
+            dest: PathBuf::from(r"D:\dest"),
+        })
+    );
+    let renamed = FileOp::RenameMany {
+        items: vec![(b.clone(), "new-b".into()), (a.clone(), "new-a".into())],
+    };
+    assert_eq!(
+        redo_of(&renamed, &partial),
+        Some(FileOp::RenameMany {
+            items: vec![(a.clone(), "new-a".into())]
+        })
+    );
+    // Preserve the fallback order, including duplicate undo records.
+    let other = PathBuf::from(r"C:\elsewhere\other.txt");
+    let fallback = put_back(&[other.clone(), other.clone()]);
+    assert_eq!(
+        redo_of(&recycle, &fallback),
+        Some(FileOp::Delete {
+            paths: vec![other.clone(), other],
+            recycle: true,
+        })
+    );
+    // The hashed lookup must keep Path equality; don't introduce case-folding here.
+    assert_eq!(
+        redo_of(
+            &FileOp::Delete {
+                paths: vec![a, b.clone()],
+                recycle: true
+            },
+            &put_back(&[PathBuf::from(r"C:\fixture\A.txt"), b.clone()])
+        ),
+        Some(FileOp::Delete {
+            paths: vec![b.clone()],
+            recycle: true
+        })
+    );
+    assert_eq!(
+        redo_of(
+            &FileOp::Delete {
+                paths: vec![b],
+                recycle: false
+            },
+            &partial
+        ),
+        None
+    );
+}
+
+/// Copies match the completed basenames while keeping source order and duplicate sources.
+#[test]
+fn redo_copy_membership_keeps_renamed_copy_fallback() {
+    use crate::shell::{Undo, redo_of};
+
+    let a = PathBuf::from(r"C:\fixture\a.txt");
+    let b = PathBuf::from(r"C:\fixture\b.txt");
+    let copy = FileOp::Copy {
+        sources: vec![a.clone(), b, a.clone()],
+        dest: PathBuf::from(r"D:\dest"),
+    };
+    assert_eq!(
+        redo_of(&copy, &Undo::Remove(vec![PathBuf::from(r"D:\dest\a.txt")])),
+        Some(FileOp::Copy {
+            sources: vec![a.clone(), a],
+            dest: PathBuf::from(r"D:\dest")
+        })
+    );
+    assert_eq!(
+        redo_of(
+            &copy,
+            &Undo::Remove(vec![PathBuf::from(r"D:\dest\renamed.txt")])
+        ),
+        Some(copy)
+    );
+}
+
+/// Runs selection -> background shell -> foreground completion -> watcher refresh -> Undo/Redo
+/// with 100k fake files. The fake shell replaces the directory snapshot as a batch so its test fixture doesn't
+/// itself perform quadratic per-file vector removals. No real files or Recycle Bin are touched.
+#[gpui::test]
+fn recycle_100k_finishes_and_remains_undoable(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    let dir = Path::new(r"C:\large-recycle");
+    fs.insert_dir(
+        dir,
+        (0..100_000)
+            .map(|i| file(&format!("item_{i:06}.txt"), 0))
+            .collect(),
+    );
+    let shell = Arc::new(FakeShell::default());
+    let changed_fs = Arc::clone(&fs);
+    *shell.on_op.lock() = Some(Box::new(move |op| {
+        if let FileOp::Delete { paths, .. } = op {
+            assert_eq!(paths.len(), 100_000);
+            changed_fs.remove_dir(dir);
+            changed_fs.insert_dir(dir, vec![]);
+            changed_fs.emit(dir, &arkeo_core::fs::WatchEvent::Rescan);
+        }
+    }));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\large-recycle");
+    wait_until(cx, &view, "load 100k", loaded(r"C:\large-recycle"));
+    wait_watcher(&fs, dir);
+    cx.simulate_keystrokes("ctrl-a delete");
+    wait_until(cx, &view, "100k completion and watcher", |v| {
+        v.running.count() == 0 && names(v).is_empty() && shell.ops().len() == 1
+    });
+    view.update(cx, |v, _| assert!(v.selection.is_empty()));
+    // Exercise another UI action after completion, and the recorded large undo/redo pair.
+    cx.simulate_keystrokes("ctrl-z");
+    wait_until(cx, &view, "100k undo", |v| {
+        v.running.count() == 0 && shell.undone.lock().len() == 1
+    });
+    cx.simulate_keystrokes("ctrl-y");
+    wait_until(cx, &view, "100k redo", |v| {
+        v.running.count() == 0 && shell.ops().len() == 2
+    });
+    assert_eq!(shell.ops()[0], shell.ops()[1]);
+}
+
+/// A completed recycle can outrun watcher notifications. Don't select an unrelated survivor
+/// while any deleted item remains in the view; after the last batch, clamp the old cursor.
+#[gpui::test]
+fn recycle_reselection_waits_for_delayed_watcher_then_selects_survivor(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    let dir = Path::new(r"C:\delayed-recycle");
+    let deleted: Vec<_> = (0..3000)
+        .map(|i| file(&format!("gone-{i:04}"), 0))
+        .collect();
+    fs.insert_dir(dir, deleted.clone());
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(
+        cx,
+        Arc::clone(&fs),
+        Arc::clone(&shell),
+        r"C:\delayed-recycle",
+    );
+    wait_until(cx, &view, "load", loaded(r"C:\delayed-recycle"));
+    wait_watcher(&fs, dir);
+    // Set the cursor at the end before selecting everything, as in the reported workload.
+    cx.simulate_keystrokes("end ctrl-a delete");
+    wait_until(cx, &view, "completed before watcher", |v| {
+        v.running.count() == 0 && shell.ops().len() == 1
+    });
+    let mut last_batch = deleted[2750..].to_vec();
+    last_batch.push(file("survivor", 1));
+    fs.remove_dir(dir);
+    fs.insert_dir(dir, last_batch);
+    fs.emit(dir, &arkeo_core::fs::WatchEvent::Rescan);
+    wait_until(cx, &view, "last 250 deleted items still visible", |v| {
+        names(v).len() == 251
+    });
+    view.update(cx, |v, _| {
+        assert!(v.selection.is_empty(), "watcher has not caught up");
+    });
+    fs.remove_dir(dir);
+    fs.insert_dir(dir, vec![file("survivor", 1)]);
+    fs.emit(dir, &arkeo_core::fs::WatchEvent::Rescan);
+    wait_until(cx, &view, "survivor selected after final batch", |v| {
+        names(v) == ["survivor"] && selected_name(v).as_deref() == Some("survivor")
+    });
+}

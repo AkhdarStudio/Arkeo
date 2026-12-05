@@ -3,6 +3,7 @@
 //! Methods that block or run third-party code (`load_places`, `open`) must be called off the UI thread.
 //! Pure methods (`expand_env`, `format_time`) are fine on the UI thread.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -621,10 +622,14 @@ pub(crate) fn redo_of(op: &FileOp, undo: &Undo) -> Option<FileOp> {
         Undo::PutBack(items) => items.iter().map(|i| i.parent.join(&i.name)).collect(),
         Undo::Remove(_) => Vec::new(),
     };
+    // This runs when an operation completes on the UI thread. A linear search for each
+    // source is quadratic (five billion path comparisons for 100k recycled items). Borrow
+    // the completed paths so membership is hashed without copying them or changing path equality.
+    let completed: HashSet<&Path> = done.iter().map(PathBuf::as_path).collect();
     let reached = |sources: &[PathBuf]| -> Vec<PathBuf> {
         let kept: Vec<PathBuf> = sources
             .iter()
-            .filter(|s| done.contains(s))
+            .filter(|s| completed.contains(s.as_path()))
             .cloned()
             .collect();
         if kept.is_empty() { done.clone() } else { kept }
@@ -651,7 +656,7 @@ pub(crate) fn redo_of(op: &FileOp, undo: &Undo) -> Option<FileOp> {
         FileOp::RenameMany { items } => {
             let items: Vec<_> = items
                 .iter()
-                .filter(|(path, _)| done.contains(path))
+                .filter(|(path, _)| completed.contains(path.as_path()))
                 .cloned()
                 .collect();
             (!items.is_empty()).then_some(FileOp::RenameMany { items })
@@ -659,13 +664,13 @@ pub(crate) fn redo_of(op: &FileOp, undo: &Undo) -> Option<FileOp> {
         // A copy cancelled halfway: copy again the sources whose copies were made (same name),
         // or all of them when the copies were renamed ("x - Copy").
         FileOp::Copy { sources, dest } => {
-            let made: Vec<&std::ffi::OsStr> = match undo {
+            let made: HashSet<&std::ffi::OsStr> = match undo {
                 Undo::Remove(paths) => paths.iter().filter_map(|p| p.file_name()).collect(),
-                Undo::PutBack(_) => Vec::new(),
+                Undo::PutBack(_) => HashSet::new(),
             };
             let kept: Vec<PathBuf> = sources
                 .iter()
-                .filter(|s| s.file_name().is_some_and(|n| made.contains(&n)))
+                .filter(|s| s.file_name().is_some_and(|n| made.contains(n)))
                 .cloned()
                 .collect();
             Some(FileOp::Copy {

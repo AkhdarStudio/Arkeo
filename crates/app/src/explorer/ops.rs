@@ -391,7 +391,28 @@ pub(super) struct Awaited {
     /// "New folder…" / "New file…" on a folder item, waiting for that folder's listing.
     create: Option<PendingCreate>,
     /// After delete, wait for the items to disappear, then select the item at the old position.
-    reselect: Option<(Vec<Arc<str>>, usize)>,
+    reselect: Option<DeleteReselect>,
+}
+
+/// Waits for the watcher to remove a completed deletion before selecting its replacement.
+/// Hash the deleted names once: each arriving batch scans only the current view, rather than
+/// searching the whole view again for each of potentially 100,000 deleted names.
+struct DeleteReselect {
+    names: HashSet<Arc<str>>,
+    index: usize,
+}
+
+impl DeleteReselect {
+    fn new(names: Vec<Arc<str>>, index: usize) -> Self {
+        Self {
+            names: names.into_iter().collect(),
+            index,
+        }
+    }
+
+    fn ready(&self, entries: &[arkeo_core::Entry]) -> bool {
+        !entries.iter().any(|entry| self.names.contains(&entry.name))
+    }
 }
 
 impl Awaited {
@@ -1562,14 +1583,14 @@ impl Explorer {
     /// Deleted items have left the list: select the item at the old position so Delete can be
     /// pressed again.
     pub(super) fn try_reselect_after_delete(&mut self) {
-        let Some((names, ix)) = &self.awaited.reselect else {
+        let Some(pending) = &self.awaited.reselect else {
             return;
         };
         let Some(view) = self.view() else { return };
-        if names.iter().any(|n| view.iter().any(|e| e.name == *n)) {
+        if !pending.ready(&view) {
             return; // watcher hasn't caught up yet
         }
-        let ix = *ix;
+        let ix = pending.index;
         self.awaited.reselect = None;
         if !view.is_empty() {
             let ix = ix.min(view.len() - 1);
@@ -2765,9 +2786,9 @@ impl Explorer {
                 if let Some(rename) = follow.rename {
                     self.awaited.rename_when_appears = Some(rename);
                 }
-                if let Some(deleted) = follow.deleted {
+                if let Some((names, index)) = follow.deleted {
                     self.selection.clear();
-                    self.awaited.reselect = Some(deleted);
+                    self.awaited.reselect = Some(DeleteReselect::new(names, index));
                     self.try_reselect_after_delete();
                 }
                 self.resolve_cursor();
@@ -2818,6 +2839,43 @@ fn undo_subject(undo: &Undo) -> Option<(String, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delete_reselection_waits_for_the_last_watcher_batch() {
+        use arkeo_core::{Entry, EntryKind};
+
+        let pending = DeleteReselect::new(vec![Arc::from("a"), Arc::from("b")], 42);
+        let entry = |name: &str| Entry::new(name, EntryKind::File, 0, None, 0);
+        assert_eq!(pending.index, 42);
+        assert!(!pending.ready(&[entry("a"), entry("b"), entry("keep")]));
+        assert!(!pending.ready(&[entry("b"), entry("keep")]));
+        assert!(pending.ready(&[entry("keep")]));
+        assert!(pending.ready(&[]));
+        // Match names exactly, as selection and the former nested scan do.
+        assert!(pending.ready(&[entry("A")]));
+    }
+
+    #[test]
+    fn delete_reselection_handles_100k_names_and_unrelated_survivors() {
+        use arkeo_core::{Entry, EntryKind};
+
+        let pending = DeleteReselect::new(
+            (0..100_000)
+                .map(|i| Arc::from(format!("gone-{i}")))
+                .collect(),
+            99_999,
+        );
+        let mut survivors: Vec<_> = (0..100_000)
+            .map(|i| Entry::new(format!("keep-{i}"), EntryKind::File, 0, None, 0))
+            .collect();
+        assert!(pending.ready(&survivors));
+        survivors.push(Entry::new("gone-99999", EntryKind::File, 0, None, 0));
+        assert!(!pending.ready(&survivors));
+        survivors.pop();
+        // Repeated watcher updates reuse the hashed names, rather than rebuilding them.
+        assert!(pending.ready(&survivors[..250]));
+        assert_eq!(pending.names.len(), 100_000);
+    }
 
     #[test]
     fn the_recycle_bin_is_asked_about_once_per_drive() {
