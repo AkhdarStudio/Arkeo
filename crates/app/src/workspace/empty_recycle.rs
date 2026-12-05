@@ -74,7 +74,7 @@ impl Workspace {
             cx.update(|cx| {
                 RecycleBin::finish_empty(cx, id, &result);
                 for handle in cx.windows() {
-                    if let Some(handle) = handle.downcast::<Workspace>() {
+                    if let Some(handle) = handle.downcast::<Self>() {
                         let _ = handle.update(cx, |workspace, _, cx| {
                             workspace.refresh_disk_space(cx);
                         });

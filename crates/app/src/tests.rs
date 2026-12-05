@@ -939,7 +939,8 @@ impl Shell for FakeShell {
         if let Some(gate) = gate {
             let _ = gate.recv_timeout(Duration::from_secs(20));
         }
-        if let Some(why) = self.empty_error.lock().clone() {
+        let error = self.empty_error.lock().clone();
+        if let Some(why) = error {
             return Err(ShellError::Io(std::io::Error::other(why)));
         }
         self.recycled.lock().clear();

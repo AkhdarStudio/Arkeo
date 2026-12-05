@@ -102,7 +102,6 @@ struct Row {
     detail: String,
     state: JobState,
     fraction: Option<f32>,
-    stopping: bool,
     cancellable: bool,
     progress: Arc<OpProgress>,
     /// Undo history id, while the operation can still be undone.
@@ -191,7 +190,6 @@ impl Explorer {
                 detail: job.detail(),
                 state: job.state.clone(),
                 fraction: job.fraction(),
-                stopping: job.progress.cancel.load(Ordering::Relaxed),
                 cancellable: job.cancellable(),
                 progress: Arc::clone(&job.progress),
                 undo: job
@@ -499,7 +497,9 @@ fn job_row(ix: usize, mut row: Row, cx: &mut Context<Explorer>) -> AnyElement {
     let running = row.state == JobState::Running;
     let failed = matches!(row.state, JobState::Failed(_));
     let trailing = match &row.state {
-        JobState::Running if row.cancellable && !row.stopping => Some(cancel_button(ix, &row, cx)),
+        JobState::Running if row.cancellable && !row.progress.cancel.load(Ordering::Relaxed) => {
+            Some(cancel_button(ix, &row, cx))
+        }
         // Failed on some items: Retry those (what was done, if anything, stays undoable via
         // Ctrl+Z).
         JobState::Failed(_) if row.retry => Some(retry_button(ix, row.id, cx)),
