@@ -285,6 +285,7 @@ impl Render for Workspace {
             .children(update_page::update_notice(cx))
             .children(self.dialogs.net())
             .children(self.dialogs.archive_password())
+            .children(self.render_empty_recycle(cx))
             .children(self.saved.panel())
             .children(self.palette.open.as_ref().map(|(palette, _)| {
                 // Ctrl+T: clicking the backdrop closes it.

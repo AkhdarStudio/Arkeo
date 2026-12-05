@@ -55,7 +55,7 @@ const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         }
         A::EjectDrive(_) => Icon::ArrowUp,
         A::FormatDrive(_) => Icon::Drive,
-        A::DiskCleanup(_) => Icon::Trash,
+        A::DiskCleanup(_) | A::EmptyRecycleBin => Icon::Trash,
         A::DisconnectDrive(_) => Icon::Power,
         A::MapDrive => Icon::NetDrive,
         A::ToggleSearchNetwork(_) => Icon::Search,
@@ -133,6 +133,7 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         A::ToggleFollow(_) => 14,
         // A heading's own Hide, kept apart from the sections list under it (#465).
         A::HideSection(_) => 15,
+        A::EmptyRecycleBin => 16,
     }
 }
 
@@ -587,8 +588,12 @@ impl Workspace {
 
     /// Whether a menu row can run now; one that can't is shown gray (Reopen closed tab with none
     /// closed).
-    fn menu_row_enabled(&self, action: &SidebarAction) -> bool {
-        !matches!(action, SidebarAction::ReopenClosedTab) || !self.closed.is_empty()
+    fn menu_row_enabled(&self, action: &SidebarAction, cx: &App) -> bool {
+        match action {
+            SidebarAction::ReopenClosedTab => !self.closed.is_empty(),
+            SidebarAction::EmptyRecycleBin => !crate::recycle_bin::RecycleBin::is_busy(cx),
+            _ => true,
+        }
     }
 
     /// The tab, sidebar or history menu's panel, drawn in its own window. It looks like the file
@@ -628,7 +633,7 @@ impl Workspace {
             // Where a history folder is, so two folders of the same name tell apart.
             let detail = menu_detail(&action);
             let shortcut = self.menu_shortcut(&action, cx);
-            let enabled = self.menu_row_enabled(&action);
+            let enabled = self.menu_row_enabled(&action, cx);
             // A shown section's row in the menu of the sidebar's empty space has its check.
             let checked = matches!(
                 action,

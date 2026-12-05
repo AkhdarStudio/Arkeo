@@ -444,6 +444,10 @@ impl Sidebar {
                 t!("sidebar.remove_favorite").to_string().into(),
                 SidebarAction::SetRecyclePinned(false),
             ),
+            (
+                t!("recycle.empty_bin").to_string().into(),
+                SidebarAction::EmptyRecycleBin,
+            ),
         ];
         let row = div()
             .id("open-recycle")

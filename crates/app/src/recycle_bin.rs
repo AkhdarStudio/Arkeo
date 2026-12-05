@@ -190,7 +190,14 @@ pub(crate) struct RecycleBin {
 /// than the page, so closing and reopening the page while the bin empties can't start emptying the
 /// same items again.
 #[derive(Default)]
-struct Running(Option<(Job, Arc<OpProgress>)>);
+struct Running(Option<Run>);
+
+struct Run {
+    job: Job,
+    progress: Arc<OpProgress>,
+    /// Windows' bulk empty operation has no progress or cancel callbacks.
+    empty: bool,
+}
 
 impl gpui::Global for Running {}
 
@@ -338,13 +345,40 @@ impl RecycleBin {
 
     /// The restore or permanent delete running now, from this page or an earlier one.
     fn busy(cx: &App) -> Option<Job> {
-        cx.try_global::<Running>()?.0.as_ref().map(|(job, _)| *job)
+        cx.try_global::<Running>()?.0.as_ref().map(|run| run.job)
+    }
+
+    /// Whether a restore, selected purge or bulk empty already owns the bin operation slot.
+    pub(crate) fn is_busy(cx: &App) -> bool {
+        Self::busy(cx).is_some()
+    }
+
+    /// Reserves the shared slot before starting Windows' bulk empty. A second window or an
+    /// already open confirmation cannot race an existing restore/purge/empty operation.
+    pub(crate) fn begin_empty(cx: &mut App) -> Option<u64> {
+        if Self::is_busy(cx) {
+            return None;
+        }
+        let (id, progress) = OpCenter::begin(cx, crate::op_center::EMPTY_RECYCLE_VERB, None);
+        cx.set_global(Running(Some(Run {
+            job: Job::Purge,
+            progress,
+            empty: true,
+        })));
+        Some(id)
+    }
+
+    /// Releases the operation slot and refreshes any open bin pages, even if the initiating
+    /// window has closed. No undo is registered for permanent emptying.
+    pub(crate) fn finish_empty(cx: &mut App, id: u64, result: &Result<OpOutcome, String>) {
+        OpCenter::finish(cx, id, crate::op_center::EMPTY_RECYCLE_VERB, result);
+        cx.set_global(Running(None));
     }
 
     /// Progress of the permanent delete running now (drawn as a toast, with Cancel).
     fn progress(cx: &App) -> Option<Arc<OpProgress>> {
         match &cx.try_global::<Running>()?.0 {
-            Some((Job::Purge, progress)) => Some(Arc::clone(progress)),
+            Some(run) if run.job == Job::Purge && !run.empty => Some(Arc::clone(&run.progress)),
             _ => None,
         }
     }
@@ -725,7 +759,11 @@ impl RecycleBin {
         } else {
             (None, Arc::new(OpProgress::default()))
         };
-        cx.set_global(Running(Some((job, Arc::clone(&progress)))));
+        cx.set_global(Running(Some(Run {
+            job,
+            progress: Arc::clone(&progress),
+            empty: false,
+        })));
         cx.notify();
         let (tx, rx) = flume::bounded(1);
         spawn_thread("recycle-op", move || {

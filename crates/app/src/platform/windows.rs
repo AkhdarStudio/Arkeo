@@ -1154,6 +1154,11 @@ impl Shell for WinShell {
         fileops::purge_recycled(items, progress).map_err(ShellError::from)
     }
 
+    fn recycle_empty(&self) -> Result<OpOutcome, ShellError> {
+        debug_assert!(!arkeo_core::fs::is_ui_thread());
+        recycle::empty().map_err(ShellError::from)
+    }
+
     fn set_clipboard_files(&self, files: &ClipboardFiles) -> Result<u32, ShellError> {
         debug_assert!(!arkeo_core::fs::is_ui_thread());
         fileops::set_clipboard_files(files).map_err(ShellError::from)
