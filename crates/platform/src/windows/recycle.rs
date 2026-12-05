@@ -40,6 +40,44 @@ const SIZE: PROPERTYKEY = PROPERTYKEY {
     pid: 12,
 };
 
+/// Permanently empties the current user's bins on all drives using Windows' own bulk operation.
+/// The caller must confirm first and run this on a background thread. No item records are read
+/// for display, and no Windows UI is shown. The API has neither progress callbacks nor cancel.
+pub fn empty() -> Result<crate::types::OpOutcome, crate::error::PlatformError> {
+    use windows::Win32::UI::Shell::{
+        SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW, SHQUERYRBINFO,
+        SHQueryRecycleBinW,
+    };
+    use windows::core::PCWSTR;
+
+    let _com = Com::init()?;
+    // SAFETY: null root means the current user's bins on all drives. No owner is needed because
+    // all native UI is suppressed; Arkeo has already shown its own destructive confirmation.
+    let result = unsafe {
+        SHEmptyRecycleBinW(
+            None,
+            PCWSTR::null(),
+            SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND,
+        )
+    };
+    if let Err(error) = result {
+        // Windows versions can return an error for an already empty bin. Only treat that as
+        // success if Windows can positively confirm that no items remain; preserve other errors.
+        let mut info = SHQUERYRBINFO {
+            cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32,
+            ..Default::default()
+        };
+        // SAFETY: info has its required size and lives through the synchronous call. The null
+        // root queries exactly the all-drive scope used above, for the current user only.
+        if unsafe { SHQueryRecycleBinW(PCWSTR::null(), &raw mut info) }.is_err()
+            || info.i64NumItems != 0
+        {
+            return Err(error.into());
+        }
+    }
+    Ok(crate::types::OpOutcome::Done)
+}
+
 /// Whether items deleted from `path` can go to the Recycle Bin: not on network shares (`\\server`,
 /// mapped drives, WSL) nor on removable or optical drives, where Windows deletes permanently.
 /// `GetDriveTypeW` reads local mount info only, so this never waits on the network.

@@ -118,6 +118,7 @@ pub(super) enum SidebarAction {
     WindowClose,
     OpenSettings,
     OpenRecycleInNewTab,
+    EmptyRecycleBin,
     SetRecyclePinned(bool),
     /// The collapsed sidebar opens over the content on hover (#122).
     SetSidebarPeek(bool),

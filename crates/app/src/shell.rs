@@ -147,7 +147,7 @@ pub(crate) enum ShellError {
     #[error("{}", t!("error.open_blocked", error = .0.message()))]
     OpenBlocked(#[source] OsError),
     /// Not available on this shell (default trait implementations).
-    #[error("{}", t!("undo.unsupported"))]
+    #[error("{}", t!("error.unsupported"))]
     Unsupported,
     /// A required environment variable (named) is not set.
     #[error("{0}")]
@@ -963,6 +963,12 @@ pub(crate) trait Shell: Send + Sync + 'static {
         progress: &OpProgress,
     ) -> Result<OpOutcome, ShellError> {
         let _ = (items, progress);
+        Err(ShellError::Unsupported)
+    }
+    /// Empties the current user's Recycle Bins across all drives without listing display records.
+    /// The caller confirms permanent deletion first. Background thread; Windows supplies no
+    /// per-item progress or cancellation, so callers must not invent either.
+    fn recycle_empty(&self) -> Result<OpOutcome, ShellError> {
         Err(ShellError::Unsupported)
     }
     /// Puts files on the system clipboard and returns the resulting clipboard sequence number.

@@ -441,6 +441,10 @@ impl Sidebar {
                 SidebarAction::OpenRecycleInNewTab,
             ),
             (
+                t!("recycle.empty_bin").to_string().into(),
+                SidebarAction::EmptyRecycleBin,
+            ),
+            (
                 t!("sidebar.remove_favorite").to_string().into(),
                 SidebarAction::SetRecyclePinned(false),
             ),

@@ -353,6 +353,10 @@ struct FakeShell {
     /// Bin listings started.
     recycle_listings: std::sync::atomic::AtomicUsize,
     purged: Mutex<Vec<String>>,
+    /// Bulk empty uses no listing or selected-item purge, and cannot be cancelled.
+    empty_calls: std::sync::atomic::AtomicUsize,
+    empty_gate: Mutex<Option<flume::Receiver<()>>>,
+    empty_error: Mutex<Option<String>>,
     /// While set, permanently deleting each Recycle Bin item waits for a message on it.
     purge_gate: Mutex<Option<flume::Receiver<()>>>,
     /// Files handed to Windows drag and drop (dragged into other apps).
@@ -926,6 +930,21 @@ impl Shell for FakeShell {
             Some(why) => Err(ShellError::Io(std::io::Error::other(why))),
             None => Ok(()),
         }
+    }
+
+    fn recycle_empty(&self) -> Result<OpOutcome, ShellError> {
+        assert!(!arkeo_core::fs::is_ui_thread(), "empty bin on UI thread");
+        self.empty_calls.fetch_add(1, Ordering::Relaxed);
+        let gate = self.empty_gate.lock().clone();
+        if let Some(gate) = gate {
+            let _ = gate.recv_timeout(Duration::from_secs(20));
+        }
+        let error = self.empty_error.lock().clone();
+        if let Some(why) = error {
+            return Err(ShellError::Io(std::io::Error::other(why)));
+        }
+        self.recycled.lock().clear();
+        Ok(OpOutcome::Done)
     }
 
     fn recycle_restore(
@@ -2127,7 +2146,7 @@ fn open_recycle_page<'a>(
             is_dir: false,
         })
         .collect();
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(shell), r"C:\o");
+    let (ws, cx) = recycle_bin::setup_recycle_workspace(cx, fs, Arc::clone(shell), r"C:\o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\o"));
     recycle_bin::read_bin(cx);
