@@ -965,6 +965,12 @@ pub(crate) trait Shell: Send + Sync + 'static {
         let _ = (items, progress);
         Err(ShellError::Unsupported)
     }
+    /// Empties the current user's Recycle Bins across all drives without listing display records.
+    /// The caller confirms permanent deletion first. Background thread; Windows supplies no
+    /// per-item progress or cancellation, so callers must not invent either.
+    fn recycle_empty(&self) -> Result<OpOutcome, ShellError> {
+        Err(ShellError::Unsupported)
+    }
     /// Puts files on the system clipboard and returns the resulting clipboard sequence number.
     /// Background thread; retries while another program holds the clipboard.
     fn set_clipboard_files(&self, files: &ClipboardFiles) -> Result<u32, ShellError>;

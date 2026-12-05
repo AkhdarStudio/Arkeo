@@ -8960,6 +8960,33 @@ recycle.title:
   es: Papelera de reciclaje
   pt-BR: Lixeira
   ja: ごみ箱
+recycle.confirm_empty_all:
+  en: "Permanently delete all items in the Recycle Bin on all drives? This cannot be undone. Once started, emptying cannot be cancelled."
+  ar: "هل تريد حذف جميع محتويات سلة المحذوفات نهائيًا من كل الأقراص؟ لا يمكن التراجع عن هذا الإجراء، ولا يمكن إلغاء الإفراغ بعد بدئه."
+  zh-TW: "要永久刪除所有磁碟資源回收筒中的全部項目嗎？此動作無法復原，開始後也無法取消清空。"
+  zh-CN: "要永久删除所有磁盘回收站中的全部项目吗？此操作无法撤销，开始后也无法取消清空。"
+  de: "Alle Elemente im Papierkorb auf allen Laufwerken endgültig löschen? Dies kann nicht rückgängig gemacht werden. Das Leeren kann nach dem Start nicht abgebrochen werden."
+  es: "¿Eliminar permanentemente todos los elementos de la Papelera de reciclaje en todas las unidades? No se puede deshacer ni cancelar el vaciado una vez iniciado."
+  pt-BR: "Excluir permanentemente todos os itens da Lixeira em todas as unidades? Isso não pode ser desfeito, e o esvaziamento não pode ser cancelado após o início."
+  ja: "すべてのドライブのごみ箱内の項目を完全に削除しますか？この操作は元に戻せません。開始後は空にする処理をキャンセルできません。"
+recycle.empty_running:
+  en: "Emptying the Recycle Bin… Windows does not report progress."
+  ar: "جارٍ إفراغ سلة المحذوفات… لا يوفّر Windows نسبة تقدم."
+  zh-TW: "正在清空資源回收筒… Windows 不提供進度。"
+  zh-CN: "正在清空回收站… Windows 不提供进度。"
+  de: "Papierkorb wird geleert… Windows meldet keinen Fortschritt."
+  es: "Vaciando la Papelera de reciclaje… Windows no informa del progreso."
+  pt-BR: "Esvaziando a Lixeira… O Windows não informa o progresso."
+  ja: "ごみ箱を空にしています… Windows は進行状況を報告しません。"
+recycle.empty_done:
+  en: "Recycle Bin emptied · %{time}"
+  ar: "تم إفراغ سلة المحذوفات · %{time}"
+  zh-TW: "已清空資源回收筒 · %{time}"
+  zh-CN: "已清空回收站 · %{time}"
+  de: "Papierkorb geleert · %{time}"
+  es: "Papelera de reciclaje vaciada · %{time}"
+  pt-BR: "Lixeira esvaziada · %{time}"
+  ja: "ごみ箱を空にしました · %{time}"
 recycle.search_placeholder:
   en: "Search Recycle Bin (Ctrl+F)"
   ar: "البحث في سلة المحذوفات (Ctrl+F)"

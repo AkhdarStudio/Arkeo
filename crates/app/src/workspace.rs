@@ -28,6 +28,7 @@ use crate::theme::{self, UiFont as _};
 
 mod dialogs;
 mod drag_watch;
+mod empty_recycle;
 mod events;
 mod follow_rename;
 mod home_page;
@@ -129,6 +130,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     crate::net_dialog::bind_keys(cx);
     crate::archive_password::bind_keys(cx);
     crate::recycle_bin::bind_keys(cx);
+    empty_recycle::bind_keys(cx);
     crate::home::bind_keys(cx);
     crate::page_filter::bind_keys(cx);
     let ctx = Some("Workspace");
@@ -358,6 +360,7 @@ pub(crate) struct Workspace {
     pub(crate) palette: PaletteOverlay,
     /// The network sign-in dialog and the archive password dialog (`dialogs.rs` keeps them).
     dialogs: dialogs::Dialogs,
+    empty_recycle: Option<empty_recycle::EmptyRecycleAsk>,
     /// The Workspaces panel and the saved workspace this window shows (`saved.rs` keeps it).
     saved: saved::Saved,
     /// The pages open in this window's tabs: Home, Settings, Recycle Bin, What's new
@@ -539,6 +542,7 @@ impl Workspace {
             opener_run: None,
             palette: PaletteOverlay::default(),
             dialogs: dialogs::Dialogs::default(),
+            empty_recycle: None,
             saved: saved::Saved::new(),
             pages: pages::Pages::default(),
             startup: if start_default {
