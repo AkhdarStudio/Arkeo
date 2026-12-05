@@ -687,6 +687,15 @@ fn a_bin_that_cant_be_listed_says_why_instead_of_loading(cx: &mut TestAppContext
 /// Opens the actual sidebar context menu and chooses Empty, without navigating to the page.
 fn ask_sidebar_empty(cx: &mut VisualTestContext) {
     side_menus::right_click(cx, "open-recycle");
+    assert_eq!(
+        side_menus::labels(cx).expect("the bin menu is open"),
+        [
+            t!("sidebar.open_in_new_tab").into_owned(),
+            t!("recycle.empty_bin").into_owned(),
+            t!("sidebar.remove_favorite").into_owned(),
+        ],
+        "Empty stays between Open in new tab and Remove from favorites"
+    );
     side_menus::pick(cx, &t!("recycle.empty_bin"));
 }
 

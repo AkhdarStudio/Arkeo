@@ -441,12 +441,12 @@ impl Sidebar {
                 SidebarAction::OpenRecycleInNewTab,
             ),
             (
-                t!("sidebar.remove_favorite").to_string().into(),
-                SidebarAction::SetRecyclePinned(false),
-            ),
-            (
                 t!("recycle.empty_bin").to_string().into(),
                 SidebarAction::EmptyRecycleBin,
+            ),
+            (
+                t!("sidebar.remove_favorite").to_string().into(),
+                SidebarAction::SetRecyclePinned(false),
             ),
         ];
         let row = div()
