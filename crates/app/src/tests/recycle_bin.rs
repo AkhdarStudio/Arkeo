@@ -950,3 +950,143 @@ fn sidebar_empty_cannot_start_during_a_page_purge(cx: &mut TestAppContext) {
         !purging(cx) && bin_rows(cx).is_empty()
     });
 }
+
+fn changed_item(name: &str) -> crate::shell::RecycledItem {
+    crate::shell::RecycledItem {
+        now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+        name: name.into(),
+        from: PathBuf::from(r"C:\o"),
+        deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(2000)),
+        size: 1,
+        is_dir: false,
+    }
+}
+
+/// The toolbar previously refreshed the folder hidden underneath the bin. All three explicit
+/// refresh routes must read the bin again without changing the tab, page or selected item.
+#[gpui::test]
+fn the_bin_refreshes_from_the_toolbar_f5_and_ctrl_r(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let (ws, cx) = open_recycle_page(cx, &shell, &["old.txt"]);
+    let page = ws.update(cx, |ws, _| ws.recycle_for_test()).unwrap();
+    cx.update(|_, cx| {
+        crate::workspace::bind_keys(cx);
+        crate::explorer::bind_keys(cx);
+    });
+    click_row(cx, "old.txt");
+    shell.recycled.lock().push(changed_item("toolbar.txt"));
+    click_drawn(cx, "refresh");
+    wait_for(
+        cx,
+        "toolbar refreshed the folder instead of the bin",
+        &["toolbar.txt", "old.txt"],
+    );
+    assert_eq!(bin_selected(cx), ["old.txt"]);
+
+    for (key, name) in [("f5", "f5.txt"), ("ctrl-r", "ctrl-r.txt")] {
+        *shell.recycled.lock() = vec![changed_item(name)];
+        cx.update(|window, cx| {
+            window.focus(&gpui::Focusable::focus_handle(page.read(cx), cx), cx);
+        });
+        cx.simulate_keystrokes(key);
+        wait_for(cx, key, &[name]);
+        assert_eq!(ws.update(cx, |ws, _| ws.recycle_for_test()).unwrap(), page);
+    }
+}
+
+/// A completed delete in another pane (the same path used by a drop onto the bin) updates an
+/// already open page without window activation, closing/reopening, or manual refresh.
+#[gpui::test]
+fn a_delete_updates_the_open_bin_without_reactivation(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("deleted.txt", 1)]);
+    let worker_fs = Arc::clone(&fs);
+    let worker_shell = Arc::downgrade(&shell);
+    *shell.on_op.lock() = Some(Box::new(move |op| {
+        if let FileOp::Delete {
+            paths,
+            recycle: true,
+        } = op
+        {
+            for path in paths {
+                let name = path.file_name().unwrap().to_str().unwrap();
+                worker_fs.remove(Path::new(r"C:\o"), name);
+                worker_fs.emit_changed(Path::new(r"C:\o"), &[name]);
+                worker_shell
+                    .upgrade()
+                    .unwrap()
+                    .recycled
+                    .lock()
+                    .push(changed_item(name));
+            }
+        }
+    }));
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::clone(&shell), r"C:\o");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "source loaded", loaded(r"C:\o"));
+    read_bin(cx);
+    open_recycle(cx);
+    wait_screen(cx, "initial bin", |cx| {
+        bin_message(cx) == Some(t!("recycle.empty").into_owned())
+    });
+    cx.update(|window, cx| {
+        SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(|settings| settings.confirm_recycle = false, cx)
+        });
+        view.update(cx, |view, cx| {
+            view.delete_dropped(vec![PathBuf::from(r"C:\o\deleted.txt")], true, window, cx)
+        });
+    });
+    wait_until(cx, &view, "delete finished", |view| {
+        view.running.count() == 0 && names(view).is_empty()
+    });
+    cx.executor().advance_clock(Duration::from_millis(300));
+    wait_for(cx, "bin missed completed delete", &["deleted.txt"]);
+}
+
+/// A burst gets one refresh. A change during a slow listing is retained for one trailing
+/// refresh, rather than cancelling/restarting it forever or silently losing the change.
+#[gpui::test]
+fn bin_change_notifications_are_coalesced_without_losing_inflight_changes(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let (_, cx) = open_recycle_page(cx, &shell, &["old.txt"]);
+    let initial = shell.recycle_listings.load(Ordering::Relaxed);
+    *shell.recycled.lock() = vec![changed_item("one.txt"), changed_item("two.txt")];
+    shell.recycle_chunk.store(1, Ordering::Relaxed);
+    let (release, gate) = flume::unbounded();
+    *shell.recycle_gate.lock() = Some(gate);
+    cx.update(|_, cx| {
+        for _ in 0..1000 {
+            crate::recycle_bin::contents_changed(cx);
+        }
+    });
+    cx.run_until_parked();
+    cx.executor().advance_clock(Duration::from_millis(300));
+    wait_shell_in(cx, "refresh starts", || {
+        shell.recycle_listings.load(Ordering::Relaxed) == initial + 1
+    });
+    shell.recycled.lock().push(changed_item("three.txt"));
+    cx.update(|_, cx| {
+        for _ in 0..1000 {
+            crate::recycle_bin::contents_changed(cx);
+        }
+    });
+    cx.run_until_parked();
+    cx.executor().advance_clock(Duration::from_millis(300));
+    assert_eq!(
+        shell.recycle_listings.load(Ordering::Relaxed),
+        initial + 1,
+        "do not restart the listing"
+    );
+    *shell.recycle_gate.lock() = None;
+    release.send(()).unwrap();
+    wait_for(cx, "original listing finishes", &["one.txt", "two.txt"]);
+    cx.executor().advance_clock(Duration::from_millis(300));
+    wait_for(
+        cx,
+        "trailing refresh lost new item",
+        &["one.txt", "two.txt", "three.txt"],
+    );
+    assert_eq!(shell.recycle_listings.load(Ordering::Relaxed), initial + 2);
+}

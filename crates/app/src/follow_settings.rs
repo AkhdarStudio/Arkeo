@@ -31,6 +31,9 @@ pub(crate) fn follow_drive_removals(cx: &mut App, remotes: Arc<arkeo_remote::Rem
                 platform::DriveEvent::Changed => {
                     cx.update(workspace::reload_places_everywhere);
                 }
+                platform::DriveEvent::RecycleChanged => {
+                    cx.update(crate::recycle_bin::contents_changed);
+                }
                 platform::DriveEvent::Phones => {
                     let remotes = Arc::clone(&remotes);
                     cx.update(|cx| remote_shell::refresh_phones(remotes, cx));

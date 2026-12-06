@@ -120,6 +120,20 @@ impl Workspace {
         }
     }
 
+    /// The toolbar belongs to an Explorer, but the visible bin page owns its refresh. Match the
+    /// source pane so a queued click cannot refresh an unrelated tab after switching tabs.
+    pub(super) fn refresh_recycle_for(
+        &self,
+        source: &Entity<crate::explorer::Explorer>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(page) = &self.pages.recycle
+            && page.owner.view == source.entity_id()
+        {
+            page.view.update(cx, RecycleBin::reload);
+        }
+    }
+
     /// Reloads on window activation; another program may have changed the bin. A listing still
     /// running goes on rather than starting over (#660).
     pub(super) fn recycle_refresh(&self, cx: &mut App) {

@@ -63,6 +63,17 @@ actions!(
 );
 
 const CONTEXT: &str = "RecycleBin";
+/// Coalesce shell notifications and operation completions; never enumerate once per item.
+const CHANGE_DELAY: Duration = Duration::from_millis(250);
+
+#[derive(Default)]
+struct ContentsChanged;
+impl gpui::Global for ContentsChanged {}
+
+/// Invalidates open pages only. With no page observing this, no bin listing is started.
+pub(crate) fn contents_changed(cx: &mut App) {
+    cx.set_global(ContentsChanged);
+}
 /// Hide the original location column below this window width
 fn from_column_from() -> gpui::Pixels {
     crate::theme::scaled_px(980.)
@@ -74,6 +85,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-a", RecycleSelectAll, Some(CONTEXT)),
         KeyBinding::new("delete", RecyclePurge, Some(CONTEXT)),
         KeyBinding::new("f5", RecycleReload, Some(CONTEXT)),
+        KeyBinding::new("ctrl-r", RecycleReload, Some(CONTEXT)),
         KeyBinding::new("up", RecycleUp, Some(CONTEXT)),
         KeyBinding::new("down", RecycleDown, Some(CONTEXT)),
         KeyBinding::new("enter", RecycleConfirm, Some(CONTEXT)),
@@ -153,6 +165,10 @@ pub(crate) struct RecycleBin {
     complete: bool,
     /// The listing running now, if any.
     listing: Option<Listing>,
+    /// A change during a listing needs one trailing refresh, not a restart per notification.
+    dirty: bool,
+    /// Holds the debounce alive only while the page exists.
+    refresh_task: Option<gpui::Task<()>>,
     /// Why the bin couldn't be listed, shown in place of the list while it has no items.
     error: Option<SharedString>,
     selected: BTreeSet<usize>,
@@ -181,7 +197,7 @@ pub(crate) struct RecycleBin {
     revision: u64,
     /// Redraws the progress toast as the operation center polls the job, and follows a restore or
     /// permanent delete starting and ending (also one started by an earlier page); the search box.
-    _subscriptions: [Subscription; 3],
+    _subscriptions: [Subscription; 4],
     /// Redraws when the Modified and Size columns' widths, the dates or the size units change.
     _redraw: Vec<Subscription>,
 }
@@ -308,6 +324,10 @@ impl RecycleBin {
             }
             cx.notify();
         });
+        let changes = cx.observe_global::<ContentsChanged>(|this: &mut Self, cx| {
+            this.dirty = true;
+            this.schedule_refresh(cx);
+        });
         let page = cx.weak_entity();
         let search = cx.new(|cx| SearchBox::new(page, window, cx));
         let searched = cx.subscribe_in(&search, window, ItemFilter::on_box_event::<Self>);
@@ -319,6 +339,8 @@ impl RecycleBin {
             loaded: false,
             complete: false,
             listing: None,
+            dirty: false,
+            refresh_task: None,
             error: None,
             selected: BTreeSet::new(),
             cursor: None,
@@ -336,7 +358,7 @@ impl RecycleBin {
             filter: ItemFilter::default(),
             shown: None,
             revision: 0,
-            _subscriptions: [ops, running, searched],
+            _subscriptions: [ops, running, searched, changes],
             _redraw: crate::redraw::follow(crate::redraw::Stores::PREFS, cx),
         };
         this.reload(cx);
@@ -383,6 +405,36 @@ impl RecycleBin {
         }
     }
 
+    /// Avoid repeatedly scanning a large bin while Arkeo is still recycling thousands of files.
+    /// The final operation result invalidates it again, including partial failure/cancellation.
+    fn changing(cx: &App) -> bool {
+        Self::is_busy(cx)
+            || OpCenter::jobs(cx)
+                .iter()
+                .any(|job| job.running() && matches!(job.verb, "op.recycle" | "op.undo"))
+    }
+
+    /// Keep an in-flight listing: new notifications are remembered until it ends. A large bin
+    /// must be allowed to finish even while a large delete is still producing shell events.
+    fn schedule_refresh(&mut self, cx: &mut Context<Self>) {
+        if !self.dirty
+            || self.listing.is_some()
+            || Self::changing(cx)
+            || self.refresh_task.is_some()
+        {
+            return;
+        }
+        self.refresh_task = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(CHANGE_DELAY).await;
+            let _ = this.update(cx, |this, cx| {
+                this.refresh_task = None;
+                if this.dirty && this.listing.is_none() && !Self::changing(cx) {
+                    this.reload(cx);
+                }
+            });
+        }));
+    }
+
     /// Lists the bin again unless a listing is running already (window activation: another
     /// program may have changed the bin). The running one is recent enough; starting over on every
     /// activation kept a big bin from ever being shown (#660).
@@ -396,6 +448,8 @@ impl RecycleBin {
     /// or permanent delete). The items come a batch at a time: into the list at once while it
     /// shows none, otherwise gathered and swapped in whole. Selection is kept by item.
     pub(crate) fn reload(&mut self, cx: &mut Context<Self>) {
+        self.dirty = false;
+        self.refresh_task = None;
         if let Some(old) = self.listing.take() {
             old.stop.store(true, Ordering::Relaxed);
         }
@@ -500,6 +554,7 @@ impl RecycleBin {
                 }
             }
         }
+        self.schedule_refresh(cx);
         cx.notify();
         false
     }
@@ -882,6 +937,7 @@ impl Render for RecycleBin {
             .on_action(cx.listener(|this, _: &RecycleSelectAll, _, cx| this.select_all(cx)))
             .on_action(cx.listener(|this, _: &RecyclePurge, _, cx| this.ask_purge_chosen(cx)))
             .on_action(cx.listener(|this, _: &RecycleReload, _, cx| this.reload(cx)))
+            .on_action(cx.listener(|this, _: &crate::explorer::Refresh, _, cx| this.reload(cx)))
             .on_action(cx.listener(|this, _: &RecycleUp, _, cx| this.move_cursor(false, cx)))
             .on_action(cx.listener(|this, _: &RecycleDown, _, cx| this.move_cursor(true, cx)))
             .on_action(cx.listener(|this, _: &RecycleConfirm, _, cx| this.confirm(cx)))

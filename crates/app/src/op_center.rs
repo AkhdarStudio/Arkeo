@@ -605,6 +605,14 @@ impl OpCenter {
             center.unseen = Some(center.unseen.unwrap_or(false) || failed);
             center.trim();
         });
+        // Partial failure/cancel may still have changed the bin. This also works across windows
+        // and when native shell notifications are delayed. Copy/move progress never relists it.
+        if matches!(
+            verb,
+            "op.recycle" | "op.undo" | "op.delete_permanently" | EMPTY_RECYCLE_VERB
+        ) {
+            crate::recycle_bin::contents_changed(cx);
+        }
     }
 
     /// Drops a job that stopped only to ask something (an archive's password, #346): the retry
