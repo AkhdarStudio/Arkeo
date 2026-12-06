@@ -1086,7 +1086,7 @@ fn bin_change_notifications_are_coalesced_without_losing_inflight_changes(cx: &m
     wait_for(
         cx,
         "trailing refresh lost new item",
-        &["one.txt", "two.txt", "three.txt"],
+        &["one.txt", "three.txt", "two.txt"],
     );
     assert_eq!(shell.recycle_listings.load(Ordering::Relaxed), initial + 2);
 }

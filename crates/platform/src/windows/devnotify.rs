@@ -461,7 +461,7 @@ fn on_recycle_changed(wparam: WPARAM, lparam: LPARAM) {
 fn register_recycle(hwnd: HWND) -> windows::core::Result<u32> {
     // SAFETY: the known folder id is valid, and COM is initialized for this notification thread.
     let pidl =
-        unsafe { SHGetKnownFolderIDList(&FOLDERID_RecycleBinFolder, KF_FLAG_DEFAULT, None) }?;
+        unsafe { SHGetKnownFolderIDList(&FOLDERID_RecycleBinFolder, KF_FLAG_DEFAULT.0, None) }?;
     let entry = SHChangeNotifyEntry {
         pidl,
         fRecursive: true.into(),
