@@ -460,8 +460,13 @@ fn on_recycle_changed(wparam: WPARAM, lparam: LPARAM) {
 /// desktop recursively for every create/delete event. Registration copies the PIDL.
 fn register_recycle(hwnd: HWND) -> windows::core::Result<u32> {
     // SAFETY: the known folder id is valid, and COM is initialized for this notification thread.
-    let pidl =
-        unsafe { SHGetKnownFolderIDList(&FOLDERID_RecycleBinFolder, KF_FLAG_DEFAULT.0, None) }?;
+    let pidl = unsafe {
+        SHGetKnownFolderIDList(
+            &FOLDERID_RecycleBinFolder,
+            KF_FLAG_DEFAULT.0.cast_unsigned(),
+            None,
+        )
+    }?;
     let entry = SHChangeNotifyEntry {
         pidl,
         fRecursive: true.into(),
@@ -526,7 +531,7 @@ fn run(events: flume::Sender<DriveEvent>) -> Result<(), crate::error::PlatformEr
     };
     // SAFETY: wc is fully initialized.
     if unsafe { RegisterClassW(&raw const wc) } == 0 {
-        return Err(windows::core::Error::from_thread());
+        return Err(windows::core::Error::from_thread().into());
     }
     // A hidden top-level window (not message-only): drive arrival broadcasts only reach top-level
     // windows. Never shown, and a tool window, so it stays out of the taskbar and Alt+Tab.
