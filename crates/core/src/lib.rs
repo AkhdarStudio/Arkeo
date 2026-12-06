@@ -124,6 +124,7 @@ pub mod model;
 pub mod net;
 pub mod path;
 pub mod pdf_text;
+pub mod pdf_viewer;
 mod pinyin;
 pub mod rank;
 pub mod remote;

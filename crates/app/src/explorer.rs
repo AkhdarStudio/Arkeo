@@ -188,6 +188,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     crate::components::dialog::bind_keys(cx);
     path_bar::bind_keys(cx);
     crate::properties::bind_keys(cx);
+    crate::viewer::bind_keys(cx);
     let list = Some("FileList");
     let root = Some("Explorer");
     let filter = Some("FilterBar");

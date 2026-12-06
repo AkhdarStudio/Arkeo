@@ -15,6 +15,8 @@
 //!   arkeo --home                 what Win+E runs while "Open folders in Arkeo" is on: opens a window
 //!                               like starting Arkeo (Settings › "New windows open to")
 //!   arkeo --search <text>        a new window searching the whole computer for <text>
+//!   arkeo --view <file.pdf>      the PDF in a viewer window of its own (Windows' "Open with"
+//!                               starts this; a `.pdf` path on the command line opens the same)
 //!   arkeo --restore-explorer     undo the folder handler registration and turn the setting off
 //!   arkeo --uninstall [--keep-settings] [--quiet] [--dry-run]
 //!                               remove Arkeo from this PC (see `uninstall.rs`)
@@ -121,6 +123,7 @@ mod update_quiet;
 mod update_route;
 mod update_sig;
 mod video_host;
+mod viewer;
 mod whats_new;
 mod window_place;
 mod workspace;
@@ -519,6 +522,8 @@ fn app_main(mut args: Args) {
             follow_jump_list(&store, cx);
             follow_start_menu_setting(&store, &services, cx);
             follow_pin_identity(&store, &services, cx);
+            // Arkeo in "Open with" for PDFs, while Settings says so.
+            platform::pdf_viewer::follow_setting(&store, cx);
         }
         // Global search: index only when enabled; not during benchmarks.
         if bench.is_none() {

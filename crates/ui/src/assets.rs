@@ -194,6 +194,9 @@ icons![
     Workspaces => "workspaces",
     Explorer => "explorer",
     WindowStart => "window-start",
+    // The PDF viewer's zoom (`viewer.rs` in the app): the magnifier with and without its plus.
+    ZoomIn => "zoom-in",
+    ZoomOut => "zoom-out",
 ];
 
 impl Icon {
