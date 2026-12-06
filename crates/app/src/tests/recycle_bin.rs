@@ -951,6 +951,10 @@ fn sidebar_empty_cannot_start_during_a_page_purge(cx: &mut TestAppContext) {
     });
 }
 
+fn wait_bin_rows(cx: &mut VisualTestContext, what: &str, names: &[&str]) {
+    wait_screen(cx, what, |cx| bin_rows(cx) == names);
+}
+
 fn changed_item(name: &str) -> crate::shell::RecycledItem {
     crate::shell::RecycledItem {
         now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
@@ -976,7 +980,7 @@ fn the_bin_refreshes_from_the_toolbar_f5_and_ctrl_r(cx: &mut TestAppContext) {
     click_row(cx, "old.txt");
     shell.recycled.lock().push(changed_item("toolbar.txt"));
     click_drawn(cx, "refresh");
-    wait_for(
+    wait_bin_rows(
         cx,
         "toolbar refreshed the folder instead of the bin",
         &["toolbar.txt", "old.txt"],
@@ -989,7 +993,7 @@ fn the_bin_refreshes_from_the_toolbar_f5_and_ctrl_r(cx: &mut TestAppContext) {
             window.focus(&gpui::Focusable::focus_handle(page.read(cx), cx), cx);
         });
         cx.simulate_keystrokes(key);
-        wait_for(cx, key, &[name]);
+        wait_bin_rows(cx, key, &[name]);
         assert_eq!(ws.update(cx, |ws, _| ws.recycle_for_test()).unwrap(), page);
     }
 }
@@ -1031,18 +1035,18 @@ fn a_delete_updates_the_open_bin_without_reactivation(cx: &mut TestAppContext) {
         bin_message(cx) == Some(t!("recycle.empty").into_owned())
     });
     cx.update(|window, cx| {
-        SettingsStore::global(cx).update(cx, |store, cx| {
-            store.update(|settings| settings.confirm_recycle = false, cx)
+        crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(|settings| settings.confirm_recycle = false, cx);
         });
         view.update(cx, |view, cx| {
-            view.delete_dropped(vec![PathBuf::from(r"C:\o\deleted.txt")], true, window, cx)
+            view.delete_dropped(vec![PathBuf::from(r"C:\o\deleted.txt")], true, window, cx);
         });
     });
     wait_until(cx, &view, "delete finished", |view| {
         view.running.count() == 0 && names(view).is_empty()
     });
     cx.executor().advance_clock(Duration::from_millis(300));
-    wait_for(cx, "bin missed completed delete", &["deleted.txt"]);
+    wait_bin_rows(cx, "bin missed completed delete", &["deleted.txt"]);
 }
 
 /// A burst gets one refresh. A change during a slow listing is retained for one trailing
@@ -1081,9 +1085,9 @@ fn bin_change_notifications_are_coalesced_without_losing_inflight_changes(cx: &m
     );
     *shell.recycle_gate.lock() = None;
     release.send(()).unwrap();
-    wait_for(cx, "original listing finishes", &["one.txt", "two.txt"]);
+    wait_bin_rows(cx, "original listing finishes", &["one.txt", "two.txt"]);
     cx.executor().advance_clock(Duration::from_millis(300));
-    wait_for(
+    wait_bin_rows(
         cx,
         "trailing refresh lost new item",
         &["one.txt", "three.txt", "two.txt"],
