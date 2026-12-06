@@ -225,6 +225,7 @@ impl Workspace {
             ExplorerEvent::PageShown { .. } | ExplorerEvent::PageHidden { .. } => {
                 self.on_history_page(source, event, window, cx);
             }
+            ExplorerEvent::RefreshPage => self.refresh_recycle_for(source, cx),
             ExplorerEvent::OpenHome => self.open_home(false, window, cx),
             ExplorerEvent::PathFromHome(path) => self.path_from_home(source, path, window, cx),
             ExplorerEvent::Navigated {

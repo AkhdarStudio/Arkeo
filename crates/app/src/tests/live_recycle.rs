@@ -154,3 +154,45 @@ fn delete_and_undo_through_arkeo_with_the_switch_on_and_off(cx: &mut TestAppCont
     assert!(intact(&sb, "small", 50));
     assert!(recycled_from(&sb.0).is_empty());
 }
+
+/// Real shell notifications, with no Arkeo operation-center completion to help: the virtual-bin
+/// subscription must report a native recycle. Only this test's temp file is recycled/restored.
+#[test]
+#[ignore = "uses the real Recycle Bin (only this test's own temp file, restored at the end)"]
+fn native_bin_changes_are_reported_without_window_activation() {
+    use crate::platform::DriveEvent;
+    let sb = Sandbox::new("bin-notices");
+    let file = sb.file("notice.txt", "bin notification fixture");
+    let events = crate::platform::sys::watch_drives();
+    let notice = || {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            match events.recv_timeout(remaining) {
+                Ok(DriveEvent::RecycleChanged) => return,
+                Ok(_) => {}
+                Err(error) => panic!("no native bin notification: {error}"),
+            }
+        }
+    };
+    notice(); // registration is armed, not just a thread that has been spawned
+    while events.try_recv().is_ok() {}
+    let result = SystemShell.file_op(
+        &FileOp::Delete {
+            paths: vec![file],
+            recycle: true,
+        },
+        None,
+    );
+    let items = recycled_from(&sb.0);
+    // Restore first, even when the assertion about notifications fails afterwards.
+    let notified = events.recv_timeout(Duration::from_secs(10));
+    let restored = SystemShell.recycle_restore(&items, None);
+    assert_eq!(result.unwrap(), OpOutcome::Done);
+    assert_eq!(items.len(), 1);
+    restored.unwrap();
+    assert!(
+        matches!(notified, Ok(DriveEvent::RecycleChanged)),
+        "{notified:?}"
+    );
+}

@@ -1179,6 +1179,9 @@ impl Shell for RemoteShell {
     ) -> Result<OpOutcome, ShellError> {
         self.inner.recycle_purge(items, progress)
     }
+    fn recycle_empty(&self) -> Result<OpOutcome, ShellError> {
+        self.inner.recycle_empty()
+    }
     fn set_clipboard_files(&self, files: &ClipboardFiles) -> Result<u32, ShellError> {
         if !files.paths.iter().any(|p| remote(p).is_some()) {
             *self.clip.lock() = None;

@@ -16,6 +16,10 @@ use rust_i18n::t;
 
 use crate::shell::{OpOutcome, OpProgress};
 
+/// Bulk empty is tracked without a fabricated count, percentage or Cancel button: the Windows
+/// API cannot report progress or stop after it has started. Its label already exists in all locales.
+pub(crate) const EMPTY_RECYCLE_VERB: &str = "recycle.empty_bin";
+
 /// A running operation gets its bottom-right progress toast only after this long; shorter ones
 /// are just in the top bar's operation center.
 pub(crate) const TOAST_DELAY: Duration = Duration::from_secs(2);
@@ -179,6 +183,11 @@ pub(crate) fn item_count(op: &crate::shell::FileOp) -> usize {
 }
 
 impl Job {
+    /// Whether the engine can honour the operation center's Cancel button.
+    pub(crate) fn cancellable(&self) -> bool {
+        self.verb != EMPTY_RECYCLE_VERB
+    }
+
     pub(crate) fn running(&self) -> bool {
         self.state == JobState::Running
     }
@@ -275,6 +284,12 @@ impl Job {
     pub(crate) fn detail(&self) -> String {
         let items = usize::try_from(self.done_items()).unwrap_or(usize::MAX);
         match &self.state {
+            JobState::Running if self.verb == EMPTY_RECYCLE_VERB => {
+                t!("recycle.empty_running").into_owned()
+            }
+            JobState::Done { took } if self.verb == EMPTY_RECYCLE_VERB => {
+                t!("recycle.empty_done", time = duration_text(*took)).into_owned()
+            }
             JobState::Running if self.progress.cancel.load(Ordering::Relaxed) => {
                 t!("ops.state_stopping").into_owned()
             }
@@ -469,7 +484,7 @@ fn round_eta(left: Duration) -> Duration {
 pub(crate) fn op_icon(verb: &str) -> crate::assets::Icon {
     use crate::assets::Icon;
     match verb {
-        "op.recycle" | "op.delete_permanently" => Icon::Trash,
+        "op.recycle" | "op.delete_permanently" | EMPTY_RECYCLE_VERB => Icon::Trash,
         "op.move" => Icon::Cut,
         _ => Icon::Copy,
     }
@@ -590,6 +605,14 @@ impl OpCenter {
             center.unseen = Some(center.unseen.unwrap_or(false) || failed);
             center.trim();
         });
+        // Partial failure/cancel may still have changed the bin. This also works across windows
+        // and when native shell notifications are delayed. Copy/move progress never relists it.
+        if matches!(
+            verb,
+            "op.recycle" | "op.undo" | "op.delete_permanently" | EMPTY_RECYCLE_VERB
+        ) {
+            crate::recycle_bin::contents_changed(cx);
+        }
     }
 
     /// Drops a job that stopped only to ask something (an archive's password, #346): the retry

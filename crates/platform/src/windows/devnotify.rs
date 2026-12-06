@@ -12,7 +12,8 @@
 //!
 //! The same window is registered for the shell's folder rename notices (`SHCNE_RENAMEFOLDER`), so
 //! a tab can follow its folder, or one above it, to the new name (#690). Only renames are asked
-//! for: nothing is delivered for ordinary file changes, and nothing is polled.
+//! for globally; a separate registration scoped to the virtual Recycle Bin reports its changes.
+//! Nothing is polled and ordinary file changes outside those scopes are not subscribed to.
 //!
 //! The same window hears when a phone or other portable device is plugged in or pulled out
 //! (`GUID_DEVINTERFACE_WPD`), so This PC lists it (#292).
@@ -28,11 +29,14 @@ use windows::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
     GetDriveTypeW, GetLogicalDrives, OPEN_EXISTING,
 };
+use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::{
-    SHCNE_RENAMEFOLDER, SHCNRF_NewDelivery, SHCNRF_ShellLevel, SHChangeNotification_Lock,
-    SHChangeNotification_Unlock, SHChangeNotifyEntry, SHChangeNotifyRegister, SHGetPathFromIDListW,
+    FOLDERID_RecycleBinFolder, KF_FLAG_DEFAULT, SHCNE_ALLEVENTS, SHCNE_RENAMEFOLDER,
+    SHCNRF_InterruptLevel, SHCNRF_NewDelivery, SHCNRF_ShellLevel, SHChangeNotification_Lock,
+    SHChangeNotification_Unlock, SHChangeNotifyEntry, SHChangeNotifyRegister,
+    SHGetKnownFolderIDList, SHGetPathFromIDListW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DBT_CUSTOMEVENT, DBT_DEVICEARRIVAL, DBT_DEVICEQUERYREMOVE,
@@ -48,6 +52,8 @@ use windows::core::{Owned, PCWSTR, w};
 
 /// The shell's folder rename notice, delivered to the hidden window.
 const WM_FOLDER_RENAMED: u32 = WM_APP + 1;
+/// Changes are scoped to the virtual bin, not every directory on the machine.
+const WM_RECYCLE_CHANGED: u32 = WM_APP + 2;
 
 const DRIVE_REMOVABLE: u32 = 2;
 const DRIVE_FIXED: u32 = 3;
@@ -421,6 +427,68 @@ fn on_folder_renamed(wparam: WPARAM, lparam: LPARAM) {
     let _ = unsafe { SHChangeNotification_Unlock(lock) };
 }
 
+/// Consume the shell's shared-memory delivery before forwarding a content invalidation. The
+/// app debounces these; no listing, file I/O or COM work belongs in this window procedure.
+fn on_recycle_changed(wparam: WPARAM, lparam: LPARAM) {
+    let mut pidls: *mut *mut ITEMIDLIST = std::ptr::null_mut();
+    let mut event = 0i32;
+    // SAFETY: the shell supplied the handle/process id with our registered NewDelivery message.
+    // The output pointers live through the call and no returned PIDL escapes the lock.
+    let lock = unsafe {
+        SHChangeNotification_Lock(
+            HANDLE(wparam.0 as *mut core::ffi::c_void),
+            lparam.0 as u32,
+            Some(&raw mut pidls),
+            Some(&raw mut event),
+        )
+    };
+    if lock.is_invalid() {
+        return;
+    }
+    // SAFETY: releases the valid notification lock taken above; no PIDL is used afterwards.
+    let _ = unsafe { SHChangeNotification_Unlock(lock) };
+    WATCHER.with(|cell| {
+        if let Ok(watcher) = cell.try_borrow()
+            && let Some(watcher) = watcher.as_ref()
+        {
+            let _ = watcher.events.send(DriveEvent::RecycleChanged);
+        }
+    });
+}
+
+/// Register just the virtual bin (all of the current user's drives) rather than watching the
+/// desktop recursively for every create/delete event. Registration copies the PIDL.
+fn register_recycle(hwnd: HWND) -> windows::core::Result<u32> {
+    // SAFETY: the known folder id is valid, and COM is initialized for this notification thread.
+    let pidl = unsafe {
+        SHGetKnownFolderIDList(
+            &FOLDERID_RecycleBinFolder,
+            KF_FLAG_DEFAULT.0.cast_unsigned(),
+            None,
+        )
+    }?;
+    let entry = SHChangeNotifyEntry {
+        pidl,
+        fRecursive: true.into(),
+    };
+    // SAFETY: hwnd belongs to this thread, the entry and PIDL live through registration, and the
+    // shell copies them. NewDelivery is consumed with Lock/Unlock in on_recycle_changed.
+    let id = unsafe {
+        SHChangeNotifyRegister(
+            hwnd,
+            SHCNRF_ShellLevel | SHCNRF_InterruptLevel | SHCNRF_NewDelivery,
+            SHCNE_ALLEVENTS.0.cast_signed(),
+            WM_RECYCLE_CHANGED,
+            1,
+            &raw const entry,
+        )
+    };
+    // SAFETY: SHGetKnownFolderIDList allocated this PIDL with the COM task allocator; the shell
+    // registration owns its copy, and the original is never used again.
+    unsafe { CoTaskMemFree(Some(pidl.cast_const().cast())) };
+    Ok(id)
+}
+
 extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if msg == WM_DEVICECHANGE {
         on_device_change(wparam, lparam);
@@ -429,6 +497,10 @@ extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
     }
     if msg == WM_FOLDER_RENAMED {
         on_folder_renamed(wparam, lparam);
+        return LRESULT(0);
+    }
+    if msg == WM_RECYCLE_CHANGED {
+        on_recycle_changed(wparam, lparam);
         return LRESULT(0);
     }
     // SAFETY: default handling for every other message of our own window.
@@ -446,7 +518,8 @@ pub fn start() -> flume::Receiver<DriveEvent> {
     rx
 }
 
-fn run(events: flume::Sender<DriveEvent>) -> windows::core::Result<()> {
+fn run(events: flume::Sender<DriveEvent>) -> Result<(), crate::error::PlatformError> {
+    let _com = super::fileops::Com::init()?;
     let class = w!("ArkeoDeviceNotify");
     // SAFETY: module handle of this exe; the class struct and its strings outlive the call.
     let instance = unsafe { GetModuleHandleW(None) }?;
@@ -458,7 +531,7 @@ fn run(events: flume::Sender<DriveEvent>) -> windows::core::Result<()> {
     };
     // SAFETY: wc is fully initialized.
     if unsafe { RegisterClassW(&raw const wc) } == 0 {
-        return Err(windows::core::Error::from_thread());
+        return Err(windows::core::Error::from_thread().into());
     }
     // A hidden top-level window (not message-only): drive arrival broadcasts only reach top-level
     // windows. Never shown, and a tool window, so it stays out of the taskbar and Alt+Tab.
@@ -526,6 +599,18 @@ fn run(events: flume::Sender<DriveEvent>) -> windows::core::Result<()> {
     };
     if id == 0 {
         log::info!("folder renames: no shell notices");
+    }
+    match register_recycle(hwnd) {
+        Ok(0) => log::warn!("recycle bin: no shell change notices"),
+        Err(error) => log::warn!("recycle bin: no shell change notices: {error}"),
+        Ok(_) => {
+            // Initial invalidation also signals that the registration is ready to its receiver.
+            WATCHER.with(|cell| {
+                if let Some(watcher) = cell.borrow().as_ref() {
+                    let _ = watcher.events.send(DriveEvent::RecycleChanged);
+                }
+            });
+        }
     }
     let mut msg = MSG::default();
     // SAFETY: standard message loop for this thread's window.

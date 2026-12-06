@@ -597,3 +597,43 @@ fn a_folder_changed_outside_arkeo_is_relisted_where_it_shows(cx: &mut TestAppCon
         !names(v).contains(&"moved".to_owned())
     });
 }
+
+/// Bulk empty must reach the native shell through the routing layer used at app startup.
+/// Its success and original error both propagate, without a listing or selected-item purge.
+#[test]
+fn the_wrapped_shell_forwards_bulk_empty_and_its_error() {
+    let local = Arc::new(FakeShell::default());
+    local.recycled.lock().push(crate::shell::RecycledItem {
+        now: r"C:\$Recycle.Bin\S-1\$Rsample".into(),
+        name: "sample.txt".into(),
+        from: PathBuf::from(r"C:\o"),
+        deleted: None,
+        size: 1,
+        is_dir: false,
+    });
+    let inner: Arc<dyn Shell> = Arc::clone(&local) as Arc<dyn Shell>;
+    let shell = crate::remote_shell::RemoteShell::new(inner, crate::remote_shell::test_remotes());
+    let worker_local = Arc::clone(&local);
+    let (success, failure) = std::thread::spawn(move || {
+        let success = shell.recycle_empty();
+        assert!(worker_local.recycled.lock().is_empty());
+        *worker_local.empty_error.lock() = Some("bulk empty denied".into());
+        (success, shell.recycle_empty())
+    })
+    .join()
+    .unwrap();
+    assert_eq!(success.unwrap(), OpOutcome::Done);
+    assert!(
+        matches!(failure, Err(ShellError::Io(error)) if error.to_string() == "bulk empty denied")
+    );
+    assert_eq!(local.empty_calls.load(Ordering::Relaxed), 2);
+    assert_eq!(local.recycle_listings.load(Ordering::Relaxed), 0);
+    assert!(local.purged.lock().is_empty());
+}
+
+/// Unsupported shell operations must not masquerade as an Undo failure.
+#[test]
+fn unsupported_shell_errors_name_the_operation_not_undo() {
+    assert_eq!(ShellError::Unsupported.to_string(), t!("error.unsupported"));
+    assert_ne!(ShellError::Unsupported.to_string(), t!("undo.unsupported"));
+}

@@ -447,7 +447,11 @@ impl Explorer {
 
     /// State for the sidebar nav buttons: (can go back, can go forward, can refresh).
     pub(crate) const fn nav_state(&self) -> (bool, bool, bool) {
-        (self.can_go(true), self.can_go(false), self.model.is_some())
+        (
+            self.can_go(true),
+            self.can_go(false),
+            self.model.is_some() || matches!(self.page(), Some(NavPage::RecycleBin)),
+        )
     }
 
     /// Whether this pane's own history can go back (or forward). Never in a pinned tab: its
@@ -708,6 +712,10 @@ impl Explorer {
     }
 
     pub(crate) fn refresh(&mut self, _: &Refresh, _: &mut Window, cx: &mut Context<Self>) {
+        if self.page() == Some(NavPage::RecycleBin) {
+            cx.emit(ExplorerEvent::RefreshPage);
+            return;
+        }
         self.folder_sizes.invalidate();
         self.revisit_cloud_folder();
         self.reload(cx);

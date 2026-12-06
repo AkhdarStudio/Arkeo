@@ -528,6 +528,8 @@ pub(crate) enum ExplorerEvent {
     PageHidden {
         kind: NavKind,
     },
+    /// Refresh the page over this pane, rather than the covered folder.
+    RefreshPage,
     /// Home picked from the path bar's drive menu: the workspace shows the Home page.
     OpenHome,
     /// A folder typed or picked in the path bar on the Home page (#479): the workspace opens it

@@ -3,6 +3,26 @@
 use super::screen::{self, Node, Screen};
 use super::*;
 
+/// Use the same routing layers as app startup, not a direct FakeShell: missing forwarding in
+/// RemoteShell must fail the sidebar and bin-page tests, even for purely local folders.
+pub(super) fn setup_recycle_workspace<'a>(
+    cx: &'a mut TestAppContext,
+    fs: Arc<FakeFs>,
+    shell: Arc<FakeShell>,
+    start: &str,
+) -> (Entity<Workspace>, &'a mut VisualTestContext) {
+    let remotes = crate::remote_shell::test_remotes();
+    let services = Services {
+        fs: Arc::new(arkeo_remote::RoutingFs::new(fs, Arc::clone(&remotes))),
+        shell: Arc::new(crate::remote_shell::RemoteShell::new(
+            shell,
+            Arc::clone(&remotes),
+        )),
+        remotes,
+    };
+    setup_workspace_services(cx, services, PathBuf::from(start))
+}
+
 /// Sizes the window to show the page and connects a screen reader to it.
 pub(super) fn read_bin(cx: &mut VisualTestContext) {
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
@@ -174,7 +194,7 @@ fn a_late_recycle_bin_window_shows_in_the_page_opened_early(cx: &mut TestAppCont
     use arkeo_core::takeover::Target;
     let fs = FakeFs::new();
     fs.insert_many(r"C:\home", 1);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\home");
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::default(), r"C:\home");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &first, "load", loaded(r"C:\home"));
     let merge = |cx: &mut VisualTestContext, target: &Target| {
@@ -219,7 +239,7 @@ fn the_newest_early_mark_takes_the_late_window(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_many(r"C:\home", 1);
     fs.insert_many(r"C:\work", 2);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\home");
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::default(), r"C:\home");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &first, "load", loaded(r"C:\home"));
     let work = Target::Folder(PathBuf::from(r"C:\work"));
@@ -274,7 +294,7 @@ fn recycle_bin_page_restores_and_purges(cx: &mut TestAppContext) {
         item("new.txt", 300, 2),
         item("mid.txt", 200, 3),
     ];
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::clone(&shell), r"C:\o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\o"));
     read_bin(cx);
@@ -541,7 +561,7 @@ fn open_bin_page<'a>(
 ) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(shell), r"C:\o");
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::clone(shell), r"C:\o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\o"));
     read_bin(cx);
@@ -682,4 +702,395 @@ fn a_bin_that_cant_be_listed_says_why_instead_of_loading(cx: &mut TestAppContext
     page.update(cx, crate::recycle_bin::RecycleBin::reload);
     wait_screen(cx, "listed whole", offers_whole_bin);
     assert_eq!(bin_rows(cx), ["b.txt", "a.txt"]);
+}
+
+/// Opens the actual sidebar context menu and chooses Empty, without navigating to the page.
+fn ask_sidebar_empty(cx: &mut VisualTestContext) {
+    side_menus::right_click(cx, "open-recycle");
+    assert_eq!(
+        side_menus::labels(cx).expect("the bin menu is open"),
+        [
+            t!("sidebar.open_in_new_tab").into_owned(),
+            t!("recycle.empty_bin").into_owned(),
+            t!("sidebar.remove_favorite").into_owned(),
+        ],
+        "Empty stays between Open in new tab and Remove from favorites"
+    );
+    side_menus::pick(cx, &t!("recycle.empty_bin"));
+}
+
+fn bulk_job(cx: &mut VisualTestContext) -> Option<crate::op_center::JobState> {
+    cx.update(|_, cx| {
+        crate::op_center::OpCenter::jobs(cx)
+            .iter()
+            .find(|job| job.verb == crate::op_center::EMPTY_RECYCLE_VERB)
+            .map(|job| job.state.clone())
+    })
+}
+
+/// No bin page or contents need to load to ask, cancel or run. Windows' API supplies no counts
+/// or cancellation: the operations card must spin, not offer a fake Cancel or claim "0 items".
+#[gpui::test]
+fn sidebar_empty_confirms_then_runs_without_listing(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let (release, gate) = flume::unbounded();
+    *shell.empty_gate.lock() = Some(gate);
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::clone(&shell), r"C:\o");
+    read_bin(cx);
+
+    ask_sidebar_empty(cx);
+    assert!(asking(cx));
+    assert!(
+        Screen::read(cx)
+            .with_role("AlertDialog")
+            .next()
+            .unwrap()
+            .description()
+            .contains("cannot be undone")
+    );
+    answer(cx, false);
+    assert!(!asking(cx));
+    assert_eq!(shell.empty_calls.load(Ordering::Relaxed), 0);
+    assert!(bulk_job(cx).is_none());
+    assert_eq!(shell.recycle_listings.load(Ordering::Relaxed), 0);
+
+    cx.update(|_, cx| crate::workspace::bind_keys(cx));
+    ask_sidebar_empty(cx);
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert!(!asking(cx));
+    assert_eq!(shell.empty_calls.load(Ordering::Relaxed), 0);
+
+    ask_sidebar_empty(cx);
+    answer(cx, true);
+    wait_screen(cx, "bulk worker not started", |_| {
+        shell.empty_calls.load(Ordering::Relaxed) == 1
+    });
+    assert!(ws.update(cx, |ws, _| ws.recycle_for_test()).is_none());
+    assert_eq!(shell.recycle_listings.load(Ordering::Relaxed), 0);
+    assert!(matches!(
+        bulk_job(cx),
+        Some(crate::op_center::JobState::Running)
+    ));
+    cx.update(|_, cx| {
+        let job = crate::op_center::OpCenter::jobs(cx).last().unwrap();
+        assert!(!job.cancellable());
+        assert!(job.fraction().is_none());
+        assert_eq!(job.detail(), t!("recycle.empty_running"));
+        assert!(job.undo.is_none());
+        assert!(crate::recycle_bin::RecycleBin::is_busy(cx));
+        assert!(crate::recycle_bin::RecycleBin::begin_empty(cx).is_none());
+    });
+    click_drawn(cx, "op-center");
+    assert!(cx.debug_bounds("op-center-row-0").is_some());
+    assert!(
+        cx.debug_bounds("op-center-action-0").is_none(),
+        "no fake Cancel"
+    );
+
+    release.send(()).unwrap();
+    wait_screen(cx, "bulk empty did not finish", |cx| {
+        matches!(bulk_job(cx), Some(crate::op_center::JobState::Done { .. }))
+    });
+    cx.update(|_, cx| {
+        let job = crate::op_center::OpCenter::jobs(cx).last().unwrap();
+        assert!(job.detail().starts_with("Recycle Bin emptied"));
+        assert!(job.undo.is_none());
+        assert!(!crate::recycle_bin::RecycleBin::is_busy(cx));
+    });
+    assert!(
+        shell.purged.lock().is_empty(),
+        "not the enumerated purge path"
+    );
+    assert_eq!(shell.empty_calls.load(Ordering::Relaxed), 1);
+}
+
+/// Failure stays in operations, releases the shared guard and lets a later confirmation retry.
+/// An already empty bin is valid too; it must not require a count/listing first.
+#[gpui::test]
+fn sidebar_empty_reports_errors_and_can_run_again(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    *shell.empty_error.lock() = Some("access denied".into());
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", Vec::new());
+    let (_, cx) = setup_recycle_workspace(cx, fs, Arc::clone(&shell), r"C:\o");
+    read_bin(cx);
+    ask_sidebar_empty(cx);
+    answer(cx, true);
+    wait_screen(
+        cx,
+        "missing failure",
+        |cx| matches!(bulk_job(cx), Some(crate::op_center::JobState::Failed(why)) if why.contains("access denied")),
+    );
+    cx.update(|_, cx| assert!(!crate::recycle_bin::RecycleBin::is_busy(cx)));
+    *shell.empty_error.lock() = None;
+    ask_sidebar_empty(cx);
+    answer(cx, true);
+    wait_screen(cx, "second call not finished", |cx| {
+        cx.update(|_, cx| {
+            let jobs = crate::op_center::OpCenter::jobs(cx);
+            jobs.len() == 2 && matches!(jobs[1].state, crate::op_center::JobState::Done { .. })
+        })
+    });
+    assert_eq!(shell.empty_calls.load(Ordering::Relaxed), 2);
+    assert_eq!(shell.recycle_listings.load(Ordering::Relaxed), 0);
+}
+
+/// A loaded page shares the slot with the sidebar, disables restore/purge while bulk empty is
+/// active, and reloads when it ends rather than keeping the old records on screen.
+#[gpui::test]
+fn sidebar_empty_refreshes_open_bin_and_blocks_page_operations(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let (release, gate) = flume::unbounded();
+    *shell.empty_gate.lock() = Some(gate);
+    let (_, cx) = open_recycle_page(cx, &shell, &["a.txt", "b.txt"]);
+    click_row(cx, "a.txt");
+    ask_sidebar_empty(cx);
+    answer(cx, true);
+    wait_screen(cx, "worker not started", |_| {
+        shell.empty_calls.load(Ordering::Relaxed) == 1
+    });
+    assert!(!offers_whole_bin(cx));
+    assert!(!press(cx, &t!("recycle.restore")));
+    assert!(!press(cx, &t!("recycle.purge")));
+    assert!(shell.undone.lock().is_empty());
+    assert!(shell.purged.lock().is_empty());
+    release.send(()).unwrap();
+    wait_screen(cx, "page did not refresh", |cx| {
+        bin_rows(cx).is_empty()
+            && matches!(bulk_job(cx), Some(crate::op_center::JobState::Done { .. }))
+    });
+    assert!(shell.recycle_listings.load(Ordering::Relaxed) >= 2);
+}
+
+/// Completion must not depend on a live initiating Workspace or page. A closed window cannot
+/// leave every other window permanently stuck behind the global busy guard.
+#[gpui::test]
+fn sidebar_empty_finishes_after_its_window_closes(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let (release, gate) = flume::unbounded();
+    *shell.empty_gate.lock() = Some(gate);
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", Vec::new());
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::clone(&shell), r"C:\o");
+    read_bin(cx);
+    ask_sidebar_empty(cx);
+    answer(cx, true);
+    wait_screen(cx, "worker not started", |_| {
+        shell.empty_calls.load(Ordering::Relaxed) == 1
+    });
+    cx.update(|window, _| window.remove_window());
+    drop(ws);
+    release.send(()).unwrap();
+    wait_screen(cx, "lost completion after closing window", |cx| {
+        cx.cx.update(|cx| {
+            matches!(
+                crate::op_center::OpCenter::jobs(cx)
+                    .last()
+                    .map(|job| &job.state),
+                Some(crate::op_center::JobState::Done { .. })
+            )
+        })
+    });
+    cx.cx
+        .update(|cx| assert!(!crate::recycle_bin::RecycleBin::is_busy(cx)));
+}
+
+/// Two windows can both ask while idle, but answering the older confirmation while the other
+/// window is emptying must not issue a second native call. Page restore and purge share this slot.
+#[gpui::test]
+fn sidebar_empty_rechecks_the_shared_slot_across_windows(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let (release, gate) = flume::unbounded();
+    *shell.empty_gate.lock() = Some(gate);
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", Vec::new());
+    let mut other_app = cx.clone();
+    let (_, first) = setup_recycle_workspace(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\o");
+    let (_, second) = setup_recycle_workspace(&mut other_app, fs, Arc::clone(&shell), r"C:\o");
+    read_bin(first);
+    read_bin(second);
+    ask_sidebar_empty(first);
+    ask_sidebar_empty(second);
+    assert!(asking(first) && asking(second));
+    answer(first, true);
+    wait_screen(first, "first worker not started", |_| {
+        shell.empty_calls.load(Ordering::Relaxed) == 1
+    });
+    answer(second, true);
+    assert!(!asking(second));
+    second.update(|_, cx| assert_eq!(crate::op_center::OpCenter::jobs(cx).len(), 1));
+    assert_eq!(shell.empty_calls.load(Ordering::Relaxed), 1);
+    release.send(()).unwrap();
+    wait_screen(second, "other window lost result", |cx| {
+        matches!(bulk_job(cx), Some(crate::op_center::JobState::Done { .. }))
+    });
+    assert_eq!(shell.recycle_listings.load(Ordering::Relaxed), 0);
+}
+
+/// A page purge already running disables the sidebar entry too. This also protects restores,
+/// which use exactly the same global slot rather than a separate sidebar-only busy flag.
+#[gpui::test]
+fn sidebar_empty_cannot_start_during_a_page_purge(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let (release, gate) = flume::unbounded();
+    *shell.purge_gate.lock() = Some(gate);
+    let (_, cx) = open_recycle_page(cx, &shell, &["a.txt"]);
+    assert!(press(cx, &t!("recycle.empty_bin")));
+    answer(cx, true);
+    side_menus::right_click(cx, "open-recycle");
+    side_menus::pick(cx, &t!("recycle.empty_bin"));
+    assert!(!asking(cx));
+    assert_eq!(shell.empty_calls.load(Ordering::Relaxed), 0);
+    assert!(bulk_job(cx).is_none());
+    release.send(()).unwrap();
+    wait_screen(cx, "page purge did not finish", |cx| {
+        !purging(cx) && bin_rows(cx).is_empty()
+    });
+}
+
+fn wait_bin_rows(cx: &mut VisualTestContext, what: &str, names: &[&str]) {
+    wait_screen(cx, what, |cx| bin_rows(cx) == names);
+}
+
+fn changed_item(name: &str) -> crate::shell::RecycledItem {
+    crate::shell::RecycledItem {
+        now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+        name: name.into(),
+        from: PathBuf::from(r"C:\o"),
+        deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(2000)),
+        size: 1,
+        is_dir: false,
+    }
+}
+
+/// The toolbar previously refreshed the folder hidden underneath the bin. All three explicit
+/// refresh routes must read the bin again without changing the tab, page or selected item.
+#[gpui::test]
+fn the_bin_refreshes_from_the_toolbar_f5_and_ctrl_r(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let (ws, cx) = open_recycle_page(cx, &shell, &["old.txt"]);
+    let page = ws.update(cx, |ws, _| ws.recycle_for_test()).unwrap();
+    cx.update(|_, cx| {
+        crate::workspace::bind_keys(cx);
+        crate::explorer::bind_keys(cx);
+    });
+    click_row(cx, "old.txt");
+    shell.recycled.lock().push(changed_item("toolbar.txt"));
+    click_drawn(cx, "refresh");
+    wait_bin_rows(
+        cx,
+        "toolbar refreshed the folder instead of the bin",
+        &["toolbar.txt", "old.txt"],
+    );
+    assert_eq!(bin_selected(cx), ["old.txt"]);
+
+    for (key, name) in [("f5", "f5.txt"), ("ctrl-r", "ctrl-r.txt")] {
+        *shell.recycled.lock() = vec![changed_item(name)];
+        cx.update(|window, cx| {
+            window.focus(&gpui::Focusable::focus_handle(page.read(cx), cx), cx);
+        });
+        cx.simulate_keystrokes(key);
+        wait_bin_rows(cx, key, &[name]);
+        assert_eq!(ws.update(cx, |ws, _| ws.recycle_for_test()).unwrap(), page);
+    }
+}
+
+/// A completed delete in another pane (the same path used by a drop onto the bin) updates an
+/// already open page without window activation, closing/reopening, or manual refresh.
+#[gpui::test]
+fn a_delete_updates_the_open_bin_without_reactivation(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("deleted.txt", 1)]);
+    let worker_fs = Arc::clone(&fs);
+    let worker_shell = Arc::downgrade(&shell);
+    *shell.on_op.lock() = Some(Box::new(move |op| {
+        if let FileOp::Delete {
+            paths,
+            recycle: true,
+        } = op
+        {
+            for path in paths {
+                let name = path.file_name().unwrap().to_str().unwrap();
+                worker_fs.remove(Path::new(r"C:\o"), name);
+                worker_fs.emit_changed(Path::new(r"C:\o"), &[name]);
+                worker_shell
+                    .upgrade()
+                    .unwrap()
+                    .recycled
+                    .lock()
+                    .push(changed_item(name));
+            }
+        }
+    }));
+    let (ws, cx) = setup_recycle_workspace(cx, fs, Arc::clone(&shell), r"C:\o");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "source loaded", loaded(r"C:\o"));
+    read_bin(cx);
+    open_recycle(cx);
+    wait_screen(cx, "initial bin", |cx| {
+        bin_message(cx) == Some(t!("recycle.empty").into_owned())
+    });
+    cx.update(|window, cx| {
+        crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(|settings| settings.confirm_recycle = false, cx);
+        });
+        view.update(cx, |view, cx| {
+            view.delete_dropped(vec![PathBuf::from(r"C:\o\deleted.txt")], true, window, cx);
+        });
+    });
+    wait_until(cx, &view, "delete finished", |view| {
+        view.running.count() == 0 && names(view).is_empty()
+    });
+    cx.executor().advance_clock(Duration::from_millis(300));
+    wait_bin_rows(cx, "bin missed completed delete", &["deleted.txt"]);
+}
+
+/// A burst gets one refresh. A change during a slow listing is retained for one trailing
+/// refresh, rather than cancelling/restarting it forever or silently losing the change.
+#[gpui::test]
+fn bin_change_notifications_are_coalesced_without_losing_inflight_changes(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let (_, cx) = open_recycle_page(cx, &shell, &["old.txt"]);
+    let initial = shell.recycle_listings.load(Ordering::Relaxed);
+    *shell.recycled.lock() = vec![changed_item("one.txt"), changed_item("two.txt")];
+    shell.recycle_chunk.store(1, Ordering::Relaxed);
+    let (release, gate) = flume::unbounded();
+    *shell.recycle_gate.lock() = Some(gate);
+    cx.update(|_, cx| {
+        for _ in 0..1000 {
+            crate::recycle_bin::contents_changed(cx);
+        }
+    });
+    cx.run_until_parked();
+    cx.executor().advance_clock(Duration::from_millis(300));
+    wait_shell_in(cx, "refresh starts", || {
+        shell.recycle_listings.load(Ordering::Relaxed) == initial + 1
+    });
+    shell.recycled.lock().push(changed_item("three.txt"));
+    cx.update(|_, cx| {
+        for _ in 0..1000 {
+            crate::recycle_bin::contents_changed(cx);
+        }
+    });
+    cx.run_until_parked();
+    cx.executor().advance_clock(Duration::from_millis(300));
+    assert_eq!(
+        shell.recycle_listings.load(Ordering::Relaxed),
+        initial + 1,
+        "do not restart the listing"
+    );
+    *shell.recycle_gate.lock() = None;
+    release.send(()).unwrap();
+    wait_bin_rows(cx, "original listing finishes", &["one.txt", "two.txt"]);
+    cx.executor().advance_clock(Duration::from_millis(300));
+    wait_bin_rows(
+        cx,
+        "trailing refresh lost new item",
+        &["one.txt", "three.txt", "two.txt"],
+    );
+    assert_eq!(shell.recycle_listings.load(Ordering::Relaxed), initial + 2);
 }
