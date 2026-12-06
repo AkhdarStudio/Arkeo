@@ -65,6 +65,17 @@ Opening and navigating:
 | F | In Quick Look on a video: full screen and back (so does a double-click on the picture); Esc leaves full screen first, a second Esc closes Quick Look |
 | Shift+F10 or the Menu key | Open the context menu for the selection |
 
+In the PDF viewer window (a PDF opened from Windows' "Open with" or `arkeo --view`):
+
+| Keys | Action |
+| --- | --- |
+| Up, Down | Scroll most of a screen back or on |
+| Page Up, Page Down, Left, Right | The page before or after |
+| Home, End | The first or the last page |
+| Ctrl+=, Ctrl+- | Zoom in, zoom out |
+| Ctrl+0, Ctrl+1 | Fit the width, fit the whole page |
+| Ctrl+W or Esc | Close the window |
+
 Changing files:
 
 | Keys | Action |

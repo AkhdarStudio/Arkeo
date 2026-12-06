@@ -147,15 +147,19 @@ fn settings_summary(s: &Settings) -> String {
     )
 }
 
-/// "Open folders in Arkeo" and Win+E: the settings, and who the registry says handles folders and
-/// Win+E now (read only). `with_registry` is false on the UI thread (the issue URL).
+/// "Open folders in Arkeo", Win+E and the PDF viewer: the settings, and what the registry says
+/// now (read only). `with_registry` is false on the UI thread (the issue URL).
 fn shell_integration(s: &Settings, with_registry: bool) -> String {
     let mut out = format!(
-        "- open folders in Arkeo {}, Win+E too {}, single window {}\n",
-        s.open_folders_in_arkeo, s.win_e_opens_arkeo, s.single_window
+        "- open folders in Arkeo {}, Win+E too {}, single window {}, PDFs in Open with {}\n",
+        s.open_folders_in_arkeo, s.win_e_opens_arkeo, s.single_window, s.pdf_open_with
     );
     if with_registry {
         for line in crate::platform::takeover::describe_registration() {
+            out.push_str(&line);
+            out.push('\n');
+        }
+        if let Some(line) = crate::platform::pdf_viewer::describe() {
             out.push_str(&line);
             out.push('\n');
         }

@@ -197,6 +197,17 @@ fn open_target_timed(
     explorer_thread: Option<u32>,
     received: Option<Instant>,
 ) -> bool {
+    // A PDF is a document to read in a viewer window, not a folder to show in a tab: the shell,
+    // another program or the integration API may all have handed one over.
+    let pdf = match &target {
+        Target::Folder(path) if crate::viewer::is_pdf(path) => Some(path.clone()),
+        _ => None,
+    };
+    if let Some(path) = pdf
+        && crate::app_windows::open_pdf_in_front(cx, services, &path)
+    {
+        return true;
+    }
     open_target_in(cx, services, target, select, explorer_thread, received).is_some()
 }
 
@@ -369,6 +380,11 @@ pub(crate) fn search_computer(cx: &mut App, text: String) {
 /// collects what the caller selects (`platform/src/windows/openinfolder.rs`) and forwards it to the running Arkeo.
 pub(crate) fn shell_window(args: &Args) -> Option<platform::takeover::ShowInFolder> {
     let folder = args.path.as_ref().filter(|p| p.is_absolute())?;
+    // A PDF opens in the viewer window (`viewer.rs`), where no caller selects anything: no
+    // stand-in shell window waits for one.
+    if crate::viewer::is_pdf(folder) {
+        return None;
+    }
     // `--new-window` is Arkeo's own "Open in new window": no caller selects anything.
     if args.background
         || args.quit

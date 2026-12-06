@@ -115,6 +115,11 @@ Arkeo was featured in [Ruan Yifeng's tech weekly #420](https://www.ruanyifeng.co
   PowerPoint, text and code with syntax highlighting, Markdown, archives, `.gz` files and folders.
 - Videos show a frame and PDFs their first page as their thumbnail. Quick Look zooms text, documents and PDF pages
   (Ctrl+wheel), and Space can go to another preview program, such as QuickLook, instead.
+- Settings › Startup › "Open PDFs in Arkeo" puts Arkeo in Windows' "Open with" list for PDFs (Windows'
+  Settings › Default apps still picks what opens them by default). A PDF opens in a light window of its own
+  that keeps only the pages on screen: Windows renders them, the pages scrolled away are freed, so a
+  500-page document costs what a 5-page one does. Zoom, fit to width or page, and the keyboard alone work
+  from there.
 
 **Search**
 - As you type, in this folder, its subfolders or the whole computer, with fuzzy matching and

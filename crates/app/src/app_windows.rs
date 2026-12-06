@@ -1,7 +1,7 @@
 //! Opening Arkeo's windows: on a folder, where "New windows open to" says, or the last
 //! session's windows.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -126,6 +126,13 @@ pub(crate) fn open_explorer(
     bench: Option<Bench>,
     started_at: Instant,
 ) -> bool {
+    // A PDF is a document to read, not a folder to show (Windows' "Open with", `arkeo --view`).
+    if bench.is_none()
+        && let Some(path) = path.as_deref()
+        && open_pdf_in_front(cx, services, path)
+    {
+        return true;
+    }
     let asked = path.map(Asked::folder);
     open_explorer_window(cx, services, asked, bench, started_at, None).is_some()
 }
@@ -140,12 +147,31 @@ pub(crate) fn open_in_front(
     started_at: Instant,
     received: Instant,
 ) -> bool {
+    if bench.is_none()
+        && let Some(path) = path.as_deref()
+        && open_pdf_in_front(cx, services, path)
+    {
+        return true;
+    }
     let asked = path.map(Asked::folder);
     let Some(handle) = open_explorer_window(cx, services, asked, bench, started_at, Some(received))
     else {
         return false;
     };
     let _ = handle.update(cx, |_, window, _| bring_to_front(window, None));
+    cx.activate(true);
+    true
+}
+
+/// A PDF opened from anywhere (Windows' "Open with", another program, a second `arkeo.exe`) in a
+/// viewer window of its own, in front. Answers whether `path` was one.
+pub(crate) fn open_pdf_in_front(cx: &mut App, services: &Services, path: &Path) -> bool {
+    if !crate::viewer::is_pdf(path) {
+        return false;
+    }
+    if crate::viewer::open(services.clone(), path.to_path_buf(), cx).is_none() {
+        return false;
+    }
     cx.activate(true);
     true
 }

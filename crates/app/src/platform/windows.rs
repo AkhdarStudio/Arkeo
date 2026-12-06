@@ -4,6 +4,7 @@
 
 pub(crate) mod folder_com;
 pub(crate) mod folder_handler;
+pub(crate) mod pdf_viewer;
 pub(crate) mod pipe;
 mod remote_clip;
 

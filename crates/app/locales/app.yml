@@ -3954,6 +3954,24 @@ settings.takeover_desc:
   es: Registra Arkeo como controlador de carpetas de esta cuenta de Windows, de modo que «Mostrar en carpeta» en otras aplicaciones también abra Arkeo. Desactívelo para deshacerlo
   pt-BR: "Registra o Arkeo como manipulador de pastas desta conta do Windows, para que \"Mostrar na pasta\" em outros aplicativos também abra o Arkeo. Desative para desfazer"
   ja: この Windows アカウントのフォルダー ハンドラーとして Arkeo を登録し、他のアプリの「フォルダーを開く」でも Arkeo を開きます。オフにすると元に戻ります
+settings.pdf_open_with:
+  en: "Open PDFs in Arkeo"
+  ar: "فتح ملفات PDF في Arkeo"
+  zh-TW: "用 Arkeo 開啟 PDF"
+  zh-CN: "用 Arkeo 打开 PDF"
+  de: PDFs in Arkeo öffnen
+  es: Abrir PDF en Arkeo
+  pt-BR: Abrir PDFs no Arkeo
+  ja: PDF を Arkeo で開く
+settings.pdf_open_with_desc:
+  en: "Adds Arkeo to \"Open with\" for PDFs: it opens them in a window of its own that keeps only the pages in view. Which app opens them by default is still set in Windows' Settings › Default apps"
+  ar: "يضيف Arkeo إلى «فتح باستخدام» لملفات PDF: يفتحها في نافذة مستقلة لا تُبقي إلا الصفحات المعروضة. يبقى تحديد التطبيق الافتراضي في إعدادات Windows › التطبيقات الافتراضية"
+  zh-TW: "將 Arkeo 加入 PDF 的「開啟方式」：以專屬視窗開啟，只保留目前檢視的頁面。預設開啟程式仍由 Windows 設定 › 預設應用程式決定"
+  zh-CN: "将 Arkeo 加入 PDF 的“打开方式”：以独立窗口打开，只保留当前查看的页面。默认打开程序仍由 Windows 设置 › 默认应用决定"
+  de: "Fügt Arkeo zu „Öffnen mit“ für PDFs hinzu: Sie öffnen sich in einem eigenen Fenster, das nur die sichtbaren Seiten hält. Welche App sie standardmäßig öffnet, steht weiterhin in den Windows-Einstellungen › Standard-Apps"
+  es: "Añade Arkeo a «Abrir con» para PDF: los abre en una ventana propia que solo mantiene las páginas a la vista. La aplicación predeterminada se sigue eligiendo en Configuración › Aplicaciones predeterminadas"
+  pt-BR: "Adiciona o Arkeo em \"Abrir com\" para PDFs: eles abrem em uma janela própria que mantém apenas as páginas à vista. O aplicativo padrão continua sendo escolhido em Configurações › Aplicativos padrão"
+  ja: "PDF の「プログラムから開く」に Arkeo を追加します。表示中のページだけを保持する専用ウィンドウで開きます。既定のアプリは Windows の設定 › 既定のアプリで決まります"
 settings.single_window:
   en: "Single window"
   ar: "نافذة واحدة"
@@ -13073,6 +13091,80 @@ elevate.continue:
   es: "Continuar"
   pt-BR: "Continuar"
   ja: "続行"
+
+# ─── PDF viewer window (`viewer.rs`)
+viewer.window:
+  en: "PDF Viewer"
+  ar: "عارض PDF"
+  zh-TW: "PDF 檢視器"
+  zh-CN: "PDF 查看器"
+  de: PDF-Viewer
+  es: Visor de PDF
+  pt-BR: Visualizador de PDF
+  ja: PDF ビューアー
+viewer.page_of:
+  en: "%{page} / %{pages}"
+  ar: "%{page} / %{pages}"
+  zh-TW: "%{page} / %{pages}"
+  zh-CN: "%{page} / %{pages}"
+  de: "%{page} / %{pages}"
+  es: "%{page} / %{pages}"
+  pt-BR: "%{page} / %{pages}"
+  ja: "%{page} / %{pages}"
+viewer.zoom_in:
+  en: "Zoom in"
+  ar: "تكبير"
+  zh-TW: "放大"
+  zh-CN: "放大"
+  de: Vergrößern
+  es: Acercar
+  pt-BR: Aumentar zoom
+  ja: 拡大
+viewer.zoom_out:
+  en: "Zoom out"
+  ar: "تصغير"
+  zh-TW: "縮小"
+  zh-CN: "缩小"
+  de: Verkleinern
+  es: Alejar
+  pt-BR: Reduzir zoom
+  ja: 縮小
+viewer.fit_width:
+  en: "Fit width"
+  ar: "ملاءمة العرض"
+  zh-TW: "符合寬度"
+  zh-CN: "适应宽度"
+  de: An Breite anpassen
+  es: Ajustar al ancho
+  pt-BR: Ajustar à largura
+  ja: 幅に合わせる
+viewer.fit_page:
+  en: "Fit page"
+  ar: "ملاءمة الصفحة"
+  zh-TW: "符合頁面"
+  zh-CN: "适应页面"
+  de: An Seite anpassen
+  es: Ajustar a la página
+  pt-BR: Ajustar à página
+  ja: ページに合わせる
+viewer.unreadable:
+  en: "This PDF can't be shown"
+  ar: "تعذّر عرض ملف PDF هذا"
+  zh-TW: "無法顯示此 PDF"
+  zh-CN: "无法显示此 PDF"
+  de: Dieses PDF lässt sich nicht anzeigen
+  es: No se puede mostrar este PDF
+  pt-BR: Não é possível mostrar este PDF
+  ja: この PDF を表示できません
+viewer.page_failed:
+  en: "This page can't be shown"
+  ar: "تعذّر عرض هذه الصفحة"
+  zh-TW: "無法顯示此頁面"
+  zh-CN: "无法显示此页面"
+  de: Diese Seite lässt sich nicht anzeigen
+  es: No se puede mostrar esta página
+  pt-BR: Não é possível mostrar esta página
+  ja: このページを表示できません
 
 # Language names stay in their own language in every UI locale.
 settings.language_ar:

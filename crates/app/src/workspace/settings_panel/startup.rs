@@ -96,6 +96,14 @@ pub(super) fn draw(p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> Vec<AnyEle
             }),
         ),
         card(
+            Icon::FtPdf,
+            t!("settings.pdf_open_with"),
+            Some(t!("settings.pdf_open_with_desc")),
+            switch("pdf-open-with", s.pdf_open_with, |st| {
+                st.pdf_open_with = !st.pdf_open_with;
+            }),
+        ),
+        card(
             Icon::TabOpen,
             t!("settings.single_window"),
             Some(t!("settings.single_window_desc")),
@@ -111,7 +119,7 @@ pub(super) fn draw(p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> Vec<AnyEle
             .into_iter()
             .enumerate()
             .map(|(ix, row)| {
-                if [0, 1, 5, 6].contains(&ix) {
+                if [0, 1, 5, 6, 7].contains(&ix) {
                     needs(false, row)
                 } else {
                     row
@@ -124,7 +132,7 @@ pub(super) fn draw(p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> Vec<AnyEle
         startup.remove(0);
         search::forget(&t!("settings.start_menu"));
     }
-    let mut startup_order = vec![3, 4, 5, 6, 7, 0, 1, 2];
+    let mut startup_order = vec![3, 4, 5, 6, 7, 8, 0, 1, 2];
     if portable {
         startup_order.insert(0, startup.len());
         startup.push(

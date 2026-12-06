@@ -93,6 +93,13 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
             // registry.
             Some("--home") => {}
             Some("--restore-explorer") => args.restore_explorer = true,
+            // `arkeo.exe --view <file>`: what Windows' "Open with" runs (`pdf_viewer` in the core
+            // crate). A plain `.pdf` path on the command line opens the same way.
+            Some("--view") => {
+                if let Some(file) = it.next() {
+                    args.path = Some(PathBuf::from(file));
+                }
+            }
             Some(NEW_WINDOW_ARG) => args.new_window = true,
             // Text to search for; a missing or empty one is ignored.
             Some("--search") => {

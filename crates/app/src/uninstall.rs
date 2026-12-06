@@ -586,6 +586,8 @@ fn run_step(step: &Step, exe: &Path) -> Outcome {
             if let Err(err) = crate::platform::windows::folder_handler::restore_folder_handler() {
                 return Outcome::Failed(err.to_string());
             }
+            // The viewer's "Open with" entry goes with Arkeo ("Open PDFs in Arkeo").
+            crate::platform::windows::pdf_viewer::unregister();
             if settings
                 .as_deref()
                 .is_some_and(|path| !crate::settings::turn_off_takeover(path))

@@ -941,6 +941,10 @@ pub(crate) struct Settings {
     /// With `open_folders_in_arkeo`, Win+E and File Explorer started from the taskbar or Start
     /// (the same verb) open Arkeo too. Off: File Explorer started on purpose stays File Explorer.
     pub(crate) win_e_opens_arkeo: bool,
+    /// Arkeo in "Open with" for PDFs, in its own light window (`pdf_viewer` in the core crate,
+    /// `viewer.rs`). Only the choice made in Windows' Settings › Default apps makes it the app
+    /// that opens them.
+    pub(crate) pdf_open_with: bool,
     /// One window: folders from other programs (#11), Win+E and Arkeo started again open as a tab
     /// in the window used last instead of a window of their own. "Open in new window" still opens
     /// one. Before 0.7 `open_external_in_tab` (see [`Settings::migrate_single_window`]).
@@ -1177,6 +1181,7 @@ impl Default for Settings {
             keep_running: true,
             open_folders_in_arkeo: false,
             win_e_opens_arkeo: false,
+            pdf_open_with: false,
             single_window: true,
             nav_scope: NavScope::AcrossTabs,
             swipe_nav: true,
